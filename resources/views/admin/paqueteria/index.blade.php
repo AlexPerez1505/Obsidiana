@@ -33,10 +33,6 @@
     .paq-stat-label { color:var(--muted); font-size:13px; font-weight:600; }
     .paq-stat-value { margin-top:12px; font-size:30px; line-height:1; font-weight:800; }
     .paq-stat-note { margin-top:10px; color:var(--muted); font-size:12px; }
-    .paq-stat.blue .paq-stat-value { color:#54a5ff; }
-    .paq-stat.amber .paq-stat-value { color:#f5ae3d; }
-    .paq-stat.green .paq-stat-value { color:#45c878; }
-    .paq-stat.danger .paq-stat-value { color:#ff6b6b; }
 
     .paq-placeholder { margin-top:18px; padding:22px; background:var(--surface); border:1px solid var(--border); border-radius:16px; color:var(--muted); }
     .paq-placeholder strong { color:var(--text); }
@@ -48,11 +44,18 @@
     .paq-guide-admin { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; align-items:center; padding:14px 16px; margin-top:10px; background:var(--surface); border:1px solid var(--border); border-radius:14px; }
     .paq-guide-admin small { display:block; margin-top:4px; color:var(--muted); }
     .paq-guide-admin-status { padding:6px 10px; border-radius:999px; font-size:12px; font-weight:700; }
-    .paq-guide-admin-status.available { background:rgba(20,100,45,.45); color:#22d565; }
+    .paq-guide-admin-status.available { background:var(--green-soft); color:var(--green); }
     .paq-guide-admin-status.used { background:var(--surface-2); color:var(--muted); }
     .paq-detail-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:14px; }
     .paq-detail-grid div { padding:12px; border-radius:12px; background:var(--surface); }
     .paq-detail-grid small, .paq-detail-grid strong { display:block; }
+    /* Formulario de edición del envío: etiquetas con su campo debajo y botones al pie. */
+    .paq-edit .paq-detail-grid label { display:flex; flex-direction:column; gap:5px; font-size:12.5px; font-weight:600; color:var(--muted); min-width:0; }
+    .paq-edit .paq-detail-grid input { width:100%; box-sizing:border-box; }
+    .paq-edit input[readonly] { opacity:.7; cursor:not-allowed; }
+    .paq-edit-acciones { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:14px; }
+    .paq-edit-acciones .paq-eliminar { color:var(--danger); border-color:color-mix(in srgb, var(--danger) 35%, var(--border)); }
+    @media (max-width:700px) { .paq-edit .paq-detail-grid { grid-template-columns:1fr 1fr; } }
     .paq-detail-grid small { color:var(--muted); font-size:11px; }
     .paq-detail-grid strong { margin-top:5px; overflow-wrap:anywhere; }
     .paq-modal[hidden] { display:none; }
@@ -96,7 +99,7 @@
     .paq-add-item { width:max-content; margin-top:10px; border:1px dashed var(--border); border-radius:999px; padding:9px 14px; background:transparent; color:var(--primary); cursor:pointer; font:inherit; font-weight:600; }
     .paq-wizard-foot { display:flex; justify-content:flex-end; margin-top:18px; }
     .paq-wizard-foot.split { justify-content:space-between; }
-    .paq-wizard-error { flex:1; align-self:center; margin:0 12px; color:#ff6b6b; font-size:13px; font-weight:700; }
+    .paq-wizard-error { flex:1; align-self:center; margin:0 12px; color:var(--danger); font-size:13px; font-weight:700; }
     .paq-wizard-error[hidden] { display:none; }
     .paq-back { border:0; border-radius:999px; padding:10px 16px; background:var(--surface-2); color:var(--text); cursor:pointer; font:inherit; font-weight:700; }
     .paq-back:hover { background:var(--border); }
@@ -128,7 +131,7 @@
     .paq-package { padding:16px; border:1px solid var(--border); border-radius:14px; background:var(--surface); }
     .paq-package + .paq-package { margin-top:10px; }
     .paq-package-head { display:flex; align-items:center; gap:12px; margin-bottom:14px; }
-    .paq-package-icon { width:58px; height:28px; border-radius:4px; background:#d6a766; box-shadow:inset 0 0 0 2px rgba(70,40,10,.18); }
+    .paq-package-icon { width:58px; height:28px; border-radius:4px; background:var(--accent-soft); box-shadow:inset 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); }
     .paq-package-title { font-weight:800; }
     .paq-package-meta { margin-top:4px; color:var(--muted); font-size:13px; }
     .paq-measure-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
@@ -148,10 +151,10 @@
     .paq-capacity-label { margin-bottom:8px; font-weight:700; }
     .paq-capacity-label span { display:inline-block; margin-left:5px; padding:4px 7px; border-radius:7px; background:var(--primary-soft); color:var(--primary); font-size:11px; }
     .paq-capacity-bar { position:relative; height:28px; overflow:hidden; border-radius:999px; background:var(--surface); }
-    .paq-capacity-bar i { display:block; height:100%; border-radius:inherit; background:#75cf72; transition:width .2s ease; }
+    .paq-capacity-bar i { display:block; height:100%; border-radius:inherit; background:var(--green); transition:width .2s ease; }
     .paq-capacity-bar strong { position:absolute; inset:0; display:grid; place-items:center; color:var(--text); font-size:13px; }
-    .paq-capacity-warning { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; padding:14px 16px; border-radius:14px; background:rgba(127,29,29,.28); color:#ff6b6b; font-weight:700; }
-    .paq-capacity-success { margin-top:14px; padding:14px 16px; border-radius:14px; background:rgba(20,100,45,.45); color:#22d565; font-weight:700; }
+    .paq-capacity-warning { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; padding:14px 16px; border-radius:14px; background:var(--danger-soft); color:var(--danger); font-weight:700; }
+    .paq-capacity-success { margin-top:14px; padding:14px 16px; border-radius:14px; background:var(--green-soft); color:var(--green); font-weight:700; }
     .paq-capacity-warning[hidden], .paq-capacity-success[hidden], .paq-capacity[hidden] { display:none; }
     .paq-date-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
     .paq-date-field { padding:12px; border:1px solid var(--border); border-radius:10px; background:var(--surface); }
@@ -160,7 +163,7 @@
     .paq-date-input.auto { border-color:var(--primary); background:var(--primary-soft); }
     .paq-date-note, .paq-cost-note { margin:9px 0 0; color:var(--muted); font-size:13px; }
     .paq-cost-input { margin-bottom:10px; }
-    .paq-cost-warning { margin:10px 0 12px; padding:14px 16px; border-radius:12px; background:rgba(126,82,24,.35); color:#ffb53d; font-weight:700; }
+    .paq-cost-warning { margin:10px 0 12px; padding:14px 16px; border-radius:12px; background:var(--accent-soft); color:var(--accent); font-weight:700; }
     .paq-cost-warning[hidden] { display:none; }
     .paq-check { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:13px; }
     .paq-check input { width:17px; height:17px; accent-color:var(--primary); }
@@ -179,7 +182,7 @@
     .paq-review-route-line b { width:12px; height:12px; border:3px solid var(--primary); border-radius:50%; }
     .paq-review-route-points, .paq-review-route-dates { display:flex; justify-content:space-between; gap:12px; font-size:13px; }
     .paq-review-route-dates { margin-top:22px; color:var(--muted); }
-    .paq-review-missing { margin-top:14px; padding:12px 14px; border-radius:12px; background:rgba(127,29,29,.3); color:#ff6b6b; font-weight:700; }
+    .paq-review-missing { margin-top:14px; padding:12px 14px; border-radius:12px; background:var(--danger-soft); color:var(--danger); font-weight:700; }
     .paq-review-section-title { margin:16px 0 8px; color:var(--muted); font-size:13px; font-weight:700; }
     .paq-review-package { display:flex; align-items:center; gap:12px; margin-top:8px; padding:13px 14px; border-radius:12px; background:var(--surface); }
     .paq-review-package-main { flex:1; min-width:0; }
@@ -194,7 +197,7 @@
     .paq-review-meta strong { margin-top:5px; overflow-wrap:anywhere; font-size:13px; }
     .paq-review-actions { display:flex; gap:10px; margin-top:14px; }
     .paq-review-actions .btn { flex:1; }
-    .paq-save-button { background:#45c878 !important; border-color:#45c878 !important; color:#fff !important; }
+    .paq-save-button { background:var(--green) !important; border-color:var(--green) !important; color:#fff !important; }
     @media (max-width:700px) { .paq-review-meta { grid-template-columns:repeat(2,minmax(0,1fr)); } .paq-review-actions { flex-direction:column; } }
     @media (max-width:700px) { .paq-date-grid { grid-template-columns:1fr; } }
     @media (max-width: 700px) { .paq-measure-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .paq-measures-summary { grid-template-columns:1fr; } }
@@ -206,76 +209,73 @@
     @media (max-width: 850px) { .paq-topbar { align-items:flex-start; flex-direction:column; } .paq-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     @media (max-width: 560px) { .paq-stats { grid-template-columns:1fr; } .paq-total { font-size:34px; } .paq-tabs { width:100%; } .paq-tab { flex:1; } }
 
-    /* Rediseño visual de Paquetería: solo presentación, sin alterar datos ni comportamiento. */
-    .paq-page { position:relative; max-width: 1180px; margin: 0 auto; padding-bottom: 42px; }
-    .paq-topbar { position:absolute; top:92px; right:24px; z-index:3; display:flex; margin:0; }
-    .paq-hero { position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:24px; margin:0 0 10px; padding:22px 180px 22px 24px; background:linear-gradient(135deg,#111b2e 0%,#142d50 100%); border:1px solid #203652; border-radius:14px; overflow:hidden; }
-    .paq-hero::after { content:""; position:absolute; inset:auto -80px -100px auto; width:280px; height:220px; border-radius:50%; background:rgba(7,136,245,.12); pointer-events:none; }
-    .paq-hero-copy { position:relative; z-index:1; padding-left:52px; }
-    .paq-hero-icon { position:absolute; left:0; top:0; display:grid; place-items:center; width:40px; height:40px; border-radius:11px; background:#123a68; color:#69b4ff; }
-    .paq-hero-icon svg, .paq-stat-icon svg, .paq-tab-icon svg, .paq-summary-icon svg { width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-    .paq-eyebrow { margin:0 0 4px; color:#69b4ff; font-size:11px; }
-    .paq-hero h1 { font-size:24px; letter-spacing:-.02em; }
-    .paq-total { margin:9px 0 3px; font-size:36px; line-height:1; color:#f1f5f9; }
-    .paq-description { font-size:12px; }
-    .paq-hero-action { position:relative; z-index:1; display:flex; flex-direction:column; align-items:flex-end; gap:9px; }
-    .paq-hero-action .paq-total-label { color:#94a9c4; font-size:11px; }
-    .paq-hero-action .btn { background:#0788f5; border-color:#0788f5; }
-    .paq-filters { gap:6px; flex-wrap:nowrap; overflow-x:auto; margin:0 0 10px; padding:7px; background:#111b2e; border:1px solid #203652; border-radius:11px; scrollbar-width:thin; }
-    .paq-filter { flex:0 0 auto; padding:7px 9px; border:1px solid #294667; border-radius:7px; color:#94a9c4; font-size:11px; white-space:nowrap; }
-    .paq-filter:hover { background:#172944; color:#f1f5f9; }
-    .paq-filter.active { background:#0788f5; border-color:#0788f5; color:#fff; }
-    .paq-filter small { color:inherit; font-weight:700; }
-    .paq-tabs { width:100%; gap:22px; margin:0 0 16px; padding:0; background:transparent; border-bottom:1px solid #203652; border-radius:0; }
-    .paq-tab { display:inline-flex; align-items:center; gap:5px; padding:10px 1px 9px; border-radius:0; color:#94a9c4; font-size:12px; }
-    .paq-tab.active { background:transparent; color:#0788f5; box-shadow:inset 0 -2px 0 #0788f5; }
+    /* Paquetería con el diseño del sistema: tokens, sin degradados ni colores fijos; claro y oscuro iguales. */
+    .paq-page { position:relative; max-width:1180px; margin:0 auto; padding-bottom:42px; }
+    .paq-topbar { position:static; display:flex; justify-content:flex-end; margin:0 0 10px; }
+    .paq-hero { position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:24px; margin:0 0 12px; padding:20px 22px; background:var(--surface); border:1px solid var(--border); border-radius:12px; }
+    .paq-hero-copy { position:relative; padding-left:52px; }
+    .paq-hero-icon { position:absolute; left:0; top:0; display:grid; place-items:center; width:40px; height:40px; border-radius:10px; background:var(--primary-soft); color:var(--primary); }
+    .paq-hero-icon svg, .paq-stat-icon svg, .paq-tab-icon svg, .paq-summary-icon svg { width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+    .paq-eyebrow { margin:0 0 4px; color:var(--muted); font-size:12px; font-weight:500; }
+    .paq-hero h1 { font-size:20px; font-weight:600; letter-spacing:-.01em; }
+    .paq-total { margin:8px 0 2px; font-size:30px; font-weight:700; line-height:1; color:var(--text); }
+    .paq-description { font-size:12.5px; }
+    .paq-hero-action { position:relative; display:flex; flex-direction:column; align-items:flex-end; gap:9px; }
+    .paq-hero-action .paq-total-label { color:var(--muted); font-size:12px; }
+    .paq-filters { gap:6px; flex-wrap:nowrap; overflow-x:auto; margin:0 0 12px; padding:6px; background:var(--surface); border:1px solid var(--border); border-radius:10px; scrollbar-width:thin; }
+    .paq-filter { flex:0 0 auto; padding:7px 10px; border:1px solid transparent; border-radius:7px; color:var(--muted); font-size:12.5px; white-space:nowrap; }
+    .paq-filter:hover { background:var(--surface-2); color:var(--text); }
+    .paq-filter.active { background:var(--primary-soft); border-color:transparent; color:var(--primary); font-weight:600; }
+    .paq-filter small { color:inherit; font-weight:600; }
+    .paq-tabs { width:100%; gap:22px; margin:0 0 16px; padding:0; background:transparent; border-bottom:1px solid var(--border); border-radius:0; }
+    .paq-tab { display:inline-flex; align-items:center; gap:6px; padding:10px 1px 9px; border-radius:0; color:var(--muted); font-size:13px; }
+    .paq-tab.active { background:transparent; color:var(--primary); box-shadow:inset 0 -2px 0 var(--primary); }
     .paq-stats { grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
-    .paq-stat { position:relative; min-height:102px; padding:16px 16px 14px; background:#111b2e; border:1px solid #203652; border-radius:11px; }
-    .paq-stat-icon { position:absolute; top:10px; right:10px; display:grid; place-items:center; width:30px; height:30px; border-radius:9px; background:#123a68; color:#69b4ff; }
-    .paq-stat-label { padding-right:34px; color:#94a9c4; font-size:11px; font-weight:500; }
-    .paq-stat-value { margin-top:15px; font-size:20px; }
-    .paq-stat-note { margin-top:8px; font-size:11px; }
-    .paq-stat.blue .paq-stat-icon { color:#4b9fff; background:#12345c; }
-    .paq-stat.blue .paq-stat-value { color:#4b9fff; }
-    .paq-stat.amber .paq-stat-icon { color:#ff9f0a; background:#352b16; }
-    .paq-stat.amber .paq-stat-value { color:#ff9f0a; }
-    .paq-stat.green .paq-stat-icon { color:#30ce78; background:#12392f; }
-    .paq-stat.green .paq-stat-value { color:#30ce78; }
-    .paq-stat.purple .paq-stat-icon { color:#bf8af2; background:#30254a; }
-    .paq-stat.purple .paq-stat-value { color:#bf8af2; }
-    .paq-stat.danger .paq-stat-icon { color:#ff6467; background:#3b222b; }
-    .paq-stat.danger .paq-stat-value { color:#ff6467; }
-    .paq-summary { display:flex; align-items:center; gap:12px; margin-top:10px; padding:12px 14px; background:#111b2e; border:1px solid #203652; border-radius:11px; }
-    .paq-summary-icon { display:grid; place-items:center; flex:0 0 30px; width:30px; height:30px; border-radius:9px; background:#123a68; color:#69b4ff; }
+    .paq-stat { position:relative; min-height:100px; padding:16px; background:var(--surface); border:1px solid var(--border); border-radius:10px; }
+    .paq-stat-icon { position:absolute; top:12px; right:12px; display:grid; place-items:center; width:30px; height:30px; border-radius:8px; background:var(--primary-soft); color:var(--primary); }
+    .paq-stat-label { padding-right:34px; color:var(--muted); font-size:12px; font-weight:500; }
+    .paq-stat-value, .paq-stat[class] .paq-stat-value { margin-top:14px; font-size:22px; font-weight:700; color:var(--text); }
+    .paq-stat-note { margin-top:8px; font-size:11.5px; }
+    .paq-stat.amber .paq-stat-icon { background:var(--accent-soft); color:var(--accent); }
+    .paq-stat.green .paq-stat-icon { background:var(--green-soft); color:var(--green); }
+    .paq-stat.danger .paq-stat-icon { background:var(--danger-soft); color:var(--danger); }
+    .paq-summary { display:flex; align-items:center; gap:12px; margin-top:10px; padding:12px 14px; background:var(--surface); border:1px solid var(--border); border-radius:10px; }
+    .paq-summary-icon { display:grid; place-items:center; flex:0 0 30px; width:30px; height:30px; border-radius:8px; background:var(--primary-soft); color:var(--primary); }
     .paq-summary .paq-placeholder-copy { display:flex; flex-direction:column; gap:2px; }
-    .paq-summary .paq-placeholder-copy span { color:#94a9c4; font-size:11px; }
-    .paq-placeholder { margin-top:10px; padding:12px 14px; background:#111b2e; border-color:#203652; border-radius:11px; }
-    @media (max-width: 850px) { .paq-topbar { top:18px; right:18px; } .paq-hero { grid-template-columns:1fr; padding-right:160px; } .paq-hero-action { display:none; } }
-    @media (max-width: 560px) { .paq-page { padding-bottom:24px; } .paq-topbar { position:static; justify-content:flex-end; margin:0 0 8px; } .paq-hero { padding:18px; } .paq-hero-copy { padding-left:44px; } .paq-total { font-size:30px; } .paq-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } .paq-stat { min-height:104px; padding:14px 12px; } .paq-stat-value { font-size:19px; } }
+    .paq-summary .paq-placeholder-copy span { color:var(--muted); font-size:12px; }
+    .paq-placeholder { margin-top:10px; padding:12px 14px; border-radius:10px; }
+    /* Destino: estado y municipio de ese estado (INEGI). */
+    .paq-auto-field select.paq-auto-input { appearance:auto; cursor:pointer; height:38px; padding:0 10px; border:1px solid var(--border); border-radius:7px; background:var(--surface); }
+    .paq-auto-input:disabled { color:var(--muted); cursor:not-allowed; }
+    .paq-destino-ayuda { display:block; margin-top:4px; color:var(--muted); font-size:11px; }
+    /* Cliente registrado y otra dirección */
+    .paq-cliente-campo { position:relative; }
+    .paq-cliente-res { position:absolute; left:0; right:0; top:calc(100% + 4px); z-index:20; max-height:260px; overflow-y:auto; padding:4px; border:1px solid var(--border); border-radius:10px; background:var(--surface); box-shadow:0 12px 30px rgba(15,23,42,.16); }
+    .paq-cliente-op { display:block; width:100%; padding:8px 10px; border:0; border-radius:7px; background:transparent; color:var(--text); font:inherit; text-align:left; cursor:pointer; }
+    .paq-cliente-op:hover { background:var(--surface-2); }
+    .paq-cliente-op strong, .paq-cliente-op small { display:block; }
+    .paq-cliente-op small { margin-top:2px; color:var(--muted); font-size:12px; }
+    .paq-cliente-vacio { padding:10px; color:var(--muted); font-size:13px; }
+    .paq-cliente-estado { display:block; margin-top:6px; font-size:12px; color:var(--muted); }
+    .paq-cliente-estado:empty { display:none; }
+    .paq-cliente-estado.ok { color:var(--green); font-weight:600; }
+    .paq-cliente-estado.aviso { color:var(--accent); }
+    .paq-alterna { display:flex; align-items:center; gap:8px; padding:10px 12px; border:1px dashed var(--border); border-radius:10px; color:var(--text); font-size:13.5px; font-weight:600; cursor:pointer; }
+    .paq-alterna[hidden] { display:none; }
+    .paq-alterna input { width:17px; height:17px; accent-color:var(--primary); }
+    .paq-alterna small { color:var(--muted); font-weight:400; }
+    .paq-dir-cliente { padding:12px 14px; border:1px solid var(--border); border-radius:10px; background:var(--surface); color:var(--text); font-size:13px; line-height:1.5; }
+    .paq-dir-cliente[hidden] { display:none; }
+    .paq-dir-cliente b { display:block; color:var(--muted); font-size:12px; font-weight:600; }
+    .paq-dir-cliente small { display:block; color:var(--muted); }
+    .paq-dir-campos { display:contents; }
+    .paq-alterna.full, .paq-dir-cliente.full { grid-column:1/-1; }
+    .paq-dir-campos.oculto { display:none; }
+    .paq-item-input.falta { border-color:var(--danger); box-shadow:0 0 0 2px var(--danger-soft); }
+    .paq-edit select { width:100%; box-sizing:border-box; padding:11px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface); color:var(--text); font:inherit; }
+    @media (max-width: 850px) { .paq-hero { grid-template-columns:1fr; } .paq-hero-action { display:none; } }
+    @media (max-width: 560px) { .paq-page { padding-bottom:24px; } .paq-hero { padding:18px; } .paq-hero-copy { padding-left:44px; } .paq-total { font-size:26px; } .paq-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } .paq-stat { min-height:96px; padding:14px 12px; } .paq-stat-value { font-size:19px; } }
     @media (max-width: 390px) { .paq-stats { grid-template-columns:1fr; } }
-
-    [data-theme="light"] .paq-hero { background:linear-gradient(135deg,#f4f8ff 0%,#dcecff 100%); border-color:#bfd3ea; }
-    [data-theme="light"] .paq-hero::after { background:rgba(7,136,245,.08); }
-    [data-theme="light"] .paq-hero-icon,
-    [data-theme="light"] .paq-stat-icon,
-    [data-theme="light"] .paq-summary-icon { background:#e2efff; color:#0878d8; }
-    [data-theme="light"] .paq-total,
-    [data-theme="light"] .paq-hero h1 { color:var(--text); }
-    [data-theme="light"] .paq-hero-action .paq-total-label { color:var(--muted); }
-    [data-theme="light"] .paq-filters,
-    [data-theme="light"] .paq-stat,
-    [data-theme="light"] .paq-summary,
-    [data-theme="light"] .paq-placeholder { background:#fff; border-color:#cbdced; }
-    [data-theme="light"] .paq-filter { border-color:#b8cce2; color:#607b9a; }
-    [data-theme="light"] .paq-filter:hover { background:#eef5fc; color:var(--text); }
-    [data-theme="light"] .paq-tabs { border-color:#cbdced; }
-    [data-theme="light"] .paq-tab { color:#66809e; }
-    [data-theme="light"] .paq-stat.blue .paq-stat-icon { background:#e5f0ff; }
-    [data-theme="light"] .paq-stat.amber .paq-stat-icon { background:#fff2d8; }
-    [data-theme="light"] .paq-stat.green .paq-stat-icon { background:#e0f7eb; }
-    [data-theme="light"] .paq-stat.purple .paq-stat-icon { background:#f0e7ff; }
-    [data-theme="light"] .paq-stat.danger .paq-stat-icon { background:#ffe5e7; }
-    [data-theme="light"] .paq-summary .paq-placeholder-copy span { color:var(--muted); }
 </style>
 @endpush
 
@@ -439,11 +439,26 @@
                     <button type="button" class="paq-change" id="paq-change-remision">Cambiar</button>
                 </div>
                 <div class="paq-auto-grid">
-                    <label class="paq-auto-field full"><small>Cliente</small><input class="paq-auto-input" id="paq-data-cliente" type="text" placeholder="Nombre del doctor u hospital"></label>
-                    <label class="paq-auto-field"><small>Destino (ciudad, estado)</small><input class="paq-auto-input" id="paq-data-destino" type="text" placeholder="Monterrey, Nuevo León"></label>
+                    <div class="paq-auto-field full paq-cliente-campo">
+                        <small>Cliente</small>
+                        <input class="paq-auto-input" id="paq-data-cliente" type="text" autocomplete="off" placeholder="Busca el cliente por nombre, teléfono o correo">
+                        <input type="hidden" id="paq-data-customer">
+                        <div class="paq-cliente-res" id="paqClienteRes" hidden></div>
+                        <span class="paq-cliente-estado" id="paqClienteEstado"></span>
+                    </div>
+                    <label class="paq-alterna full" id="paq-alterna-fila" hidden><input type="checkbox" id="paq-direccion-alterna"> <span>Enviar a otra dirección <small>(no a la registrada del cliente)</small></span></label>
+                    <div class="paq-dir-cliente full" id="paqDirCliente" hidden></div>
+                    <div class="paq-dir-campos" id="paqDirCampos">
+                    <div class="paq-auto-field full" data-destino="alta" style="display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:0; border:0; background:transparent;">
+                        <label class="paq-auto-field"><small>Estado</small><select class="paq-auto-input" id="paq-data-estado" data-destino-estado><option value="">Selecciona un estado</option>@foreach (\App\Support\Mexico::ESTADOS as $estadoMx)<option value="{{ $estadoMx }}">{{ $estadoMx }}</option>@endforeach</select></label>
+                        <label class="paq-auto-field"><small>Municipio</small><input class="paq-auto-input" id="paq-data-municipio" type="text" list="paqMunicipiosAlta" autocomplete="off" placeholder="Primero elige el estado" disabled data-destino-municipio><span class="paq-destino-ayuda" data-destino-ayuda></span></label>
+                        <datalist id="paqMunicipiosAlta"></datalist>
+                        <input type="hidden" id="paq-data-destino" data-destino-valor>
+                    </div>
                     <label class="paq-auto-field"><small>Código postal</small><input class="paq-auto-input" id="paq-data-cp" type="text" inputmode="numeric" placeholder="64000"></label>
                     <label class="paq-auto-field"><small>Dirección</small><input class="paq-auto-input" id="paq-data-direccion" type="text" placeholder="Calle, número, colonia"></label>
                     <label class="paq-auto-field"><small>Teléfono de quien recibe</small><input class="paq-auto-input" id="paq-data-telefono" type="text" inputmode="tel" placeholder="Teléfono"></label>
+                    </div>
                 </div>
                 <div class="paq-label" style="margin-top:16px; margin-bottom:0;">¿Qué va en el paquete? <span id="paq-items-origin"></span></div>
                 <div class="paq-items" id="paq-data-items"><div class="paq-empty">Selecciona una remisión para cargar sus artículos.</div></div>
@@ -586,6 +601,199 @@
 <script>
     const paqueteriaRemisiones = @json($remisiones);
     const paqueteriaUsuarios = @json($usuarios);
+    // ===== Destino: estado → municipios de ese estado (catálogo INEGI) =====
+    // El envío sigue guardando "Municipio, Estado" en un solo campo.
+    const PAQ_ESTADOS = @json(array_values(\App\Support\Mexico::ESTADOS));
+    const PAQ_MUNICIPIOS_URL = @json(route('admin.paqueteria.municipios'));
+    const paqMunicipiosCache = {};
+    const paqSinAcentos = function (t) { return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim(); };
+    const PAQ_ALIAS_ESTADO = { 'cdmx': 'Ciudad de México', 'df': 'Ciudad de México', 'estado de mexico': 'México', 'edo. de mexico': 'México', 'edomex': 'México', 'mexico': 'México' };
+
+    function paqEstadoOficial(texto) {
+        const t = paqSinAcentos(texto);
+        if (!t) return '';
+        if (PAQ_ALIAS_ESTADO[t]) return PAQ_ALIAS_ESTADO[t];
+        return PAQ_ESTADOS.find(function (e) { return paqSinAcentos(e) === t; })
+            || PAQ_ESTADOS.find(function (e) { return paqSinAcentos(e).startsWith(t + ' ') || paqSinAcentos(e).startsWith(t); })
+            || '';
+    }
+
+    function paqEstadoOpciones(elegido) {
+        return '<option value="">Selecciona un estado</option>' + PAQ_ESTADOS.map(function (e) {
+            return '<option value="' + paqEscape(e) + '"' + (e === elegido ? ' selected' : '') + '>' + paqEscape(e) + '</option>';
+        }).join('');
+    }
+
+    // Conecta un grupo [data-destino] (select de estado, input de municipio, datalist y oculto).
+    function paqDestinoGrupo(grupo) {
+        if (!grupo || grupo.dataset.listo) return grupo;
+        grupo.dataset.listo = '1';
+        const estado = grupo.querySelector('[data-destino-estado]');
+        const municipio = grupo.querySelector('[data-destino-municipio]');
+        const lista = grupo.querySelector('datalist');
+        const oculto = grupo.querySelector('[data-destino-valor]');
+        const ayuda = grupo.querySelector('[data-destino-ayuda]');
+        const unir = function () { oculto.value = [municipio.value.trim(), estado.value].filter(Boolean).join(', '); };
+
+        grupo.cargar = async function (limpiar) {
+            if (limpiar) municipio.value = '';
+            municipio.disabled = !estado.value;
+            municipio.placeholder = estado.value ? 'Escribe o elige el municipio' : 'Primero elige el estado';
+            lista.innerHTML = '';
+            unir();
+            if (!estado.value) { if (ayuda) ayuda.textContent = ''; return; }
+            if (!paqMunicipiosCache[estado.value]) {
+                if (ayuda) ayuda.textContent = 'Cargando municipios…';
+                try {
+                    const r = await fetch(PAQ_MUNICIPIOS_URL + '?estado=' + encodeURIComponent(estado.value), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                    paqMunicipiosCache[estado.value] = (await r.json()).municipios || [];
+                } catch (e) { paqMunicipiosCache[estado.value] = []; }
+            }
+            const municipios = paqMunicipiosCache[estado.value];
+            lista.innerHTML = municipios.map(function (m) { return '<option value="' + paqEscape(m) + '">'; }).join('');
+            if (ayuda) ayuda.textContent = municipios.length ? municipios.length + ' municipios · escribe para buscar' : 'Escribe el municipio a mano';
+        };
+
+        // Llena los campos a partir de un texto "Municipio, Estado" (remisión o envío guardado).
+        grupo.poner = function (texto) {
+            const partes = String(texto || '').split(',').map(function (p) { return p.trim(); }).filter(Boolean);
+            const oficial = partes.length > 1 ? paqEstadoOficial(partes[partes.length - 1]) : paqEstadoOficial(partes[0] || '');
+            estado.value = oficial;
+            municipio.value = oficial ? (partes.length > 1 ? partes.slice(0, -1).join(', ') : '') : partes.join(', ');
+            grupo.cargar(false).then(function () { municipio.disabled = !estado.value && !municipio.value; unir(); });
+        };
+
+        estado.addEventListener('change', function () { grupo.cargar(true); if (estado.value) municipio.focus(); });
+        municipio.addEventListener('input', unir);
+        municipio.addEventListener('change', unir);
+        return grupo;
+    }
+
+    function paqPonerDestino(texto) {
+        const grupo = paqDestinoGrupo(document.querySelector('[data-destino="alta"]'));
+        if (grupo) grupo.poner(texto);
+        else document.getElementById('paq-data-destino').value = texto || '';
+    }
+    paqDestinoGrupo(document.querySelector('[data-destino="alta"]'));
+    // ===== Cliente registrado y dirección de envío =====
+    // Se busca en Clientes; con cliente elegido se usa su dirección registrada,
+    // salvo que se marque "Enviar a otra dirección".
+    const PAQ_CLIENTES_URL = @json(route('admin.paqueteria.clientes'));
+    let paqCliente = null;
+    let paqClienteTimer = null;
+
+    function paqDirCampos(visibles) {
+        document.getElementById('paqDirCampos').classList.toggle('oculto', !visibles);
+    }
+
+    function paqPintarCliente() {
+        const estado = document.getElementById('paqClienteEstado');
+        const alterna = document.getElementById('paq-direccion-alterna');
+        const resumen = document.getElementById('paqDirCliente');
+        const nombre = paqValor('paq-data-cliente').trim();
+        document.getElementById('paq-alterna-fila').hidden = !paqCliente;
+
+        if (!paqCliente) {
+            alterna.checked = false;
+            resumen.hidden = true;
+            paqDirCampos(true);
+            estado.className = 'paq-cliente-estado' + (nombre ? ' aviso' : '');
+            estado.textContent = nombre ? 'No está registrado en Clientes. Búscalo y elígelo de la lista, o continúa si no es cliente.' : '';
+            return;
+        }
+
+        estado.className = 'paq-cliente-estado ok';
+        estado.textContent = 'Cliente registrado';
+        const completa = paqCliente.destino && paqCliente.direccion;
+        if (alterna.checked) {
+            resumen.hidden = true;
+            paqDirCampos(true);
+            return;
+        }
+        resumen.hidden = false;
+        resumen.innerHTML = completa
+            ? '<b>Se envía a la dirección registrada del cliente</b>' + paqEscape([paqCliente.direccion, paqCliente.codigo_postal ? 'CP ' + paqCliente.codigo_postal : '', paqCliente.destino].filter(Boolean).join(' · ')) + (paqCliente.telefono ? '<small>Tel. ' + paqEscape(paqCliente.telefono) + '</small>' : '')
+            : '<b>El cliente no tiene la dirección completa</b>Complétala abajo para este envío.';
+        paqDirCampos(!completa);
+    }
+
+    function paqLlenarDireccionCliente() {
+        paqPonerDestino(paqCliente?.destino || '');
+        document.getElementById('paq-data-cp').value = paqCliente?.codigo_postal || '';
+        document.getElementById('paq-data-direccion').value = paqCliente?.direccion || '';
+        document.getElementById('paq-data-telefono').value = paqCliente?.telefono || '';
+    }
+
+    function paqSeleccionarCliente(cliente) {
+        paqCliente = cliente && cliente.id ? cliente : null;
+        document.getElementById('paq-data-customer').value = paqCliente ? paqCliente.id : '';
+        if (paqCliente) {
+            document.getElementById('paq-data-cliente').value = paqCliente.nombre || '';
+            document.getElementById('paq-direccion-alterna').checked = false;
+            paqLlenarDireccionCliente();
+        }
+        document.getElementById('paqClienteRes').hidden = true;
+        paqPintarCliente();
+    }
+
+    function paqQuitarCliente() {
+        paqCliente = null;
+        document.getElementById('paq-data-customer').value = '';
+        document.getElementById('paqClienteRes').hidden = true;
+        paqPintarCliente();
+    }
+
+    document.getElementById('paq-data-cliente').addEventListener('input', function (event) {
+        // Si cambian el nombre, ya no es el cliente elegido.
+        if (paqCliente && event.target.value.trim() !== paqCliente.nombre) paqQuitarCliente();
+        paqPintarCliente();
+        clearTimeout(paqClienteTimer);
+        const q = event.target.value.trim();
+        const caja = document.getElementById('paqClienteRes');
+        if (q.length < 2 || paqCliente) { caja.hidden = true; return; }
+        paqClienteTimer = setTimeout(async function () {
+            try {
+                const r = await fetch(PAQ_CLIENTES_URL + '?q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                const lista = (await r.json()).clientes || [];
+                caja.innerHTML = lista.length
+                    ? lista.map(function (c, i) { return '<button type="button" class="paq-cliente-op" data-cliente-op="' + i + '"><strong>' + paqEscape(c.nombre) + '</strong><small>' + paqEscape([c.telefono, c.destino].filter(Boolean).join(' · ') || 'Sin datos de contacto') + '</small></button>'; }).join('')
+                    : '<div class="paq-cliente-vacio">Ningún cliente coincide.</div>';
+                caja._lista = lista;
+                caja.hidden = false;
+            } catch (e) { caja.hidden = true; }
+        }, 250);
+    });
+
+    document.getElementById('paqClienteRes').addEventListener('click', function (event) {
+        const op = event.target.closest('[data-cliente-op]');
+        if (op) paqSeleccionarCliente(this._lista[Number(op.dataset.clienteOp)]);
+    });
+    document.addEventListener('click', function (event) {
+        if (!event.target.closest('.paq-cliente-campo')) document.getElementById('paqClienteRes').hidden = true;
+    });
+
+    document.getElementById('paq-direccion-alterna').addEventListener('change', function () {
+        if (this.checked) {
+            // Otra dirección: se captura completa para este envío.
+            paqPonerDestino('');
+            ['paq-data-cp', 'paq-data-direccion', 'paq-data-telefono'].forEach(function (id) { document.getElementById(id).value = ''; });
+        } else {
+            paqLlenarDireccionCliente();
+        }
+        paqPintarCliente();
+        if (this.checked) document.getElementById('paq-data-estado').focus();
+    });
+
+    // Marca en rojo las series que faltan.
+    function paqMarcarSinSerie() {
+        document.querySelectorAll('[data-item-serial]').forEach(function (input) {
+            const item = paqItems[Number(input.dataset.itemSerial)];
+            const falta = item && item.incluido !== false && (item.nombre || '').trim() && !(item.serie || '').trim();
+            input.classList.toggle('falta', !!falta);
+        });
+    }
+
+
     const paqueteriaEnvios = @json($envios);
     const paqueteriaResumen = @json($resumen);
     const paqueteriaGuias = @json($guiasFedex);
@@ -867,13 +1075,19 @@
         document.getElementById('paq-selected-folio').textContent = remision.folio ? 'Remisión ' + remision.folio : 'Sin remisión';
         document.getElementById('paq-selected-summary').textContent = [remision.fecha, remision.cliente, remision.destino].filter(Boolean).join(' · ') || 'Captura los datos manualmente';
         document.getElementById('paq-data-cliente').value = remision.cliente || '';
-        document.getElementById('paq-data-destino').value = remision.destino || '';
+        paqPonerDestino(remision.destino || '');
         document.getElementById('paq-data-cp').value = remision.codigo_postal || '';
         document.getElementById('paq-data-direccion').value = remision.direccion || '';
         document.getElementById('paq-data-telefono').value = remision.telefono || '';
         document.getElementById('paq-items-origin').textContent = remision.articulos?.length ? '· De la remisión' : '';
         paqItems = (remision.articulos || []).map(function (articulo) { return { nombre: articulo.nombre || '', serie: articulo.serie || '', incluido: true }; });
         paqRenderItems();
+        if (remision.cliente_datos) {
+            paqSeleccionarCliente(remision.cliente_datos);
+        } else {
+            paqQuitarCliente();
+        }
+        if (remision.venta_folio) document.getElementById('paq-items-origin').textContent = '· Piezas asignadas en la venta ' + remision.venta_folio;
     }
 
     function paqRenderItems() {
@@ -885,7 +1099,7 @@
                         <option value="">Equipo o producto</option>
                         ${paqueteriaCatalogoArticulos.map(function (opcion) { return `<option value="${paqEscape(opcion.clave)}" ${opcion.clave === item.catalogo ? 'selected' : ''}>${paqEscape(opcion.nombre)}</option>`; }).join('')}
                     </select>` : `<input class="paq-item-input" data-item-name="${index}" value="${paqEscape(item.nombre)}" placeholder="Equipo o producto">`}
-                    <input class="paq-item-input" data-item-serial="${index}" list="paq-series-catalogo" value="${paqEscape(item.serie)}" placeholder="No. de serie">
+                    <input class="paq-item-input" data-item-serial="${index}" list="paq-series-catalogo" value="${paqEscape(item.serie)}" placeholder="No. de serie (obligatorio)" required>
                     <button type="button" class="paq-item-remove" data-remove-item="${index}" aria-label="Quitar artículo">×</button>
                 </div>`; }).join('')
             : '<div class="paq-empty">Agrega los artículos que vas a enviar.</div>';
@@ -1006,7 +1220,12 @@
     function paqValidarPaso(paso) {
         if (paso === 1) {
             if (!paqValor('paq-data-cliente').trim()) return paqSelectedRemision?.folio ? 'Escribe el cliente o selecciona una remisión.' : 'Escribe el cliente del envío.';
-            if (!paqValor('paq-data-destino').trim()) return 'Falta el destino.';
+            if (!paqValor('paq-data-destino').trim()) return document.getElementById('paq-direccion-alterna').checked ? 'Elige el estado y el municipio de la otra dirección.' : 'Falta el destino.';
+            if (document.getElementById('paq-direccion-alterna').checked && !paqValor('paq-data-direccion').trim()) return 'Escribe la otra dirección de envío.';
+            // Cada artículo que va en el paquete lleva su número de serie, sí o sí.
+            const sinSerie = paqItems.filter(function (item) { return item.incluido !== false && (item.nombre || '').trim() && !(item.serie || '').trim(); });
+            paqMarcarSinSerie();
+            if (sinSerie.length) return 'Falta el número de serie de: ' + sinSerie.map(function (item) { return item.nombre; }).filter(function (n, i, a) { return a.indexOf(n) === i; }).join(', ') + '.';
         }
         if (paso === 2 && !paqPuedeContinuarPasoDos()) return paqCourier === 'FedEx' && paqFedexGuideType === 'virtual' ? 'Escribe el número de la guía virtual de FedEx.' : (paqCourier === 'Otra' ? 'Escribe el nombre de la paquetería.' : 'Selecciona una paquetería y una guía.');
         if (paso === 3) {
@@ -1041,6 +1260,8 @@
         if (paqSelectedRemision?.id) form.append('cotizacion_id', paqSelectedRemision.id);
         form.append('remision_folio', paqSelectedRemision?.folio || '');
         form.append('cliente', paqValor('paq-data-cliente'));
+        form.append('customer_id', paqValor('paq-data-customer'));
+        form.append('direccion_alterna', document.getElementById('paq-direccion-alterna').checked ? '1' : '0');
         form.append('destino', paqValor('paq-data-destino'));
         form.append('codigo_postal', paqValor('paq-data-cp'));
         form.append('direccion', paqValor('paq-data-direccion'));
@@ -1153,7 +1374,8 @@
         document.getElementById('paq-selected-folio').textContent = 'Datos del envío';
         document.getElementById('paq-selected-summary').textContent = 'Selecciona una remisión o captura los datos manualmente';
         document.getElementById('paq-data-cliente').value = '';
-        document.getElementById('paq-data-destino').value = '';
+        paqQuitarCliente();
+        paqPonerDestino('');
         document.getElementById('paq-data-cp').value = '';
         document.getElementById('paq-data-direccion').value = '';
         document.getElementById('paq-data-telefono').value = '';
@@ -1185,7 +1407,8 @@
         paqSelectedRemisionCard.hidden = true;
         paqNextStep.disabled = false;
         document.getElementById('paq-data-cliente').value = '';
-        document.getElementById('paq-data-destino').value = '';
+        paqQuitarCliente();
+        paqPonerDestino('');
         document.getElementById('paq-data-cp').value = '';
         document.getElementById('paq-data-direccion').value = '';
         document.getElementById('paq-data-telefono').value = '';
@@ -1440,6 +1663,7 @@
         if (nameIndex !== undefined) paqItems[Number(nameIndex)].nombre = event.target.value;
         if (serialIndex !== undefined) {
             const item = paqItems[Number(serialIndex)];
+            event.target.classList.remove('falta');
             item.serie = event.target.value;
             const serie = event.target.value.trim().toLowerCase();
             const opcion = paqueteriaCatalogoArticulos.find(function (articulo) {
@@ -1485,51 +1709,101 @@
         });
     });
 
+    // Permisos para pintar lo que cada quien puede hacer en el detalle.
+    const PAQ_PUEDE_EDITAR = @json(auth()->user()->can('paqueteria.editar'));
+    const PAQ_PUEDE_ELIMINAR = @json(auth()->user()->can('paqueteria.eliminar'));
+    const PAQ_PAQUETERIAS = ['FedEx', 'Estafeta', 'DHL', 'Paquetexpress', 'Tres Guerras', 'Castores', 'Autobús'];
+
+    // "Editar" en la tarjeta: abre el detalle directo en el formulario de edición.
     document.querySelectorAll('[data-edit-envio]').forEach(function (button) {
-        button.addEventListener('click', async function () {
-            const envio = paqueteriaEnvios.find(function (item) { return String(item.id) === String(button.dataset.editEnvio); });
-            if (!envio) return;
-            const actual = envio.costo_pendiente ? '' : String(envio.costo ?? '');
-            const valor = window.prompt('Costo del envío. Déjalo vacío para marcarlo como pendiente:', actual);
-            if (valor === null) return;
-            const costo = valor.trim();
-            if (costo !== '' && (!Number.isFinite(Number(costo)) || Number(costo) < 0)) {
-                window.alert('Escribe un costo válido.');
-                return;
-            }
-            const form = new FormData();
-            form.append('_method', 'PUT');
-            form.append('_token', document.querySelector('meta[name="csrf-token"]')?.content || '');
-            form.append('costo', costo);
-            form.append('costo_pendiente', costo === '' ? '1' : '0');
-            form.append('notas', envio.notas || '');
-            form.append('responsables', JSON.stringify(envio.responsables || []));
-            const response = await fetch('{{ url('/admin/paqueteria') }}/' + envio.id, { method: 'POST', body: form, headers: { Accept: 'application/json' }, credentials: 'same-origin' });
-            if (!response.ok) {
-                const error = await response.json().catch(function () { return {}; });
-                window.alert(error.message || 'No se pudo actualizar el envío.');
-                return;
-            }
-            window.location.reload();
+        button.addEventListener('click', function (event) {
+            event.stopPropagation();
+            const card = button.closest('[data-paq-shipment]');
+            if (card) paqAbrirDetalle(card.dataset.envioId, true);
         });
     });
+
+    function paqFormEdicion(envio) {
+        const v = function (x) { return paqEscape(x == null ? '' : String(x)); };
+        const fisica = envio.tipo_guia === 'fisica';
+        return '<form class="paq-placeholder paq-edit" data-detail-edit-form data-envio-id="' + envio.id + '">' +
+            '<strong>Editar envío</strong>' +
+            '<div class="paq-detail-grid">' +
+                '<label>Cliente<input class="paq-tracking-input" name="cliente" required maxlength="255" value="' + v(envio.cliente) + '"></label>' +
+                '<div data-destino="edicion" style="display:contents">' +
+                    '<label>Estado<select data-destino-estado>' + paqEstadoOpciones('') + '</select></label>' +
+                    '<label>Municipio<input class="paq-tracking-input" list="paqMunicipiosEdicion" autocomplete="off" data-destino-municipio><span class="paq-destino-ayuda" data-destino-ayuda></span></label>' +
+                    '<datalist id="paqMunicipiosEdicion"></datalist><input type="hidden" name="destino" data-destino-valor value="' + v(envio.destino) + '">' +
+                '</div>' +
+                '<label>Dirección<input class="paq-tracking-input" name="direccion" maxlength="500" value="' + v(envio.direccion) + '"></label>' +
+                '<label>Código postal<input class="paq-tracking-input" name="codigo_postal" maxlength="20" value="' + v(envio.codigo_postal) + '"></label>' +
+                '<label>Teléfono de quien recibe<input class="paq-tracking-input" name="telefono_receptor" maxlength="80" value="' + v(envio.telefono_receptor) + '"></label>' +
+                '<label>Paquetería<input class="paq-tracking-input" name="paqueteria" list="paqListaPaqueterias" required maxlength="120" value="' + v(envio.paqueteria) + '"' + (fisica ? ' readonly title="Usa una guía física de FedEx"' : '') + '></label>' +
+                '<label>Número de guía<input class="paq-tracking-input" name="numero_guia" maxlength="120" value="' + v(envio.numero_guia) + '"' + (fisica ? ' readonly title="Guía física: el número viene del inventario de guías"' : ' placeholder="Vacío = por enviar"') + '></label>' +
+                '<label>Fecha de envío<input class="paq-date-input" name="fecha_envio" type="date" required value="' + v(envio.fecha_envio) + '"></label>' +
+                '<label>Entrega estimada<input class="paq-date-input" name="fecha_entrega_estimada" type="date" value="' + v(envio.fecha_entrega_estimada) + '"></label>' +
+                '<label>Costo<input class="paq-cost-input" name="costo" type="number" min="0" step="0.01" value="' + (envio.costo_pendiente ? '' : v(envio.costo)) + '"></label>' +
+            '</div>' +
+            '<label class="paq-check"><input name="costo_pendiente" type="checkbox" ' + (envio.costo_pendiente ? 'checked' : '') + '> Costo pendiente</label>' +
+            '<label class="paq-cost-label" style="margin-top:12px">Notas<textarea class="paq-notes" name="notas">' + v(envio.notas) + '</textarea></label>' +
+            '<label class="paq-cost-label">Reemplazar ticket<input class="paq-tracking-input" name="ticket" type="file" accept="image/*,application/pdf"></label>' +
+            '<div class="paq-edit-acciones">' +
+                (PAQ_PUEDE_ELIMINAR ? '<button class="btn btn--ghost paq-eliminar" type="button" data-eliminar-envio="' + envio.id + '">Eliminar envío</button>' : '<span></span>') +
+                '<button class="btn" type="submit">Guardar cambios</button>' +
+            '</div>' +
+            '<datalist id="paqListaPaqueterias">' + PAQ_PAQUETERIAS.map(function (n) { return '<option value="' + n + '">'; }).join('') + '</datalist>' +
+        '</form>';
+    }
+
+    function paqAbrirDetalle(id, enEdicion) {
+        const envio = paqueteriaEnvios.find(function (item) { return String(item.id) === String(id); });
+        if (!envio) return;
+        const costo = envio.costo_pendiente ? 'Pendiente' : '$' + Number(envio.costo || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 });
+        paqDetailContent.innerHTML = '<div class="paq-review-summary"><div class="paq-review-label">' + paqEscape(envio.paqueteria) + '</div><div class="paq-review-total">' + paqEscape(envio.cliente) + '</div><div class="paq-review-sub">' + paqEscape(envio.destino) + (envio.direccion_alterna ? ' · Enviado a otra dirección (no la registrada del cliente)' : '') + (envio.customer_id ? '' : ' · Cliente no registrado') + '</div></div>' +
+            '<div class="paq-detail-grid"><div><small>Guía</small><strong>' + paqEscape(envio.numero_guia || 'Sin guía') + '</strong></div><div><small>Fecha de envío</small><strong>' + paqEscape(envio.fecha_envio || '—') + '</strong></div><div><small>Entrega estimada</small><strong>' + paqEscape(envio.fecha_entrega_estimada || '—') + '</strong></div><div><small>Costo</small><strong>' + costo + '</strong></div><div><small>Dirección</small><strong>' + paqEscape(envio.direccion || 'Sin dirección') + '</strong></div><div><small>Teléfono</small><strong>' + paqEscape(envio.telefono_receptor || 'Sin teléfono') + '</strong></div><div><small>Código postal</small><strong>' + paqEscape(envio.codigo_postal || 'Sin CP') + '</strong></div><div><small>Paquetes</small><strong>' + envio.paquetes_count + '</strong></div><div><small>Peso para cobrar</small><strong>' + Number(envio.peso_cobro || 0).toFixed(2) + ' kg</strong></div></div>' +
+            (envio.tracking_url ? '<div class="paq-placeholder"><a href="' + envio.tracking_url + '" target="_blank" rel="noopener">Abrir rastreo de la guía</a></div>' : '') +
+            (envio.ticket_url ? '<div class="paq-placeholder"><a href="' + envio.ticket_url + '" target="_blank" rel="noopener">Abrir ticket adjunto</a></div>' : '') +
+            (envio.notas ? '<div class="paq-placeholder"><strong>Notas</strong><div>' + paqEscape(envio.notas) + '</div></div>' : '') +
+            (PAQ_PUEDE_EDITAR ? paqFormEdicion(envio)
+                : (PAQ_PUEDE_ELIMINAR ? '<div class="paq-edit-acciones"><button class="btn btn--ghost paq-eliminar" type="button" data-eliminar-envio="' + envio.id + '">Eliminar envío</button></div>' : ''));
+        const grupoEdicion = paqDestinoGrupo(paqDetailContent.querySelector('[data-destino="edicion"]'));
+        if (grupoEdicion) grupoEdicion.poner(envio.destino || '');
+        paqDetailModal.hidden = false;
+        document.body.style.overflow = 'hidden';
+        if (enEdicion) {
+            const form = paqDetailContent.querySelector('[data-detail-edit-form]');
+            if (form) { form.scrollIntoView({ block: 'start' }); form.querySelector('[name="cliente"]').focus(); }
+        }
+    }
 
     document.querySelectorAll('[data-paq-shipment]').forEach(function (card) {
         card.addEventListener('click', function (event) {
             if (event.target.closest('[data-edit-envio], a, button')) return;
-            const envio = paqueteriaEnvios.find(function (item) { return String(item.id) === String(card.dataset.envioId); });
-            if (!envio) return;
-            const costo = envio.costo_pendiente ? 'Pendiente' : '$' + Number(envio.costo || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 });
-            paqDetailContent.innerHTML = '<div class="paq-review-summary"><div class="paq-review-label">' + paqEscape(envio.paqueteria) + '</div><div class="paq-review-total">' + paqEscape(envio.cliente) + '</div><div class="paq-review-sub">' + paqEscape(envio.destino) + '</div></div>' +
-                '<div class="paq-detail-grid"><div><small>Guía</small><strong>' + paqEscape(envio.numero_guia || 'Sin guía') + '</strong></div><div><small>Fecha de envío</small><strong>' + paqEscape(envio.fecha_envio || '—') + '</strong></div><div><small>Entrega estimada</small><strong>' + paqEscape(envio.fecha_entrega_estimada || '—') + '</strong></div><div><small>Costo</small><strong>' + costo + '</strong></div><div><small>Dirección</small><strong>' + paqEscape(envio.direccion || 'Sin dirección') + '</strong></div><div><small>Teléfono</small><strong>' + paqEscape(envio.telefono_receptor || 'Sin teléfono') + '</strong></div><div><small>Código postal</small><strong>' + paqEscape(envio.codigo_postal || 'Sin CP') + '</strong></div><div><small>Paquetes</small><strong>' + envio.paquetes_count + '</strong></div><div><small>Peso para cobrar</small><strong>' + Number(envio.peso_cobro || 0).toFixed(2) + ' kg</strong></div></div>' +
-                (envio.tracking_url ? '<div class="paq-placeholder"><a href="' + envio.tracking_url + '" target="_blank" rel="noopener">Abrir rastreo de la guía</a></div>' : '') +
-                (envio.ticket_url ? '<div class="paq-placeholder"><a href="' + envio.ticket_url + '" target="_blank" rel="noopener">Abrir ticket adjunto</a></div>' : '') +
-                (envio.notas ? '<div class="paq-placeholder"><strong>Notas</strong><div>' + paqEscape(envio.notas) + '</div></div>' : '') +
-                '<form class="paq-placeholder" data-detail-edit-form data-envio-id="' + envio.id + '"><strong>Editar envío</strong><div class="paq-detail-grid"><label>Entrega estimada<input class="paq-date-input" name="fecha_entrega_estimada" type="date" value="' + paqEscape(envio.fecha_entrega_estimada || '') + '"></label><label>Costo<input class="paq-cost-input" name="costo" type="number" min="0" step="0.01" value="' + (envio.costo_pendiente ? '' : paqEscape(envio.costo || '')) + '"></label></div><label class="paq-check"><input name="costo_pendiente" type="checkbox" ' + (envio.costo_pendiente ? 'checked' : '') + '> Costo pendiente</label><label class="paq-cost-label" style="margin-top:12px">Notas<textarea class="paq-notes" name="notas">' + paqEscape(envio.notas || '') + '</textarea></label><label class="paq-cost-label">Reemplazar ticket<input class="paq-tracking-input" name="ticket" type="file" accept="image/*,application/pdf"></label><button class="btn" type="submit">Guardar cambios</button></form>';
-            paqDetailModal.hidden = false;
-            document.body.style.overflow = 'hidden';
+            paqAbrirDetalle(card.dataset.envioId, false);
         });
     });
+
+    // Eliminar: confirmación del sistema y, si usaba guía física, la guía se libera.
+    paqDetailContent.addEventListener('click', async function (event) {
+        const boton = event.target.closest('[data-eliminar-envio]');
+        if (!boton) return;
+        const envio = paqueteriaEnvios.find(function (item) { return String(item.id) === String(boton.dataset.eliminarEnvio); }) || {};
+        const ok = await window.confirmModal({
+            title: 'Eliminar envío',
+            message: '¿Eliminar el envío de ' + (envio.cliente || '') + (envio.numero_guia ? ' (guía ' + envio.numero_guia + ')' : '') + '? No se puede deshacer.' + (envio.tipo_guia === 'fisica' ? ' La guía física volverá a quedar disponible.' : ''),
+            confirmText: 'Eliminar', danger: true,
+        });
+        if (!ok) return;
+        const form = new FormData();
+        form.append('_method', 'DELETE');
+        form.append('_token', document.querySelector('meta[name="csrf-token"]')?.content || '');
+        const response = await fetch('{{ url('/admin/paqueteria') }}/' + boton.dataset.eliminarEnvio, { method: 'POST', body: form, headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+        const data = await response.json().catch(function () { return {}; });
+        if (!response.ok) { window.showToast(data.message || 'No se pudo eliminar el envío.', 'warn'); return; }
+        sessionStorage.setItem('paqAviso', data.message || 'Envío eliminado.');
+        window.location.reload();
+    });
+
     document.querySelector('[data-paq-detail-close]').addEventListener('click', function () { paqDetailModal.hidden = true; document.body.style.overflow = ''; });
     paqDetailModal.addEventListener('click', function (event) { if (event.target === paqDetailModal) { paqDetailModal.hidden = true; document.body.style.overflow = ''; } });
     paqDetailContent.addEventListener('submit', async function (event) {
@@ -1539,12 +1813,29 @@
         const form = new FormData(formElement);
         form.append('_method', 'PUT');
         form.append('_token', document.querySelector('meta[name="csrf-token"]')?.content || '');
-        if (!formElement.querySelector('[name="costo_pendiente"]').checked) form.set('costo_pendiente', '0');
+        // El servidor espera 1/0 (una casilla marcada manda "on" y fallaba la validación).
+        form.set('costo_pendiente', formElement.querySelector('[name="costo_pendiente"]').checked ? '1' : '0');
         form.set('responsables', JSON.stringify((paqueteriaEnvios.find(function (item) { return String(item.id) === String(formElement.dataset.envioId); }) || {}).responsables || []));
         const response = await fetch('{{ url('/admin/paqueteria') }}/' + formElement.dataset.envioId, { method: 'POST', body: form, headers: { Accept: 'application/json' }, credentials: 'same-origin' });
-        if (!response.ok) { const error = await response.json().catch(function () { return {}; }); window.alert(error.message || 'No se pudo actualizar el envío.'); return; }
+        if (!response.ok) {
+            const error = await response.json().catch(function () { return {}; });
+            const primero = error.errors ? Object.values(error.errors)[0][0] : null;
+            window.showToast(primero || error.message || 'No se pudo actualizar el envío.', 'warn');
+            return;
+        }
+        sessionStorage.setItem('paqAviso', 'Envío actualizado.');
         window.location.reload();
     });
+
+    (function () {
+        const aviso = sessionStorage.getItem('paqAviso');
+        if (!aviso) return;
+        sessionStorage.removeItem('paqAviso');
+        setTimeout(function () {
+            document.querySelector('.paq-tab[data-paq-tab="envios"]')?.click();
+            window.showToast(aviso);
+        }, 50);
+    })();
 
     document.querySelectorAll('.paq-tab').forEach(function (button) {
         button.addEventListener('click', function () {

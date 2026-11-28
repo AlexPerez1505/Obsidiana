@@ -45,6 +45,38 @@ class VehicleController extends Controller
     {
         return view('admin.vehicles.show', [
             'vehicle' => $vehicle,
+            // Con historial no se elimina: se explica por qué y se sugiere "Inactivo".
+            'motivoNoEliminar' => $this->vehiculos->motivoParaNoEliminar($vehicle),
         ]);
+    }
+
+    public function edit(Vehicle $vehicle): View
+    {
+        return view('admin.vehicles.edit', [
+            'vehicle' => $vehicle,
+            'estados' => Vehiculos::ESTADOS,
+            'motivoNoEliminar' => $this->vehiculos->motivoParaNoEliminar($vehicle),
+        ]);
+    }
+
+    public function update(Request $request, Vehicle $vehicle): RedirectResponse
+    {
+        $data = $request->validate(Vehiculos::reglasEdicion($vehicle));
+
+        $this->vehiculos->actualizar($vehicle, $data, $request);
+
+        return redirect()->route('admin.vehicles.show', $vehicle)->with('status', 'Vehículo '.$vehicle->plate_number.' actualizado.');
+    }
+
+    public function destroy(Vehicle $vehicle): RedirectResponse
+    {
+        if ($motivo = $this->vehiculos->motivoParaNoEliminar($vehicle)) {
+            return back()->withErrors(['vehiculo' => $motivo]);
+        }
+
+        $placa = $vehicle->plate_number;
+        $this->vehiculos->eliminar($vehicle);
+
+        return redirect()->route('admin.vehicles.index')->with('status', 'Vehículo '.$placa.' eliminado.');
     }
 }

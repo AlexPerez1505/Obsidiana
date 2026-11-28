@@ -283,6 +283,8 @@ class CatalogoPermisos
                     'paqueteria.eliminar' => 'Eliminar envíos y administrar guías de paquetería',
                     'entregas_guias.ver' => 'Consultar entregas de guías y sus equipos vinculados',
                     'entregas_guias.crear' => 'Registrar entregas de guías con firma y evidencia',
+                    'entregas_guias.editar' => 'Corregir entregas de guías ya registradas',
+                    'entregas_guias.eliminar' => 'Eliminar entregas de guías',
                     'congresos.ver' => 'Ver congresos',
                     'congresos.editar' => 'Crear y editar congresos',
                     'congresos.eliminar' => 'Eliminar congresos y retirar unidades o participantes',

@@ -194,6 +194,7 @@
                         <td><span class="badge {{ $fila['estadoBadge'] }}">{{ $fila['estadoTexto'] }}</span></td>
                         <td style="text-align:right; white-space:nowrap;">
                             <a class="tbl-link" href="{{ route('admin.vehicles.show', $fila['modelo']) }}">Ver ficha</a>
+                            <a class="tbl-link" href="{{ route('admin.vehicles.edit', $fila['modelo']) }}" style="margin-left:12px;">Editar</a>
                         </td>
                     </tr>
                 @empty
@@ -236,6 +237,7 @@
 
                 <div class="data-card-foot">
                     <a class="tbl-link" href="{{ route('admin.vehicles.show', $fila['modelo']) }}">Ver ficha</a>
+                    <a class="tbl-link" href="{{ route('admin.vehicles.edit', $fila['modelo']) }}" style="margin-left:12px;">Editar</a>
                 </div>
             </article>
         @empty

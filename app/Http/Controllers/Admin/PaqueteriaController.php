@@ -23,8 +23,20 @@ class PaqueteriaController extends Controller
             ->whereIn('estado', ['aceptada', 'convertida'])
                 ->with(['customer', 'items.producto', 'items.equipo'])
             ->latest('updated_at')
+            ->get();
+
+        // La venta de cada remisión: sus piezas asignadas son las que van en la salida.
+        $ventas = \App\Models\Venta::query()
+            ->whereIn('cotizacion_id', $remisiones->pluck('id'))
+            ->where('estado', '!=', 'cancelada')
+            ->with(['items.seriales:id,venta_item_id,no_serie'])
+            ->latest('id')
             ->get()
-            ->map(function (Cotizacion $remision): array {
+            ->unique('cotizacion_id')
+            ->keyBy('cotizacion_id');
+
+        $remisiones = $remisiones
+            ->map(function (Cotizacion $remision) use ($ventas): array {
                 $cliente = $remision->customer;
                 $destino = collect([$cliente?->municipio, $cliente?->estado])
                     ->filter()
@@ -43,7 +55,14 @@ class PaqueteriaController extends Controller
                     'codigo_postal' => $cliente?->codigo_postal,
                     'direccion' => $direccion,
                     'telefono' => $cliente?->telefono,
-                        'articulos' => $remision->items->flatMap(function ($item): array {
+                    'customer_id' => $cliente?->id,
+                    // Dirección registrada del cliente (no el lugar de la cotización).
+                    'cliente_datos' => $cliente ? self::datosCliente($cliente) : null,
+                    'venta_folio' => $ventas->get($remision->id)?->folio,
+                    // Con venta: lo vendido con sus series asignadas. Sin venta: lo cotizado.
+                    'articulos' => $ventas->has($remision->id)
+                        ? $this->articulosDeVenta($ventas->get($remision->id))
+                        : $remision->items->flatMap(function ($item): array {
                             $nombre = collect([
                                 $item->nombre,
                                 $item->marca,
@@ -154,6 +173,8 @@ class PaqueteriaController extends Controller
         $data = $request->validate([
             'cotizacion_id' => ['nullable', 'integer', 'exists:cotizaciones,id'],
             'remision_folio' => ['nullable', 'string', 'max:80'],
+            'customer_id' => ['nullable', 'integer', 'exists:clientes,id'],
+            'direccion_alterna' => ['nullable', 'boolean'],
             'cliente' => ['required', 'string', 'max:255'],
             'destino' => ['required', 'string', 'max:255'],
             'codigo_postal' => ['nullable', 'string', 'max:20'],
@@ -184,6 +205,15 @@ class PaqueteriaController extends Controller
         if ($data['costo_pendiente']) {
             $data['costo'] = null;
         }
+
+        // Cada artículo que va en el paquete lleva su número de serie, sí o sí.
+        $articulos = collect($data['articulos'] ?? [])->filter(fn ($a) => filled($a['nombre'] ?? null))->values();
+        $sinSerie = $articulos->filter(fn ($a) => blank(trim((string) ($a['serie'] ?? ''))))->pluck('nombre');
+        if ($sinSerie->isNotEmpty()) {
+            return response()->json(['message' => 'Falta el número de serie de: '.$sinSerie->unique()->implode(', ').'.'], 422);
+        }
+        $data['articulos'] = $articulos->map(fn ($a) => ['nombre' => trim($a['nombre']), 'serie' => trim($a['serie'])])->all();
+        $data['direccion_alterna'] = (bool) ($data['direccion_alterna'] ?? false);
 
         if (($data['tipo_guia'] ?? null) === 'fisica') {
             if (empty($data['guia_id'])) {
@@ -227,34 +257,163 @@ class PaqueteriaController extends Controller
         ], 201);
     }
 
+    /**
+     * Busca clientes registrados para el envío (nombre, teléfono o correo) y
+     * regresa su dirección para llenar el destino.
+     */
+    public function clientes(Request $request): JsonResponse
+    {
+        $q = trim((string) $request->query('q'));
+        if (mb_strlen($q) < 2) {
+            return response()->json(['clientes' => []]);
+        }
+
+        $like = '%'.$q.'%';
+        $clientes = \App\Models\Customer::query()
+            ->where(function ($w) use ($like) {
+                $w->whereRaw("CONCAT_WS(' ', nombre, apellido) LIKE ?", [$like])
+                    ->orWhere('telefono', 'like', $like)
+                    ->orWhere('gmail', 'like', $like);
+            })
+            ->orderBy('nombre')
+            ->limit(12)
+            ->get()
+            ->map(fn (\App\Models\Customer $c) => self::datosCliente($c));
+
+        return response()->json(['clientes' => $clientes]);
+    }
+
+    /** Lo que el envío necesita de un cliente: nombre, teléfono y su dirección. */
+    private static function datosCliente(\App\Models\Customer $c): array
+    {
+        return [
+            'id' => $c->id,
+            'nombre' => trim($c->nombre.' '.$c->apellido),
+            'telefono' => $c->telefono,
+            'destino' => collect([$c->municipio, $c->estado])->filter()->implode(', '),
+            'codigo_postal' => $c->codigo_postal,
+            'direccion' => $c->direccion ?: collect([$c->calle, $c->colonia])->filter()->implode(', '),
+        ];
+    }
+
+    /** Artículos de la venta, una fila por pieza, con la serie que se le asignó. */
+    private function articulosDeVenta(\App\Models\Venta $venta): array
+    {
+        return $venta->items->flatMap(function ($item): array {
+            $nombre = collect([$item->nombre, $item->marca, $item->modelo])->filter(fn ($p) => filled($p))->implode(' · ');
+            $series = $item->seriales->pluck('no_serie')->filter()->values()->all();
+            if (! $series && filled($item->no_series)) {
+                $series = is_array($item->no_series) ? $item->no_series : preg_split('/[,\n]+/', (string) $item->no_series);
+            }
+            $cantidad = max(1, (int) ($item->cantidad ?: 1), count($series));
+
+            return collect(range(0, $cantidad - 1))->map(fn (int $i): array => [
+                'nombre' => $nombre,
+                'serie' => trim((string) ($series[$i] ?? '')),
+            ])->all();
+        })->values()->all();
+    }
+
+    /** Municipios del estado elegido para el destino (catálogo INEGI, en caché). */
+    public function municipios(Request $request): JsonResponse
+    {
+        return response()->json(['municipios' => \App\Support\Mexico::municipios($request->query('estado'))]);
+    }
+
     public function show(PaqueteriaEnvio $paqueteriaEnvio): JsonResponse
     {
         return response()->json(['envio' => $this->envioJson($paqueteriaEnvio->load('creador:id,name'))]);
     }
 
+    /** Paqueterías de la pantalla; cualquier otro nombre se guarda como "Otra". */
+    private const PAQUETERIAS = ['FedEx', 'Estafeta', 'DHL', 'Paquetexpress', 'Tres Guerras', 'Castores', 'Autobús'];
+
     public function update(Request $request, PaqueteriaEnvio $paqueteriaEnvio): JsonResponse
     {
         $this->normalizarArreglosJson($request, ['responsables']);
-        $request->merge(['fecha_envio' => $paqueteriaEnvio->fecha_envio?->format('Y-m-d')]);
+        $envio = $paqueteriaEnvio;
+        $guiaFisica = $envio->tipo_guia === 'fisica';
+
         $data = $request->validate([
-            'fecha_entrega_estimada' => ['nullable', 'date', 'after_or_equal:fecha_envio'],
+            'cliente' => ['sometimes', 'required', 'string', 'max:255'],
+            'destino' => ['sometimes', 'required', 'string', 'max:255'],
+            'codigo_postal' => ['sometimes', 'nullable', 'string', 'max:20'],
+            'direccion' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'telefono_receptor' => ['sometimes', 'nullable', 'string', 'max:80'],
+            'paqueteria' => ['sometimes', 'required', 'string', 'max:120'],
+            // La guía física viene del inventario de guías: su número no se cambia aquí.
+            'numero_guia' => ['sometimes', 'nullable', 'string', 'max:120',
+                \Illuminate\Validation\Rule::unique('paqueteria_envios', 'numero_guia')->ignore($envio->id)],
+            'fecha_envio' => ['sometimes', 'required', 'date'],
+            'fecha_entrega_estimada' => ['nullable', 'date', 'after_or_equal:'.($request->input('fecha_envio') ?: $envio->fecha_envio?->format('Y-m-d'))],
             'costo' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
             'costo_pendiente' => ['required', 'boolean'],
             'notas' => ['nullable', 'string', 'max:5000'],
             'responsables' => ['nullable', 'array'],
             'ticket' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:10240'],
+        ], [
+            'numero_guia.unique' => 'Ese número de guía ya está en otro envío.',
+            'fecha_entrega_estimada.after_or_equal' => 'La entrega estimada no puede ser antes de la fecha de envío.',
         ]);
 
-        $data['costo'] = $data['costo_pendiente'] ? null : ($data['costo'] ?? $paqueteriaEnvio->costo);
+        if ($guiaFisica) {
+            unset($data['numero_guia']);
+        }
+
+        // Paquetería: una de la lista o, si no, "Otra" con su nombre.
+        if (array_key_exists('paqueteria', $data)) {
+            $nombre = trim($data['paqueteria']);
+            if ($guiaFisica && $nombre !== 'FedEx') {
+                return response()->json(['message' => 'Este envío usa una guía física de FedEx: la paquetería no se puede cambiar.'], 422);
+            }
+            $data['paqueteria'] = in_array($nombre, self::PAQUETERIAS, true) ? $nombre : 'Otra';
+            $data['paqueteria_personalizada'] = $data['paqueteria'] === 'Otra' ? $nombre : null;
+        }
+
+        $data['costo'] = $data['costo_pendiente'] ? null : ($data['costo'] ?? $envio->costo);
+        if (array_key_exists('numero_guia', $data)) {
+            $data['estado'] = filled($data['numero_guia']) ? 'en_camino' : 'por_enviar';
+        }
+
+        $ticketViejo = null;
         if ($request->hasFile('ticket')) {
+            $ticketViejo = $envio->ticket_path;
             $data['ticket_path'] = $request->file('ticket')->store('paqueteria/tickets', 'public');
         }
         unset($data['ticket']);
-        $paqueteriaEnvio->update($data);
+        $envio->update($data);
+
+        if ($ticketViejo) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($ticketViejo);
+        }
 
         return response()->json([
             'message' => 'Envío actualizado correctamente.',
-            'envio' => $this->envioJson($paqueteriaEnvio->fresh('creador:id,name')),
+            'envio' => $this->envioJson($envio->fresh('creador:id,name')),
+        ]);
+    }
+
+    /**
+     * Elimina el envío. Si usaba una guía física, la guía vuelve a quedar
+     * disponible para otro envío; el ticket adjunto se borra.
+     */
+    public function destroy(PaqueteriaEnvio $paqueteriaEnvio): JsonResponse
+    {
+        $envio = $paqueteriaEnvio;
+        $guiaLiberada = DB::transaction(function () use ($envio): bool {
+            $liberadas = PaqueteriaGuia::query()->where('envio_id', $envio->id)
+                ->update(['estado' => 'disponible', 'envio_id' => null, 'usada_at' => null]);
+            $envio->delete();
+
+            return $liberadas > 0;
+        });
+
+        if ($envio->ticket_path) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($envio->ticket_path);
+        }
+
+        return response()->json([
+            'message' => 'Envío eliminado.'.($guiaLiberada ? ' Su guía física quedó disponible otra vez.' : ''),
         ]);
     }
 
@@ -264,7 +423,9 @@ class PaqueteriaController extends Controller
             'id' => $envio->id,
             'cotizacion_id' => $envio->cotizacion_id,
             'remision_folio' => $envio->remision_folio,
+            'customer_id' => $envio->customer_id,
             'cliente' => $envio->cliente,
+            'direccion_alterna' => (bool) $envio->direccion_alterna,
             'destino' => $envio->destino,
             'codigo_postal' => $envio->codigo_postal,
             'direccion' => $envio->direccion,

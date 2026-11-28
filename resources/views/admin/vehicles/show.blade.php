@@ -28,6 +28,17 @@
         @can('rutas.flota')
             <a href="{{ route('logistica.flota.show', $vehicle) }}" class="btn btn--ghost">Combustible y servicios</a>
         @endcan
+        <a href="{{ route('admin.vehicles.edit', $vehicle) }}" class="btn">Editar</a>
+        @if ($motivoNoEliminar)
+            <button type="button" class="btn btn--ghost" data-vh-no-eliminar="{{ $motivoNoEliminar }}">Eliminar</button>
+        @else
+            <form method="POST" action="{{ route('admin.vehicles.destroy', $vehicle) }}" style="margin:0;"
+                  data-confirm="¿Eliminar el vehículo {{ $vehicle->plate_number }} con sus fotos y documentos? No se puede deshacer.">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="btn btn--ghost">Eliminar</button>
+            </form>
+        @endif
     </x-ui.page-header>
 
     <div class="vd-layout">
@@ -134,6 +145,13 @@
     @push('scripts')
     <script>
     (function () {
+        // Con historial no se elimina: se explica en un aviso, sin ventanas nativas.
+        document.querySelectorAll('[data-vh-no-eliminar]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                window.confirmModal({ title: 'No se puede eliminar', message: b.dataset.vhNoEliminar, confirmText: 'Editar estado', cancelText: 'Cerrar', danger: false })
+                    .then(function (ok) { if (ok) window.location.href = @json(route('admin.vehicles.edit', $vehicle)); });
+            });
+        });
         var principal = document.getElementById('vdPrincipal');
         document.querySelectorAll('.vd-mini').forEach(function (mini) {
             mini.addEventListener('click', function () {

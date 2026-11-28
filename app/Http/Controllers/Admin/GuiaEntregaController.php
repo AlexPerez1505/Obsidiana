@@ -81,6 +81,79 @@ class GuiaEntregaController extends Controller
         return response()->json($seriales);
     }
 
+    /** Reglas del formulario; al editar, el número de rastreo puede ser el suyo. */
+    private function reglas(?GuiaEntrega $guia = null): array
+    {
+        return [
+            'numero_rastreo' => ['required', 'string', 'max:120', \Illuminate\Validation\Rule::unique('guia_entregas', 'numero_rastreo')->ignore($guia?->id)],
+            'peso_total' => ['nullable', 'numeric', 'min:0', 'max:999999.99'],
+            'fecha_entrega' => ['required', 'date'],
+            'contenido' => ['nullable', 'string', 'max:5000'],
+            'destinatario' => ['nullable', 'string', 'max:255'],
+            'entregado_por' => ['nullable', 'string', 'max:255'],
+            'observaciones' => ['nullable', 'string', 'max:5000'],
+            'serial_ids' => ['nullable', 'array'],
+            'serial_ids.*' => ['integer', 'distinct', 'exists:producto_seriales,id'],
+            'foto' => ['nullable', 'image', 'max:10240'],
+            'quitar_foto' => ['nullable', 'boolean'],
+            'firma' => ['nullable', 'string', 'max:5000000'],
+        ];
+    }
+
+    public function edit(GuiaEntrega $guiaEntrega): View
+    {
+        return view('admin.guia_entregas.create', ['guia' => $guiaEntrega->load('seriales.producto')]);
+    }
+
+    /**
+     * Corrige la entrega. La foto y la firma se conservan si no se manda
+     * una nueva (o si no se pide quitar la foto).
+     */
+    public function update(Request $request, GuiaEntrega $guiaEntrega): RedirectResponse
+    {
+        $guia = $guiaEntrega;
+        $data = $request->validate($this->reglas($guia));
+        $borrar = [];
+
+        DB::transaction(function () use ($request, $data, $guia, &$borrar) {
+            if ($request->hasFile('foto')) {
+                $borrar[] = $guia->foto_path;
+                $data['foto_path'] = $request->file('foto')->store('guias/entregas', 'public');
+            } elseif ($request->boolean('quitar_foto')) {
+                $borrar[] = $guia->foto_path;
+                $data['foto_path'] = null;
+            }
+            if ($nueva = $this->guardarFirma($data['firma'] ?? null)) {
+                $borrar[] = $guia->firma_path;
+                $data['firma_path'] = $nueva;
+            }
+            unset($data['serial_ids'], $data['foto'], $data['firma'], $data['quitar_foto']);
+
+            $guia->update($data);
+            $guia->seriales()->sync($request->input('serial_ids', []));
+        });
+
+        Storage::disk('public')->delete(array_filter($borrar));
+
+        return redirect()->route('admin.guia_entregas.show', $guia)->with('status', 'Entrega '.$guia->numero_rastreo.' actualizada.');
+    }
+
+    /** Elimina la entrega con su foto y su firma; los equipos solo se desvinculan. */
+    public function destroy(GuiaEntrega $guiaEntrega): RedirectResponse
+    {
+        $guia = $guiaEntrega;
+        $archivos = array_filter([$guia->foto_path, $guia->firma_path]);
+        $rastreo = $guia->numero_rastreo;
+
+        DB::transaction(function () use ($guia) {
+            $guia->seriales()->detach();
+            $guia->delete();
+        });
+        Storage::disk('public')->delete($archivos);
+
+        return redirect()->route('admin.guia_entregas.index')->with('status', 'Entrega '.$rastreo.' eliminada.');
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([

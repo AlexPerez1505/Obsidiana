@@ -69,6 +69,14 @@ class ViaticController extends Controller
         ])->setPaper('letter', 'landscape')->download('viaticos-' . now()->format('Y-m-d') . '.pdf');
     }
 
+    /** Municipios del estado elegido (catálogo INEGI, en caché). */
+    public function municipios(Request $request): \Illuminate\Http\JsonResponse
+    {
+        return response()->json([
+            'municipios' => \App\Support\Mexico::municipios($request->query('estado')),
+        ]);
+    }
+
     public function create(): View
     {
         $vehicles = Vehicle::orderBy('brand')->get();
@@ -80,6 +88,7 @@ class ViaticController extends Controller
         return view('admin.viatics.create', [
             'vehicles' => $vehicles,
             'users' => $users,
+            'estadosMx' => array_values(\App\Support\Mexico::ESTADOS),
         ]);
     }
 
