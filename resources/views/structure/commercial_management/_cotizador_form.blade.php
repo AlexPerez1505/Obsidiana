@@ -20,6 +20,8 @@
     $mostrarStock = $mostrarStock ?? true;
     $columnas = $mostrarStock ? 10 : 9;
     $ventaDiseno = $ventaDiseno ?? false;
+    // Palabra del documento para los textos del diseño ("de la venta" / "de la cotización").
+    $nombreDoc = $nombreDoc ?? 'venta';
 @endphp
 
 <div class="{{ $ventaDiseno ? 'venta-form' : '' }}">
@@ -59,7 +61,7 @@
         <div style="display:flex; flex-direction:column; gap:18px;">
             <div class="venta-data-card">
             <div class="cot-panel">
-                <div class="cot-panel-head cot-blue"><span class="venta-panel-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3"/><path d="M5 20c.8-3.3 3.1-5 7-5s6.2 1.7 7 5"/></svg></span><span>Datos de la venta<small>Información del cliente y detalles</small></span></div>
+                <div class="cot-panel-head cot-blue"><span class="venta-panel-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3"/><path d="M5 20c.8-3.3 3.1-5 7-5s6.2 1.7 7 5"/></svg></span><span>Datos de la {{ $nombreDoc }}<small>Información del cliente y detalles</small></span></div>
                 <div class="cot-panel-body">
                     <div style="position:relative;">
                         <label class="cot-lbl venta-field-label" for="clienteSearch">Cliente <b>*</b></label>
@@ -167,7 +169,7 @@
                             </tr>
                         </thead>
                         <tbody id="itemsBody">
-                            <tr id="itemsEmpty"><td colspan="{{ $columnas }}"><div class="venta-empty-products"><img src="{{ asset('images/ventas/ventas-sin-productos.png') }}" alt=""><strong>Aún no hay productos agregados</strong><span>Busca y selecciona productos para añadirlos a la venta.</span></div></td></tr>
+                            <tr id="itemsEmpty"><td colspan="{{ $columnas }}"><div class="venta-empty-products"><img src="{{ asset('images/ventas/ventas-sin-productos.png') }}" alt=""><strong>Aún no hay productos agregados</strong><span>Busca y selecciona productos para añadirlos a la {{ $nombreDoc }}.</span></div></td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -263,9 +265,8 @@
     </div>
 </form>
 
-@if ($ventaDiseno)
+{{-- Cierra el contenedor que se abre siempre arriba (con o sin diseño de venta). --}}
 </div>
-@endif
 
 <style>
     .cot-grid { display:grid; grid-template-columns:360px minmax(0,1fr); gap:18px; align-items:start; }
@@ -631,6 +632,7 @@
 <script>
 (function () {
     window.VENTA_EMPTY_IMAGE = @json(asset('images/ventas/ventas-sin-productos.png'));
+    window.COT_NOMBRE_DOC = @json($nombreDoc);
     const ROUTES = { clientes: @json($rClientes), productos: @json($rProductos), fichas: @json($rFichas) };
     const INITIAL = @json($initial);
     const MOSTRAR_STOCK = @json($mostrarStock);
@@ -869,7 +871,7 @@
         const body = $('itemsBody');
         body.innerHTML = '';
         if (!state.items.length) {
-            body.innerHTML = `<tr id="itemsEmpty"><td colspan="${COLUMNAS}"><div class="venta-empty-products"><img src="${window.VENTA_EMPTY_IMAGE || ''}" alt=""><strong>Aún no hay productos agregados</strong><span>Busca y selecciona productos para añadirlos a la venta.</span></div></td></tr>`;
+            body.innerHTML = `<tr id="itemsEmpty"><td colspan="${COLUMNAS}"><div class="venta-empty-products"><img src="${window.VENTA_EMPTY_IMAGE || ''}" alt=""><strong>Aún no hay productos agregados</strong><span>Busca y selecciona productos para añadirlos a la ${window.COT_NOMBRE_DOC || 'venta'}.</span></div></td></tr>`;
             recalc(); return;
         }
         state.items.forEach((it, idx) => {

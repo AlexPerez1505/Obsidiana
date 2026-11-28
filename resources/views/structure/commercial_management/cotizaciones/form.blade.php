@@ -24,5 +24,8 @@
         'subtitulo' => 'Equipo médico · individual o en paquete',
         'textoGuardar' => 'Guardar cotización',
         'mostrarStock' => false,
+        // Mismo diseño que la venta: los dos formularios comparten el parcial.
+        'ventaDiseno' => true,
+        'nombreDoc' => 'cotización',
     ])
 @endsection
