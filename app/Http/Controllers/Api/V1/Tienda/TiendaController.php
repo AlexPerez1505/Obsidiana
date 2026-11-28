@@ -121,7 +121,13 @@ class TiendaController extends Controller
             'nombre' => ['required', 'string', 'max:120'],
             'empresa' => ['nullable', 'string', 'max:160'],
             'correo' => ['nullable', 'email', 'max:160'],
-            'telefono' => ['required', 'string', 'max:30', 'regex:/^[0-9+()\-\s]{8,}$/'],
+            'telefono' => ['required', 'string', 'max:30', 'regex:/^[0-9+()\-\s]{8,}$/',
+                // Solo clientes de México.
+                function ($attr, $valor, $falla) {
+                    if (! TiendaSolicitud::esTelefonoMexicano($valor)) {
+                        $falla('Por ahora solo atendemos clientes en México. Escribe un teléfono de 10 dígitos (puede llevar +52).');
+                    }
+                }],
             'ciudad' => ['nullable', 'string', 'max:120'],
             'especialidad' => ['nullable', 'string', 'max:120'],
             'mensaje' => [$esContacto ? 'required' : 'nullable', 'string', 'max:2000'],

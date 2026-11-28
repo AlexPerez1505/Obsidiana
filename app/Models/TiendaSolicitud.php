@@ -50,6 +50,38 @@ class TiendaSolicitud extends Model
         ];
     }
 
+    /**
+     * Solo se atiende a clientes de México: teléfono de 10 dígitos, con o
+     * sin lada de país (+52, 52 o el viejo 521). Cualquier otro país no pasa.
+     */
+    public static function esTelefonoMexicano(?string $telefono): bool
+    {
+        $d = preg_replace('/\D/', '', (string) $telefono);
+        if (strlen($d) === 13 && str_starts_with($d, '521')) {
+            $d = substr($d, 3);
+        } elseif (strlen($d) === 12 && str_starts_with($d, '52')) {
+            $d = substr($d, 2);
+        }
+
+        // 10 dígitos y la lada nacional nunca empieza con 0 ni con 1.
+        return (bool) preg_match('/^[2-9]\d{9}$/', $d);
+    }
+
+    /** Deja fuera las solicitudes de otros países (las que llegaron antes de la regla). */
+    public function scopeDeMexico($query)
+    {
+        $fuera = static::query()->get(['id', 'telefono'])
+            ->reject(fn (self $s) => self::esTelefonoMexicano($s->telefono))
+            ->pluck('id');
+
+        return $fuera->isEmpty() ? $query : $query->whereNotIn($query->qualifyColumn('id'), $fuera);
+    }
+
+    public function esDeMexico(): bool
+    {
+        return self::esTelefonoMexicano($this->telefono);
+    }
+
     public function cliente(): BelongsTo
     {
         return $this->belongsTo(Customer::class, 'customer_id');

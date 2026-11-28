@@ -25,7 +25,8 @@ class SolicitudWebController extends Controller
             'hasta' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:desde'],
         ]);
 
-        $query = TiendaSolicitud::with(['cliente', 'atendidaPor'])
+        // Solo México, igual que en la pantalla web.
+        $query = TiendaSolicitud::deMexico()->with(['cliente', 'atendidaPor'])
             ->when(filled($filtros['buscar'] ?? null), function ($query) use ($filtros) {
                 $texto = '%'.trim($filtros['buscar']).'%';
                 $query->where(function ($query) use ($texto) {
@@ -41,7 +42,7 @@ class SolicitudWebController extends Controller
             ->when(filled($filtros['hasta'] ?? null), fn ($q) => $q->whereDate('created_at', '<=', $filtros['hasta']));
 
         $this->ordenar($query, $request, ['id', 'created_at', 'folio']);
-        $conteos = TiendaSolicitud::query()->selectRaw('estado, COUNT(*) as total')->groupBy('estado')->pluck('total', 'estado');
+        $conteos = TiendaSolicitud::deMexico()->selectRaw('estado, COUNT(*) as total')->groupBy('estado')->pluck('total', 'estado');
 
         return SolicitudWebResource::collection($query->paginate($this->porPagina($request)))->additional([
             'resumen' => [

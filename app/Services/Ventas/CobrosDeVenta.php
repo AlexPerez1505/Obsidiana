@@ -28,6 +28,7 @@ class CobrosDeVenta
     public const CARPETA = 'cobros';
 
     public const MENSAJES_COBRO = [
+        ...\App\Support\FormasDePago::MENSAJES,
         'monto.min' => 'El monto debe ser mayor a cero.',
         'evidencias.*.mimes' => 'La evidencia debe ser una imagen o un PDF.',
         'evidencias.required' => 'Sube el comprobante del pago (en efectivo, la foto del recibo): sin comprobante no se puede registrar.',
@@ -55,13 +56,15 @@ class CobrosDeVenta
         return [
             'venta_pago_id' => ['nullable', Rule::exists('venta_pagos', 'id')->where('venta_id', $venta->id)],
             'fecha' => ['required', 'date'],
-            'monto' => ['required', 'numeric', 'min:0.01'],
-            'metodo' => ['required', Rule::in(array_keys(Cobro::METODOS))],
+            'monto' => ['required_without:formas', 'nullable', 'numeric', 'min:0.01'],
+            // Una forma, o varias en "formas" (pago dividido: ej. efectivo + transferencia).
+            'metodo' => \App\Support\FormasDePago::reglaMetodo(),
             'referencia' => ['nullable', 'string', 'max:255'],
             'nota' => ['nullable', 'string', 'max:255'],
             // Sin comprobante no se registra ningún pago.
             'evidencias' => ['required', 'array', 'min:1', 'max:5'],
             'evidencias.*' => ['file', 'mimes:jpg,jpeg,png,webp,pdf'],
+            ...\App\Support\FormasDePago::reglas(),
         ];
     }
 
@@ -83,6 +86,9 @@ class CobrosDeVenta
     {
         $this->asegurarCobrable($venta);
 
+        // Pago dividido en varias formas → un solo cobro con su desglose.
+        $data = \App\Support\FormasDePago::normalizar($data);
+
         // No se acepta cobrar de más: sería un descuadre imposible de explicar.
         if ($data['monto'] > $venta->saldo() + 0.009) {
             throw OperacionRechazada::datoInvalido(
@@ -100,6 +106,7 @@ class CobrosDeVenta
                 'monto' => $data['monto'],
                 'metodo' => $data['metodo'],
                 'referencia' => $data['referencia'] ?? null,
+                'desglose' => $data['desglose'] ?? null,
                 'nota' => $data['nota'] ?? null,
                 'registrado_por' => auth()->id(),
             ]);

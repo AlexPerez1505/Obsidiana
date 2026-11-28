@@ -53,6 +53,8 @@ class CobroController extends Controller
         }
 
         $data = $request->validate(CobrosDeVenta::reglasCobro($venta), CobrosDeVenta::MENSAJES_COBRO);
+        // Pago dividido (efectivo + transferencia…): un solo cobro con su desglose.
+        $data = \App\Support\FormasDePago::normalizar($data);
 
         // ¿Ya lo subió el vendedor? Entonces se aprueba ese, no se captura otro.
         $iguales = app(\App\Services\Ventas\ComprobantesDePago::class)->pendientesIguales($venta, (float) $data['monto']);

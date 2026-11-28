@@ -11,8 +11,8 @@ use Illuminate\Notifications\Notification;
 
 /**
  * "Juan subió un pago de $4,000 de VEN-2026-0007: revísalo."
- * Llega a la campana del sistema y al correo de cada administrador o
- * persona con NIP que puede aprobarlo, con el enlace directo.
+ * Llega a la campana, al correo y al WhatsApp de TODOS los administradores
+ * (y de quien valida esa venta), con el enlace directo y cómo se aprueba.
  */
 class PagoPorAprobar extends Notification
 {
@@ -29,7 +29,7 @@ class PagoPorAprobar extends Notification
 
         return [
             'titulo' => 'Pago por aprobar · '.$s->venta?->folio,
-            'texto' => ($s->subidoPor?->name ?? 'Un vendedor').' subió $'.number_format((float) $s->monto, 2).' ('.$s->metodoLabel().'). Revísalo cuando se vea reflejado.',
+            'texto' => ($s->subidoPor?->name ?? 'Un vendedor').' subió $'.number_format((float) $s->monto, 2).' ('.$s->metodoLabel().'). Ábrelo, revisa el comprobante y toca «Aprobar» con tu NIP o contraseña.',
             'url' => route('commercial.ventas.cobros.index', $s->venta_id).'#pagos-por-aprobar',
             'icono' => 'cobranza',
             'solicitud_id' => $s->id,

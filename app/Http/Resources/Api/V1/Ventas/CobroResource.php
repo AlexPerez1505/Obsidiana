@@ -29,6 +29,7 @@ class CobroResource extends JsonResource
             'monto' => (float) $this->monto,
             'metodo' => $this->metodo,
             'metodo_label' => $this->metodoLabel(),
+            'desglose' => $this->desglose,
             'referencia' => $this->referencia,
             'nota' => $this->nota,
             'registrado_por' => $this->registrado_por,

@@ -24,7 +24,7 @@ class Cobro extends Model
 
     protected $fillable = [
         'venta_id', 'venta_pago_id', 'folio', 'fecha', 'monto',
-        'metodo', 'referencia', 'nota', 'registrado_por',
+        'metodo', 'referencia', 'desglose', 'nota', 'registrado_por',
     ];
 
     protected function casts(): array
@@ -32,6 +32,7 @@ class Cobro extends Model
         return [
             'fecha' => 'date',
             'monto' => 'decimal:2',
+            'desglose' => 'array',
         ];
     }
 
@@ -76,6 +77,11 @@ class Cobro extends Model
 
     public function metodoLabel(): string
     {
+        // Pago dividido: "Efectivo $5,000.00 + Transferencia $5,000.00".
+        if ($this->desglose) {
+            return \App\Support\FormasDePago::texto($this->desglose);
+        }
+
         return self::METODOS[$this->metodo] ?? ucfirst($this->metodo);
     }
 

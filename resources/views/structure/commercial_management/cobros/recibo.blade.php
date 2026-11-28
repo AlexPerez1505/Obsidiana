@@ -159,8 +159,15 @@
             <p class="rot">Detalles del pago</p>
             <table class="par">
                 <tr><td class="k">Fecha</td><td class="v">{{ $cobro->fecha->translatedFormat('d \d\e F, Y') }}</td></tr>
-                <tr><td class="k">Método</td><td class="v">{{ $cobro->metodoLabel() }}</td></tr>
-                @if ($cobro->referencia)
+                @if ($cobro->desglose)
+                    {{-- Pago dividido: cuánto entró por cada forma. --}}
+                    @foreach ($cobro->desglose as $f)
+                        <tr><td class="k">{{ $loop->first ? 'Formas de pago' : '' }}</td><td class="v">{{ \App\Models\Cobro::METODOS[$f['metodo']] ?? ucfirst($f['metodo']) }}: ${{ number_format((float) $f['monto'], 2) }}{{ ! empty($f['referencia']) ? ' · Ref. '.$f['referencia'] : '' }}</td></tr>
+                    @endforeach
+                @else
+                    <tr><td class="k">Método</td><td class="v">{{ $cobro->metodoLabel() }}</td></tr>
+                @endif
+                @if ($cobro->referencia && ! $cobro->desglose)
                     <tr><td class="k">Referencia</td><td class="v">{{ $cobro->referencia }}</td></tr>
                 @endif
                 @if ($enEste->count() > 1)

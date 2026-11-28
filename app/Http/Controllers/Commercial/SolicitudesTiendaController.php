@@ -17,7 +17,8 @@ class SolicitudesTiendaController extends Controller
 {
     public function index(): View
     {
-        $solicitudes = TiendaSolicitud::with(['cliente', 'atendidaPor'])->latest()->get();
+        // Solo México: las de otros países (llegaron antes de la regla) no se enseñan.
+        $solicitudes = TiendaSolicitud::deMexico()->with(['cliente', 'atendidaPor'])->latest()->get();
 
         return view('commercial.solicitudes-web.index', compact('solicitudes'));
     }

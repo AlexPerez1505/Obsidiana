@@ -20,7 +20,7 @@ class CobroSolicitud extends Model
     public const RECHAZADO = 'rechazado';
 
     protected $fillable = [
-        'venta_id', 'venta_pago_id', 'fecha', 'monto', 'metodo', 'referencia', 'nota', 'archivos',
+        'venta_id', 'venta_pago_id', 'fecha', 'monto', 'metodo', 'referencia', 'desglose', 'nota', 'archivos',
         'estado', 'subido_por', 'revisado_por', 'revisado_en', 'motivo_rechazo', 'cobro_id',
     ];
 
@@ -30,6 +30,7 @@ class CobroSolicitud extends Model
             'fecha' => 'date',
             'monto' => 'decimal:2',
             'archivos' => 'array',
+            'desglose' => 'array',
             'revisado_en' => 'datetime',
         ];
     }
@@ -61,6 +62,10 @@ class CobroSolicitud extends Model
 
     public function metodoLabel(): string
     {
+        if ($this->desglose) {
+            return \App\Support\FormasDePago::texto($this->desglose);
+        }
+
         return Cobro::METODOS[$this->metodo] ?? ucfirst((string) $this->metodo);
     }
 

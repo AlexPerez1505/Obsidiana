@@ -143,7 +143,7 @@
                 </div>
                 <div>
                     <label for="cbMonto" class="cb-mt">Monto</label>
-                    <input type="number" id="cbMonto" name="monto" step="0.01" min="0.01"
+                    <input type="number" id="cbMonto" name="monto" step="0.01" min="0.01" data-fp-monto
                            max="{{ $venta->saldo() }}" value="{{ old('monto') }}" required
                            data-plan='@json($planPagos)'>
                     <p class="cb-nota">Saldo disponible ${{ number_format($venta->saldo(), 2) }}</p>
@@ -151,7 +151,7 @@
                 </div>
             </div>
 
-            <div class="cb-2">
+            <div class="cb-2" data-fp-simple>
                 <div>
                     <label for="cbMetodo" class="cb-mt">Método</label>
                     <select id="cbMetodo" name="metodo" required>
@@ -166,6 +166,8 @@
                            placeholder="Folio bancario, últimos 4 dígitos…">
                 </div>
             </div>
+            {{-- Pago dividido: ej. mitad en efectivo y mitad por transferencia. --}}
+            @include('structure.commercial_management.cobros._formas_pago')
 
             <label for="cbNota" class="cb-mt">Nota</label>
             <input type="text" id="cbNota" name="nota" value="{{ old('nota') }}" placeholder="Opcional">

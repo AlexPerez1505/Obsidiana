@@ -38,6 +38,15 @@
             </a>
         @endif
     </div>
+    @if ($aprueba && $pendientes->isNotEmpty())
+        {{-- Muchos administradores no sabían cómo se aprueba: los pasos, a la vista. --}}
+        <ol class="cp-pasos" aria-label="Cómo se aprueba un pago">
+            <li><b>Abre el comprobante</b> (la foto o el PDF del pago).</li>
+            <li><b>Confirma que el dinero llegó</b>: en la cuenta del banco o en caja si fue efectivo.</li>
+            <li>Toca <b>Aprobar</b> y escribe tu {{ $conPin ? 'NIP' : 'contraseña del sistema' }}. Se registra el cobro con su recibo.</li>
+        </ol>
+        <p class="cp-nota">¿No llegó o no coincide el monto? Toca <b>Rechazar</b> y escribe el motivo; el vendedor lo verá. Con que lo apruebe una persona es suficiente.</p>
+    @endif
     @unless ($aprueba)
         <p class="cp-nota">Todo pago se sube con su comprobante (en efectivo, la foto del recibo). No cuenta en el saldo hasta que lo valide {{ $deVenta ? ComprobantesDePago::quienValida($venta) : 'quien valida esa venta' }}.</p>
     @endunless
@@ -121,7 +130,7 @@
                 @endif
                 <div class="cp-r2">
                     <label>Monto
-                        <input type="number" name="monto" step="0.01" min="0.01" required value="{{ old('monto') }}"
+                        <input type="number" name="monto" step="0.01" min="0.01" required value="{{ old('monto') }}" data-fp-monto
                                max="{{ round($venta->saldo() - ComprobantesDePago::pendienteDe($venta), 2) }}" placeholder="0.00">
                     </label>
                     <label>Fecha del pago
@@ -129,7 +138,7 @@
                     </label>
                 </div>
                 <div class="cp-r2">
-                    <label>Método
+                    <label data-fp-simple>Método
                         <select name="metodo" required data-cp-metodo>
                             @foreach (\App\Models\Cobro::METODOS as $k => $v)
                                 <option value="{{ $k }}" @selected(old('metodo', 'transferencia') === $k)>{{ $v }}</option>
@@ -147,7 +156,9 @@
                         </label>
                     @endif
                 </div>
-                <label>Referencia o folio <small>(opcional)</small><input type="text" name="referencia" maxlength="255" value="{{ old('referencia') }}"></label>
+                <label data-fp-simple>Referencia o folio <small>(opcional)</small><input type="text" name="referencia" maxlength="255" value="{{ old('referencia') }}"></label>
+                {{-- Pago dividido: ej. mitad en efectivo y mitad por transferencia. --}}
+                @include('structure.commercial_management.cobros._formas_pago')
                 <label>Nota <small>(opcional)</small><input type="text" name="nota" maxlength="255" value="{{ old('nota') }}" placeholder="Ej. lo depositó la secretaria del doctor"></label>
                 <label><span data-cp-arch-t>Comprobante</span> <small data-cp-arch-s>(obligatorio · foto o PDF, hasta 5)</small>
                     <input type="file" name="archivos[]" multiple accept="image/*,application/pdf" data-cp-archivos required>
@@ -171,6 +182,9 @@
             <div class="cp-db">
                 <p style="margin:0 0 10px;" data-cp-desc></p>
                 <p class="cp-nota" style="margin:0 0 12px;">Aprueba solo si ya viste el dinero reflejado en la cuenta o lo recibiste en efectivo. Se registrará el cobro con su recibo.</p>
+                @unless ($conPin)
+                    <p class="cp-nota" style="margin:0 0 8px;">No tienes NIP de aprobación: escribe la misma contraseña con la que entras al sistema.</p>
+                @endunless
                 <label>{{ $conPin ? 'Tu NIP de aprobación' : 'Tu contraseña' }}
                     <input type="password" name="nip" required autocomplete="off" inputmode="{{ $conPin ? 'numeric' : 'text' }}">
                 </label>
@@ -204,6 +218,10 @@
     .cp-head h3 { margin:0; font-size:15px; font-weight:650; display:flex; align-items:center; gap:8px; }
     .cp-n { font-size:12px; font-weight:650; padding:2px 8px; border-radius:999px; background:var(--accent-soft); color:var(--accent); }
     .cp-nota { font-size:12.5px; color:var(--muted); margin:0 0 10px; }
+    .cp-pasos { margin:4px 0 8px; padding:10px 12px 10px 30px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2);
+                font-size:13px; line-height:1.55; color:var(--text); }
+    .cp-pasos li + li { margin-top:2px; }
+    .cp-pasos b { font-weight:650; }
     .cp-fila { display:flex; gap:12px; padding:10px 0; border-top:1px solid var(--border); align-items:flex-start; }
     .cp-txt { flex:1; min-width:0; }
     .cp-top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }

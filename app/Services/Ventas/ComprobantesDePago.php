@@ -48,13 +48,18 @@ class ComprobantesDePago
             return false;
         }
 
+        // Cualquier administrador aprueba siempre (además de quien valida esa venta).
+        if ($user->isAdmin()) {
+            return true;
+        }
+
         if (self::hayValidadores()) {
             return $venta
                 ? (int) $user->id === (int) self::validadorDe($venta)
                 : in_array((int) $user->id, array_map('intval', array_filter(self::validadores())), true);
         }
 
-        return $user->isAdmin() || filled($user->approval_pin_hash);
+        return filled($user->approval_pin_hash);
     }
 
     /** @return array{sin_iva: ?int, con_iva: ?int} */
@@ -90,7 +95,7 @@ class ComprobantesDePago
 
         $nombre = User::whereKey(self::validadorDe($venta))->value('name') ?? 'quien valida';
 
-        return $nombre.' (ventas '.($venta->cobraConIva() ? 'con' : 'sin').' IVA)';
+        return $nombre.' (ventas '.($venta->cobraConIva() ? 'con' : 'sin').' IVA) o un administrador';
     }
 
     /** El aviso cuando alguien que no valida intenta aprobar o registrar directo. */
@@ -104,17 +109,20 @@ class ComprobantesDePago
         return [
             'venta_pago_id' => ['nullable', Rule::exists('venta_pagos', 'id')->where('venta_id', $venta->id)],
             'fecha' => ['required', 'date', 'before_or_equal:today'],
-            'monto' => ['required', 'numeric', 'min:0.01'],
-            'metodo' => ['required', Rule::in(array_keys(Cobro::METODOS))],
+            'monto' => ['required_without:formas', 'nullable', 'numeric', 'min:0.01'],
+            // Una forma, o varias en "formas" (pago dividido).
+            'metodo' => \App\Support\FormasDePago::reglaMetodo(),
             'referencia' => ['nullable', 'string', 'max:255'],
             'nota' => ['nullable', 'string', 'max:255'],
             // Sin comprobante no se registra ningún pago (en efectivo, la foto del recibo).
             'archivos' => ['required', 'array', 'min:1', 'max:5'],
             'archivos.*' => ['file', 'mimes:jpg,jpeg,png,webp,heic,pdf', 'max:15360'],
+            ...\App\Support\FormasDePago::reglas(),
         ];
     }
 
     public const MENSAJES = [
+        ...\App\Support\FormasDePago::MENSAJES,
         'archivos.required' => 'Sube la foto o el PDF del comprobante: sin comprobante no se puede registrar el pago (en efectivo, la foto del recibo).',
         'archivos.min' => 'Sube la foto o el PDF del comprobante: sin comprobante no se puede registrar el pago (en efectivo, la foto del recibo).',
         'fecha.before_or_equal' => 'La fecha del pago no puede ser futura.',
@@ -130,6 +138,7 @@ class ComprobantesDePago
     public function subir(Venta $venta, array $data, array $archivos, User $user): CobroSolicitud
     {
         $this->cobros->asegurarCobrable($venta);
+        $data = \App\Support\FormasDePago::normalizar($data);
 
         $disponible = round($venta->saldo() - self::pendienteDe($venta), 2);
         if ($data['monto'] > $disponible + 0.009) {
@@ -150,6 +159,7 @@ class ComprobantesDePago
             'monto' => $data['monto'],
             'metodo' => $data['metodo'],
             'referencia' => $data['referencia'] ?? null,
+            'desglose' => $data['desglose'] ?? null,
             'nota' => $data['nota'] ?? null,
             'archivos' => $guardados,
             'estado' => CobroSolicitud::PENDIENTE,
@@ -166,32 +176,33 @@ class ComprobantesDePago
     }
 
     /**
-     * Quienes pueden aprobar este pago. Con validadores configurados, solo
-     * el de esa venta (sin IVA o con IVA). Si no, administradores y personas
-     * con NIP que ven esa venta, con la cuenta activa. Nunca quien lo subió.
+     * A quién le llega el aviso de un pago por aprobar: SIEMPRE a todos los
+     * administradores activos, más quien valida esa venta (sin IVA / con
+     * IVA) o, sin validadores, quien tenga NIP y vea la venta. Nunca a quien
+     * lo subió.
      */
     public function aprobadores(CobroSolicitud $sol): Collection
     {
         $venta = $sol->venta;
 
-        if (self::hayValidadores()) {
-            return User::whereKey(self::validadorDe($venta))->where('status', User::STATUS_APPROVED)->get();
-        }
-
         return User::query()
             ->where('status', User::STATUS_APPROVED)
             ->whereKeyNot($sol->subido_por)
-            ->where(fn ($q) => $q->where('is_admin', true)
-                ->orWhereNotNull('approval_pin_hash')
-                ->orWhereHas('roles', fn ($r) => $r->where('name', User::ROL_ADMIN)->where('is_active', true)))
             ->get()
-            ->filter(fn (User $u) => self::puedeAprobar($u) && $venta->visiblePara($u))
+            ->filter(function (User $u) use ($venta) {
+                if ($u->isAdmin()) {
+                    return true;
+                }
+
+                return self::puedeAprobar($u, $venta) && $venta->visiblePara($u);
+            })
             ->values();
     }
 
     /**
-     * Campana del sistema + correo a cada aprobador. Va después de responder
-     * (no hace esperar al vendedor) y un correo que falla no tumba nada.
+     * Campana + correo + WhatsApp a cada aprobador. Cada canal va por
+     * separado: si el correo falla, la campana y el WhatsApp sí llegan.
+     * Va después de responder para no hacer esperar al vendedor.
      */
     private function avisarAprobadores(CobroSolicitud $sol): void
     {
@@ -199,10 +210,15 @@ class ComprobantesDePago
 
         dispatch(function () use ($sol) {
             foreach ($this->aprobadores($sol) as $u) {
-                try {
-                    $u->notify(new PagoPorAprobar($sol));
-                } catch (\Throwable $e) {
-                    Log::warning('[Comprobantes] No salió el aviso de pago por aprobar', ['user_id' => $u->id, 'error' => $e->getMessage()]);
+                $aviso = new PagoPorAprobar($sol);
+                foreach ($aviso->via($u) as $canal) {
+                    try {
+                        $u->notifyNow($aviso, [$canal]);
+                    } catch (\Throwable $e) {
+                        Log::warning('[Comprobantes] No salió el aviso de pago por aprobar', [
+                            'user_id' => $u->id, 'canal' => is_string($canal) ? $canal : get_class($canal), 'error' => $e->getMessage(),
+                        ]);
+                    }
                 }
             }
         })->afterResponse();
@@ -231,6 +247,7 @@ class ComprobantesDePago
                     'monto' => (float) $sol->monto,
                     'metodo' => $sol->metodo,
                     'referencia' => $sol->referencia,
+                    'desglose' => $sol->desglose,
                     'nota' => trim(($sol->nota ? $sol->nota.' · ' : '').'Subido por '.($sol->subidoPor?->name ?? 'vendedor').', aprobado por '.$user->name),
                 ]);
             } catch (OperacionRechazada $e) {
