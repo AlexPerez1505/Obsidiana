@@ -88,9 +88,9 @@
                     {{-- ===== 2. Destinatarios ===== --}}
                     <section class="mk-panel" data-paso="2" hidden>
                         <div class="mk-opts" id="segs" role="radiogroup" aria-label="Segmento">
-                            @foreach (['todos' => ['usuarios', 'Todos', 'con consentimiento'], 'nuevos' => ['plus', 'Nuevos', 'alta reciente'], 'frecuentes' => ['ventas', 'Frecuentes', 'compran seguido'],
+                            @foreach (['todos' => ['usuarios', 'Todos', 'todos los clientes'], 'nuevos' => ['plus', 'Nuevos', 'alta reciente'], 'frecuentes' => ['ventas', 'Frecuentes', 'compran seguido'],
                                        'inactivos' => ['reloj', 'Inactivos', 'sin comprar'], 'productos' => ['tag', 'Por producto', 'compraron algo'], 'monto' => ['porcentaje', 'Por monto', 'compras acumuladas'],
-                                       'manual' => ['check', 'Elegir clientes', 'uno por uno']] as $k => [$icono, $t, $s])
+                                       'manual' => ['check', 'Elegir clientes', 'tú decides a quién']] as $k => [$icono, $t, $s])
                                 <label class="mk-opt"><input type="radio" name="seg_ui" value="{{ $k }}" @checked($segUi === $k)>
                                     <b>@include('structure.promociones._ic', ['n' => $icono]){{ $t }}</b><span class="cnt mk-num" data-cnt="{{ $k }}">{{ in_array($k, ['todos', 'nuevos', 'frecuentes', 'inactivos']) ? '…' : '' }}</span><span>{{ $s }}</span></label>
                             @endforeach
@@ -105,7 +105,15 @@
                                 <div class="mk-f"><label for="monto_max">Hasta</label><div class="mk-affix pre"><span>$</span><input id="monto_max" type="number" min="0" step="0.01" name="filtros[monto_max]" class="mk-in" value="{{ $f['monto_max'] ?? '' }}" placeholder="Sin tope"></div></div>
                             </div>
                             <div data-seg="productos"><div class="mk-ac"><input id="segProdBuscar" class="mk-in" placeholder="Productos que compró" autocomplete="off"><div id="segProdLista" class="mk-ac-list"></div></div><div id="segProdChips" class="mk-tags"></div></div>
-                            <div data-seg="manual"><div class="mk-ac"><input id="cliBuscar" class="mk-in" placeholder="Buscar cliente" autocomplete="off"><div id="cliLista" class="mk-ac-list"></div></div><div id="cliChips" class="mk-tags"></div></div>
+                            <div data-seg="manual" class="mk-clsel">
+                                <div class="mk-clsel-bar">
+                                    <input id="cliFiltro" class="mk-in" placeholder="Buscar por nombre o teléfono" autocomplete="off">
+                                    <button type="button" class="mk-btn sec" id="cliTodos">Seleccionar todos</button>
+                                    <button type="button" class="mk-btn ghost" id="cliNinguno">Quitar todos</button>
+                                </div>
+                                <div class="mk-hint" id="cliCuenta"></div>
+                                <div class="mk-clsel-lista" id="cliTabla"></div>
+                            </div>
                         </div>
                         <span class="mk-err" data-err="filtros">{{ $errors->first('filtros.clientes') }}</span>
                     </section>
@@ -131,6 +139,7 @@
 
                     {{-- ===== 4. Revisión ===== --}}
                     <section class="mk-panel" data-paso="4" hidden>
+                        <div class="mk-chk mk-chk-final"><div class="mk-chk-t" id="chkTitulo4"></div><ul class="mk-chk-l" id="chkLista4"></ul></div>
                         <ul class="mk-rows" id="rev"></ul>
                         <p class="mk-hint" style="margin-top:12px;">@include('structure.promociones._ic', ['n' => 'alerta']) Al guardar no se envía nada: desde el detalle mandas una prueba a un número autorizado.</p>
                     </section>
@@ -154,6 +163,13 @@
                                 <div class="mk-hint" id="audExcl"></div>
                             </div>
                         </div>
+                        <div class="mk-card mk-chk" style="margin-top:12px; box-shadow:none;">
+                            <div class="mk-card-b">
+                                <span class="mk-lbl">¿Está todo bien?</span>
+                                <div class="mk-chk-t" id="chkTitulo"></div>
+                                <ul class="mk-chk-l" id="chkLista"></ul>
+                            </div>
+                        </div>
                     </div></details>
                 </aside>
             </div>
@@ -169,14 +185,39 @@
         <div id="ocultos"></div>
     </form>
 </div>
-<style>.mk .rot { transform: rotate(90deg); }</style>
+<style>
+    .mk .rot { transform: rotate(90deg); }
+    /* Elegir clientes */
+    .mk-clsel-bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    .mk-clsel-bar .mk-in { flex:1 1 220px; }
+    .mk-clsel #cliCuenta { margin:8px 0 6px; }
+    .mk-clsel-lista { max-height:340px; overflow-y:auto; border:1px solid var(--border); border-radius:10px; }
+    .mk-clsel-fila { display:flex; align-items:center; gap:10px; padding:9px 12px; border-bottom:1px solid var(--border); cursor:pointer; }
+    .mk-clsel-fila:last-child { border-bottom:0; }
+    .mk-clsel-fila:hover { background:var(--surface-2); }
+    .mk-clsel-fila input { width:17px; height:17px; accent-color:var(--primary); flex:none; }
+    .mk-clsel-fila .n { flex:1; min-width:0; }
+    .mk-clsel-fila .n b, .mk-clsel-fila .n small { display:block; }
+    .mk-clsel-fila .n small { color:var(--muted); font-size:12px; }
+    .mk-clsel-fila.no { cursor:not-allowed; opacity:.65; }
+    .mk-clsel-vacio { padding:16px; color:var(--muted); font-size:13px; text-align:center; }
+    /* ¿Está todo bien? */
+    .mk-chk-t { margin:4px 0 8px; font-weight:700; font-size:14px; }
+    .mk-chk-t.ok { color:var(--green); } .mk-chk-t.warn { color:var(--accent); } .mk-chk-t.error { color:var(--danger); }
+    .mk-chk-l { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+    .mk-chk-l li { display:flex; gap:8px; align-items:flex-start; font-size:12.5px; line-height:1.4; color:var(--text); cursor:pointer; }
+    .mk-chk-l li .i { flex:0 0 18px; height:18px; border-radius:50%; display:grid; place-items:center; font-size:11px; font-weight:800; color:#fff; }
+    .mk-chk-ok .i { background:var(--green); } .mk-chk-warn .i { background:var(--accent); } .mk-chk-error .i { background:var(--danger); }
+    .mk-chk-error span:last-child { color:var(--danger); font-weight:600; }
+    .mk-chk-final { margin:0 0 14px; padding:12px 14px; border:1px solid var(--border); border-radius:10px; }
+</style>
 
 <script>
 (function () {
     const { api, debounce, ic, esc, money, toast, confirmar } = window.MK;
     const $ = id => document.getElementById(id);
     const R = { productos: @json(route('commercial.cotizaciones.productos.buscar')), clientes: @json(route('commercial.cotizaciones.clientes.buscar')),
-                audiencia: @json(route('promociones.campanas.audiencia')), segmentos: @json(route('promociones.datos.campanas.segmentos')) };
+                audiencia: @json(route('promociones.campanas.audiencia')), clientesLista: @json(route('promociones.campanas.clientes-lista')), segmentos: @json(route('promociones.datos.campanas.segmentos')) };
     // Plantillas aprobadas: la vista previa usa el texto, la imagen y los botones de la elegida.
     const PLANTILLAS = @json($plantillas);
     let PLANTILLA = '';
@@ -236,12 +277,9 @@
 
     function pintarSeg() {
         $('segProdChips').innerHTML = st.segProductos.map((x, i) => chip(x.nombre, `data-qsp="${i}"`)).join('');
-        $('cliChips').innerHTML = st.clientes.map((x, i) => chip(x.nombre, `data-qcl="${i}"`)).join('');
     }
     buscador($('segProdBuscar'), $('segProdLista'), R.productos, d => `<span>${esc(d.nombre)} <small>${esc(d.modelo || '')}</small></span>`,
         d => { const k = d.tipo_item + '-' + d.id; if (!st.segProductos.some(x => x.clave === k)) st.segProductos.push({ clave: k, nombre: d.nombre }); pintarSeg(); audiencia(); });
-    buscador($('cliBuscar'), $('cliLista'), R.clientes, d => `<span>${esc(d.nombre)}</span><small>${esc(d.telefono || 'sin teléfono')}</small>`,
-        d => { if (!st.clientes.some(x => x.id === d.id)) st.clientes.push({ id: d.id, nombre: d.nombre }); pintarSeg(); audiencia(); });
     document.querySelector('[data-paso="2"]').addEventListener('click', e => {
         const a = e.target.closest('[data-qsp]'), b = e.target.closest('[data-qcl]');
         if (a) { st.segProductos.splice(+a.dataset.qsp, 1); pintarSeg(); audiencia(); }
@@ -262,6 +300,7 @@
         try {
             const d = await api(R.audiencia, { method: 'POST', body: { filtros: filtros() } });
             st.aud = d;
+            revisarTodo();
             $('audN').textContent = d.elegibles.toLocaleString('es-MX');
             const e = d.excluidos, partes = [];
             if (e.sin_consentimiento) partes.push(`${e.sin_consentimiento} sin consentimiento`);
@@ -348,8 +387,120 @@
     $('sig').addEventListener('click', () => {
         if (st.paso < 4) { if (validar(st.paso)) irA(st.paso + 1); return; }
         for (let i = 1; i <= 3; i++) { if (!validar(i)) return irA(i); }
+        // Con un punto en rojo no se guarda: se dice qué falta.
+        if (revisarTodo()) {
+            const primero = revisiones().find(x => x.nivel === 'error');
+            toast('Falta corregir: ' + primero.texto, 'warn');
+            if (primero.paso <= 3) irA(primero.paso);
+            return;
+        }
         enviar();
     });
+
+    // ===== Elegir clientes: lista con casillas y si cada uno puede recibir =====
+    const cl = { lista: null, filtro: '' };
+    async function cargarClientes() {
+        if (cl.lista) return;
+        $('cliTabla').innerHTML = '<div class="mk-clsel-vacio">Cargando clientes…</div>';
+        try { cl.lista = (await api(R.clientesLista)).clientes || []; } catch (e) { cl.lista = []; }
+        pintarClientes();
+    }
+    function visiblesCl() {
+        const q = cl.filtro.trim().toLowerCase();
+        return (cl.lista || []).filter(c => !q || (c.nombre + ' ' + (c.telefono_buscar || '')).toLowerCase().includes(q));
+    }
+    function pintarClientes() {
+        if (!cl.lista) return;
+        const elegidos = new Set(st.clientes.map(x => x.id));
+        const filas = visiblesCl();
+        $('cliTabla').innerHTML = filas.length ? filas.map(c => `<label class="mk-clsel-fila ${c.estado !== 'ok' ? 'no' : ''}">
+                <input type="checkbox" data-cli="${c.id}" ${elegidos.has(c.id) ? 'checked' : ''} ${c.estado !== 'ok' ? 'disabled' : ''}>
+                <span class="n"><b>${esc(c.nombre)}</b><small>${esc(c.telefono || 'Sin teléfono')}</small></span>
+                <span class="mk-badge ${c.estado === 'ok' ? 'ok' : 'warn'}">${esc(c.motivo)}</span>
+            </label>`).join('') : '<div class="mk-clsel-vacio">Ningún cliente coincide.</div>';
+        const total = (cl.lista || []).filter(c => c.estado === 'ok').length;
+        $('cliCuenta').textContent = `${st.clientes.length} seleccionado(s) de ${total} que pueden recibir`;
+    }
+    $('cliFiltro').addEventListener('input', e => { cl.filtro = e.target.value; pintarClientes(); });
+    $('cliTabla').addEventListener('change', e => {
+        const cb = e.target.closest('[data-cli]'); if (!cb) return;
+        const c = cl.lista.find(x => x.id === +cb.dataset.cli);
+        if (cb.checked) { if (!st.clientes.some(x => x.id === c.id)) st.clientes.push({ id: c.id, nombre: c.nombre }); }
+        else st.clientes = st.clientes.filter(x => x.id !== c.id);
+        pintarClientes(); audiencia(); revisarTodo();
+    });
+    $('cliTodos').addEventListener('click', () => {
+        visiblesCl().filter(c => c.estado === 'ok').forEach(c => { if (!st.clientes.some(x => x.id === c.id)) st.clientes.push({ id: c.id, nombre: c.nombre }); });
+        pintarClientes(); audiencia(); revisarTodo();
+    });
+    $('cliNinguno').addEventListener('click', () => {
+        const fuera = new Set(visiblesCl().map(c => c.id));
+        st.clientes = st.clientes.filter(x => !fuera.has(x.id));
+        pintarClientes(); audiencia(); revisarTodo();
+    });
+    document.querySelectorAll('[name="seg_ui"]').forEach(r => r.addEventListener('change', () => { if (seg() === 'manual') cargarClientes(); }));
+    if (seg() === 'manual') cargarClientes();
+
+    // ===== ¿Está todo bien? Revisión en vivo con lo que falta o conviene revisar =====
+    const WA = @json($estadoWa);
+    function revisiones() {
+        const r = [], add = (nivel, texto, paso) => r.push({ nivel, texto, paso });
+        const nombre = $('nombre').value.trim(), msg = $('mensaje').value.trim();
+        if (!nombre) add('error', 'Ponle un nombre interno a la campaña.', 1);
+        if (!msg) add('error', 'Escribe el texto de la oferta.', 1);
+        else if (msg.length > 600) add('error', 'El texto de la oferta pasa de 600 caracteres.', 1);
+        else if (msg.length < 25 || !/\s/.test(msg)) add('warn', 'El texto de la oferta es muy corto o parece de prueba («' + msg.slice(0, 20) + '»). Así le llegará al cliente.', 1);
+        else add('ok', 'Texto de la oferta listo.', 1);
+
+        if (!st.items.length) add('error', 'Agrega al menos un producto a la oferta.', 1);
+        else add('ok', st.items.length + ' producto(s) en la oferta.', 1);
+
+        const img = $('imagen').files[0];
+        if (img && img.size > 5 * 1024 * 1024) add('error', 'La imagen pesa más de 5 MB.', 1);
+        else if (img && !/^image\/(jpeg|png)$/.test(img.type)) add('error', 'La imagen debe ser JPG o PNG.', 1);
+        else if (!img && !@json((bool) $campana->imagen_path) && (PLANTILLAS[$('plantilla').value] || {}).imagen) add('warn', 'Sin imagen: se enviará el logo de Obsidiana.', 1);
+        else add('ok', 'Imagen lista.', 1);
+
+        const o = cuponSel();
+        if (!o) add('warn', 'Sin cupón: el mensaje dirá «sin código: el precio ya incluye la promoción».', 1);
+        else add('ok', 'Cupón ' + o.dataset.codigo + '.', 1);
+
+        const fin = $('vigencia_fin').value, ini = $('vigencia_inicio').value;
+        if (fin && new Date(fin) < new Date()) add('error', 'La fecha de cierre de la oferta ya pasó.', 3);
+        else if (ini && fin && ini > fin) add('error', 'La oferta cierra antes de abrir: revisa las fechas.', 3);
+        else if (!fin) add('warn', 'Sin fecha de cierre: el mensaje dirá «válido hasta agotar existencias».', 3);
+        else add('ok', 'Vigencia hasta ' + fin.slice(8, 10) + '/' + fin.slice(5, 7) + '/' + fin.slice(0, 4) + '.', 3);
+
+        if (seg() === 'manual' && !st.clientes.length) add('error', 'Elige al menos un cliente en «Elegir clientes».', 2);
+        else if (st.aud && st.aud.elegibles === 0) add('error', 'Ningún cliente recibiría esta campaña con los destinatarios elegidos.', 2);
+        else if (st.aud) {
+            const e = st.aud.excluidos, fuera = (e.baja || 0) + (e.sin_telefono || 0) + (e.sin_consentimiento || 0);
+            add(fuera ? 'warn' : 'ok', st.aud.elegibles + ' cliente(s) la recibirían' + (fuera ? ` (${fuera} quedan fuera: sin teléfono o de baja)` : '') + '.', 2);
+        }
+
+        if (cuando() === 'programar') {
+            const p = $('programar_para').value;
+            if (!p) add('error', 'Elige la fecha y hora de envío.', 3);
+            else if (new Date(p) < new Date(Date.now() + 4 * 60000)) add('error', 'La hora de envío debe ser al menos 5 minutos después de ahora.', 3);
+            else add('ok', 'Se enviará sola el ' + p.replace('T', ' a las ') + '.', 3);
+        }
+
+        if (!WA.real) add('warn', 'WhatsApp está en modo simulado: no saldrá ningún mensaje.', 4);
+        else if (WA.soloPrueba) add('warn', 'Modo prueba: solo llegará a los números de prueba.', 4);
+        return r;
+    }
+    function revisarTodo() {
+        const r = revisiones(), errores = r.filter(x => x.nivel === 'error').length, avisos = r.filter(x => x.nivel === 'warn').length;
+        const icono = { ok: '✓', warn: '!', error: '✕' };
+        const html = r.map(x => `<li class="mk-chk-${x.nivel}" data-ir-paso="${x.paso}"><span class="i" aria-hidden="true">${icono[x.nivel]}</span><span>${esc(x.texto)}</span></li>`).join('');
+        ['chkLista', 'chkLista4'].forEach(id => { if ($(id)) $(id).innerHTML = html; });
+        const titulo = errores ? `Falta corregir ${errores} punto(s)` : (avisos ? `Lista, con ${avisos} aviso(s) para revisar` : 'Todo está bien');
+        ['chkTitulo', 'chkTitulo4'].forEach(id => { if ($(id)) { $(id).textContent = titulo; $(id).className = 'mk-chk-t ' + (errores ? 'error' : (avisos ? 'warn' : 'ok')); } });
+        return errores;
+    }
+    document.addEventListener('click', e => { const li = e.target.closest('[data-ir-paso]'); if (li && +li.dataset.irPaso <= 3) irA(+li.dataset.irPaso); });
+    $('campForm').addEventListener('input', revisarTodo);
+    $('campForm').addEventListener('change', revisarTodo);
 
     function revision() {
         const o = cuponSel(), s = document.querySelector('[name="seg_ui"]:checked')?.closest('.mk-opt')?.querySelector('b')?.textContent?.trim();
@@ -389,7 +540,7 @@
     }, true);
     window.addEventListener('beforeunload', e => { if (st.sucio && !st.enviando) { e.preventDefault(); e.returnValue = ''; } });
 
-    pintarItems(); pintarSeg(); mostrarSeg(); vistaPrevia(); progVis(); audiencia();
+    pintarItems(); pintarSeg(); mostrarSeg(); vistaPrevia(); progVis(); audiencia(); revisarTodo();
     // Si el servidor regresó errores, abrir el paso que los tiene.
     const pasoErr = @json($errors->has('filtros.clientes') ? 2 : ($errors->hasAny(['vigencia_fin', 'programar_para']) ? 3 : 1));
     irA(@json($errors->any()) ? pasoErr : 1);

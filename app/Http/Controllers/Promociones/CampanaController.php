@@ -156,6 +156,39 @@ class CampanaController extends Controller
         ]);
     }
 
+    /**
+     * Todos los clientes activos para "Elegir clientes", con si pueden recibir
+     * la campaña (sin teléfono o de baja no) y la razón.
+     */
+    public function clientesLista(): JsonResponse
+    {
+        $exigir = (bool) config('promociones.exigir_consentimiento');
+        $lista = Customer::query()->where('activo', true)->orderBy('nombre')->orderBy('apellido')
+            ->limit(5000)
+            ->get(['id', 'nombre', 'apellido', 'telefono', 'promocion_confirmada_en', 'promocion_revocada_en'])
+            ->reject(fn (Customer $c) => $c->esPublicoEnGeneral())
+            ->map(function (Customer $c) use ($exigir) {
+                $tel = \App\Services\WhatsApp\Telefono::e164($c->telefono);
+                [$estado, $motivo] = match (true) {
+                    (bool) $c->promocion_revocada_en => ['baja', 'Pidió no recibir'],
+                    ! $tel => ['sin_telefono', 'Sin teléfono válido'],
+                    $exigir && ! $c->promocion_confirmada_en => ['sin_consentimiento', 'Sin consentimiento'],
+                    default => ['ok', 'Puede recibir'],
+                };
+
+                return [
+                    'id' => $c->id,
+                    'nombre' => trim($c->nombre.' '.$c->apellido),
+                    'telefono' => $tel ? \App\Services\WhatsApp\Telefono::ocultar($tel) : null,
+                    'telefono_buscar' => preg_replace('/\D/', '', (string) $c->telefono),
+                    'estado' => $estado,
+                    'motivo' => $motivo,
+                ];
+            })->values();
+
+        return response()->json(['clientes' => $lista]);
+    }
+
     public function prueba(Request $request, Campana $campana): RedirectResponse
     {
         $data = $request->validate([
@@ -249,6 +282,10 @@ class CampanaController extends Controller
             // Solo las aprobadas en Meta que sirven para campañas (4 variables y botón con enlace).
             'plantillas' => app(\App\Services\WhatsApp\PlantillasCampana::class)->disponibles(),
             'plantillaElegida' => app(\App\Services\WhatsApp\PlantillasCampana::class)->de($campana->plantilla)['nombre'],
+            'estadoWa' => [
+                'real' => config('promociones.whatsapp.driver') === 'meta',
+                'soloPrueba' => (bool) config('promociones.solo_numeros_prueba'),
+            ],
         ]);
     }
 

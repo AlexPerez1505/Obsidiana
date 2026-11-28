@@ -143,6 +143,23 @@ class Campana extends Model
         return $this->imagen_path ? Storage::disk('public')->url($this->imagen_path) : null;
     }
 
+    /**
+     * La imagen con su dirección completa (https://dominio/...). WhatsApp la
+     * descarga de ahí: con una ruta relativa ("/storage/...") Meta rechaza el
+     * mensaje con "image.link is not a valid URI".
+     */
+    public function imagenUrlAbsoluta(): ?string
+    {
+        $url = $this->imagenUrl();
+        if (! $url || preg_match('#^https?://#i', $url)) {
+            return $url;
+        }
+
+        // Con el dominio del .env (https), no con el de la petición: el envío
+        // también corre desde la cola o la tarea programada.
+        return rtrim((string) config('app.url'), '/').'/'.ltrim($url, '/');
+    }
+
     public function plantillaWhatsapp(): string
     {
         return $this->plantilla ?: (string) config('promociones.whatsapp.plantilla');

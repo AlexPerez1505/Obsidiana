@@ -40,7 +40,7 @@ class MensajeCampana
             plantilla: $p['nombre'],
             idioma: $p['idioma'],
             variables: $this->variables($campana, $d->cliente, $d->cuponAplicable(), $d->es_prueba ? 'equipo' : null),
-            imagenUrl: $p['imagen'] ? ($campana->imagenUrl() ?? asset('images/logo.png')) : null,
+            imagenUrl: $p['imagen'] ? ($campana->imagenUrlAbsoluta() ?? asset('images/logo.png')) : null,
             botonUrlSufijo: $d->token,
             botonBaja: $p['baja'],
             referencia: 'dest:'.$d->id,

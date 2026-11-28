@@ -37,6 +37,7 @@ Route::middleware(['auth', 'verified', 'approved'])
         // ---------- Campañas ----------
         Route::get('/campanas', [CampanaController::class, 'index'])->middleware('can:promociones.ver')->name('campanas.index');
         Route::post('/campanas/audiencia', [CampanaController::class, 'audiencia'])->middleware('can:promociones.gestionar')->name('campanas.audiencia');
+        Route::get('/campanas/clientes-lista', [CampanaController::class, 'clientesLista'])->middleware('can:promociones.gestionar')->name('campanas.clientes-lista');
 
         Route::middleware('can:promociones.gestionar')->group(function () {
             Route::get('/campanas/crear', [CampanaController::class, 'create'])->name('campanas.create');
