@@ -1255,7 +1255,9 @@
     function primerNombre() {
         const c = S.convs.get(S.activa);
         if (!c || /^\+?\d[\d\s]+$/.test(c.nombre)) return '';
-        const n = c.nombre.split(/\s+/)[0] || '';
+        // Salta títulos: "Dra. Ana López" → "Ana".
+        const TITULOS = /^(dr|dra|lic|ing|arq|mtro|mtra|sr|sra|srta|c\.p|enf|q\.f\.b)\.?$/i;
+        const n = c.nombre.split(/\s+/).find((p) => p && !TITULOS.test(p) && !p.endsWith('.')) || '';
         return n.charAt(0).toUpperCase() + n.slice(1).toLowerCase();
     }
 

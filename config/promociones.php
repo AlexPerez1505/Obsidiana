@@ -51,6 +51,9 @@ return [
     // números de prueba; al resto se le marca "simulado". Apagar hasta que
     // la plantilla esté aprobada y la campaña revisada.
     'solo_numeros_prueba' => (bool) env('PROMO_SOLO_NUMEROS_PRUEBA', true),
+    // true = solo reciben quienes aceptaron promociones. false = también quienes
+    // nunca dijeron ni sí ni no. Quien pidió la baja nunca recibe.
+    'exigir_consentimiento' => (bool) env('PROMO_EXIGIR_CONSENTIMIENTO', true),
 
     // Control de frecuencia: un cliente no recibe otra promoción antes de estas horas.
     'frecuencia_horas' => (int) env('PROMO_FRECUENCIA_HORAS', 72),

@@ -292,8 +292,10 @@ class Customer extends Model
      */
     public function puedeRecibirPromociones(): bool
     {
-        return $this->promocion_confirmada_en !== null
-            && $this->promocion_revocada_en === null
+        // Quien pidió la baja nunca recibe. El consentimiento previo se exige
+        // solo si así está configurado (PROMO_EXIGIR_CONSENTIMIENTO).
+        return $this->promocion_revocada_en === null
+            && ($this->promocion_confirmada_en !== null || ! config('promociones.exigir_consentimiento'))
             && ! $this->esPublicoEnGeneral();
     }
 

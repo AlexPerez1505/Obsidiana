@@ -43,7 +43,7 @@ class Audiencia
 
                 continue;
             }
-            if (! $c->promocion_confirmada_en) {
+            if (! $c->promocion_confirmada_en && config('promociones.exigir_consentimiento')) {
                 $excluidos['sin_consentimiento']++;
 
                 continue;

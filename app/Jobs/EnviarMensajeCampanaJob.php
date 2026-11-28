@@ -67,7 +67,7 @@ class EnviarMensajeCampanaJob implements ShouldQueue
 
             // Última barrera: pudo darse de baja después de armar la lista.
             if (! $d->cliente || ! $d->cliente->puedeRecibirPromociones()) {
-                $d->update(['estado' => CampanaDestinatario::OMITIDO_CONSENTIMIENTO, 'error' => 'Sin consentimiento vigente al momento de enviar.']);
+                $d->update(['estado' => CampanaDestinatario::OMITIDO_CONSENTIMIENTO, 'error' => $d->cliente?->promocion_revocada_en ? 'Pidió no recibir promociones.' : 'Sin consentimiento vigente al momento de enviar.']);
                 $lanzador->cerrarSiTermino($campana);
 
                 return;
