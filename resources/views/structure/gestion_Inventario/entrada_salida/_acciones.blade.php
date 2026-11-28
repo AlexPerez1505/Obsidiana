@@ -47,5 +47,18 @@
                 Eliminar
             </button>
         @endif
+
+        @if ($movimiento->movement_type === 'salida'
+             && ! $movimiento->salidaCancelada()
+             && auth()->user()->can('inventario.eliminar'))
+            <form method="POST" action="{{ route('inventory.movimientos.cancelarSalida', $movimiento) }}"
+                  data-cancelar-salida-form data-folio="{{ $movimiento->folio }}">
+                @csrf
+                <button type="submit" role="menuitem" class="es-danger">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg>
+                    Cancelar salida
+                </button>
+            </form>
+        @endif
     </div>
 </div>

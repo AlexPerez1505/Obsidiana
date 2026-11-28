@@ -11,17 +11,28 @@
         const usaFotoCompartida = () => fotoCompartida.checked;
         const hayFotoCompartida = () => usaFotoCompartida() && panelCompartido.querySelector('[data-foto-path]') !== null;
 
+        // Las actualizaciones de miniaturas y paneles no deben mover al usuario
+        // al final del paso mientras selecciona o sube una fotografía.
+        function conservarScroll(actualizar) {
+            const x = window.scrollX;
+            const y = window.scrollY;
+            actualizar();
+            requestAnimationFrame(() => window.scrollTo(x, y));
+        }
+
         function sincronizarFotoCompartida() {
-            panelCompartido.hidden = !usaFotoCompartida();
-            form.querySelectorAll('[data-fotos-individuales]').forEach(zona => { zona.hidden = usaFotoCompartida(); });
-            form.querySelectorAll('.pieza-card').forEach(card => {
-                const n = card.querySelectorAll('[data-foto-path]').length;
-                const estado = card.querySelector('[data-estado]');
-                estado.textContent = usaFotoCompartida() ? (hayFotoCompartida() ? 'Fotos compartidas' : 'Faltan las fotos compartidas')
-                    : (n ? `${n} foto(s)` : 'Falta su foto');
-                estado.classList.toggle('listo', usaFotoCompartida() ? hayFotoCompartida() : n > 0);
+            conservarScroll(() => {
+                panelCompartido.hidden = !usaFotoCompartida();
+                form.querySelectorAll('[data-fotos-individuales]').forEach(zona => { zona.hidden = usaFotoCompartida(); });
+                form.querySelectorAll('.pieza-card').forEach(card => {
+                    const n = card.querySelectorAll('[data-foto-path]').length;
+                    const estado = card.querySelector('[data-estado]');
+                    estado.textContent = usaFotoCompartida() ? (hayFotoCompartida() ? 'Fotos compartidas' : 'Faltan las fotos compartidas')
+                        : (n ? `${n} foto(s)` : 'Falta su foto');
+                    estado.classList.toggle('listo', usaFotoCompartida() ? hayFotoCompartida() : n > 0);
+                });
+                actualizarResumen();
             });
-            actualizarResumen();
         }
 
         const CHUNK_SIZE = 4 * 1024 * 1024;
@@ -70,9 +81,10 @@
             let fotos = previas.map(path => ({ path, url: URL_DISCO + path, nombre: path.split('/').pop() }));
 
             function pintar() {
-                minis.innerHTML = '';
+                conservarScroll(() => {
+                    minis.innerHTML = '';
 
-                fotos.forEach(function (f, i) {
+                    fotos.forEach(function (f, i) {
                     const caja = document.createElement('div');
                     caja.className = 'mini' + (f.subiendo ? ' subiendo' : '') + (f.error ? ' con-error' : '');
 
@@ -121,25 +133,26 @@
                     });
 
                     caja.appendChild(quitar);
-                    minis.appendChild(caja);
-                });
+                        minis.appendChild(caja);
+                    });
 
-                const listas = fotos.filter(f => f.path).length;
-                const n = fotos.length;
-                zona.classList.toggle('lleno', listas > 0);
+                    const listas = fotos.filter(f => f.path).length;
+                    const n = fotos.length;
+                    zona.classList.toggle('lleno', listas > 0);
 
-                if (cuenta) {
-                    if (n === 0) {
-                        cuenta.textContent = textoBase;
-                    } else if (max && n >= max) {
-                        cuenta.textContent = n + ' de ' + max + ' fotos · quita una para cambiarla';
-                    } else {
-                        cuenta.textContent = (n === 1 ? '1 foto' : n + ' fotos')
-                            + (max ? ' de ' + max : '') + ' · toca para agregar otra';
+                    if (cuenta) {
+                        if (n === 0) {
+                            cuenta.textContent = textoBase;
+                        } else if (max && n >= max) {
+                            cuenta.textContent = n + ' de ' + max + ' fotos · quita una para cambiarla';
+                        } else {
+                            cuenta.textContent = (n === 1 ? '1 foto' : n + ' fotos')
+                                + (max ? ' de ' + max : '') + ' · toca para agregar otra';
+                        }
                     }
-                }
 
-                if (alCambiar) alCambiar(listas, fotos.some(f => f.subiendo));
+                    if (alCambiar) alCambiar(listas, fotos.some(f => f.subiendo));
+                });
             }
 
             async function subirUna(f, archivo) {
@@ -286,7 +299,14 @@
            juegos de fotos. Solo así se sabe después cuál venía golpeada.
         ========================================================== */
         const contenedorPiezas = document.getElementById('piezas-rows');
+        const btnAgregarPieza = form.querySelector('[data-agregar-pieza]');
         let sugeridoBase = null;
+
+        btnAgregarPieza?.addEventListener('click', function () {
+            if (!cantidadInput) return;
+            cantidadInput.value = (parseInt(cantidadInput.value || '1', 10) || 1) + 1;
+            cantidadInput.dispatchEvent(new Event('input', { bubbles: true }));
+        });
 
         function crearPieza(i) {
             const previa = PREVIAS[i] || {};
@@ -297,10 +317,13 @@
 
             card.innerHTML = `
                 <div class="pieza-head">
-                    <span class="pieza-num"><span class="entrada-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg></span>Pieza #${i + 1}</span>
+                    <div class="pieza-toggle" aria-expanded="true">
+                        <span class="pieza-num"><span class="entrada-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg></span><span><strong>Pieza #${i + 1}</strong><small>No. de serie del fabricante (obligatorio)</small></span></span>
+                    </div>
                     <span class="pieza-estado" data-estado>Falta su foto</span>
                 </div>
 
+                <div class="pieza-body" data-pieza-body>
                 <input type="text" class="pieza-serie" name="unidades[${i}][no_serie]" required maxlength="255" pattern=".*\\S.*"
                        aria-label="Número de serie de la pieza #${i + 1}" placeholder="No. de serie del fabricante (obligatorio)"
                        value="${(previa.no_serie || '').replace(/"/g, '&quot;')}">
@@ -311,7 +334,7 @@
                             <span class="ico">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                             </span>
-                            <span class="t">Fotos de esta pieza *</span>
+                            <span class="t">Agregar fotos</span>
                             <span class="d" data-cuenta>Hasta ${MAX_FOTOS} · cualquier formato y tamaño</span>
                             <input type="file" accept="${ACEPTA_FOTOS}" multiple>
                         </label>
@@ -323,7 +346,7 @@
                             <span class="ico">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
                             </span>
-                            <span class="t">Video de esta pieza</span>
+                            <span class="t">Agregar video</span>
                             <span class="d" data-cuenta>Opcional · MP4, MOV o WEBM</span>
                             <input type="file" accept="video/*" data-video-input>
                         </label>
@@ -338,6 +361,7 @@
 
                         <p class="err" data-video-error hidden></p>
                     </div>
+                </div>
                 </div>
             `;
 
@@ -616,7 +640,7 @@
         if (modeloSelect) {
             modeloSelect.addEventListener('change', function () {
                 aviso.style.display = 'none';
-                imagenActualWrap.style.display = 'none';
+                imagenActualWrap.hidden = true;
                 sugeridoBase = null;
                 mostrarSugerida();
 
@@ -657,9 +681,15 @@
                             mensaje += ' Se completó la referencia.';
                         }
 
-                        if (data.imagen) {
-                            imagenActual.src = data.imagen;
-                            imagenActualWrap.style.display = 'block';
+                        if (data.imagen || data.imagen_path) {
+                            const rutaImagen = data.imagen_path
+                                ? ObsFotos.urlDisco + String(data.imagen_path).replace(/^\/+/, '')
+                                : data.imagen;
+                            imagenActual.onerror = function () {
+                                if (data.imagen && imagenActual.src !== data.imagen) imagenActual.src = data.imagen;
+                            };
+                            imagenActual.src = rutaImagen;
+                            imagenActualWrap.hidden = false;
                             mensaje += ' Ya tiene foto de catálogo; sube otra solo si quieres cambiarla.';
                         } else {
                             mensaje += ' Todavía no tiene foto de catálogo, considera subir una.';
@@ -853,6 +883,14 @@
             poner('evidencia', sinFoto > 0
                 ? `Faltan las fotos de ${sinFoto} pieza(s)`
                 : `${fotos} foto(s)` + (videos ? ` y ${videos} video(s)` : ', sin video'));
+
+            const ponerPaso = (selector, texto) => {
+                const el = form.querySelector(selector);
+                if (el) el.textContent = texto;
+            };
+            ponerPaso('[data-piezas-registradas]', n);
+            ponerPaso('[data-piezas-con-evidencia]', Math.max(0, n - sinFoto));
+            ponerPaso('[data-piezas-pendientes]', sinFoto);
         }
 
         window.actualizarResumenEntrada = actualizarResumen;
@@ -862,6 +900,15 @@
         const fotoCatalogo = form.querySelector('[data-foto-catalogo]');
         const fotoCatalogoPath = form.querySelector('[data-foto-catalogo-path]');
         const fotoCatalogoNota = form.querySelector('[data-foto-catalogo-nota]');
+        const editarFotoCatalogo = form.querySelector('[data-catalogo-editar]');
+        const eliminarFotoCatalogo = form.querySelector('[data-catalogo-eliminar]');
+
+        editarFotoCatalogo?.addEventListener('click', () => fotoCatalogo?.click());
+        eliminarFotoCatalogo?.addEventListener('click', function () {
+            if (fotoCatalogoPath) fotoCatalogoPath.value = '';
+            if (imagenActualWrap) imagenActualWrap.hidden = true;
+            if (fotoCatalogoNota) fotoCatalogoNota.textContent = 'Formatos: JPG, PNG, HEIC, WEBP, TIFF, RAW... y de cualquier tamaño.';
+        });
 
         fotoCatalogo?.addEventListener('change', async function () {
             const archivo = fotoCatalogo.files?.[0];
@@ -879,7 +926,7 @@
                 const actual = document.getElementById('imagen-actual');
                 if (actual && seVe(lista.name)) {
                     actual.src = json.url;
-                    document.getElementById('imagen-actual-wrap').style.display = '';
+                    document.getElementById('imagen-actual-wrap').hidden = false;
                 }
             } catch (e) {
                 fotoCatalogoNota.textContent = e.message || 'No se pudo subir la foto. Vuelve a intentarlo.';

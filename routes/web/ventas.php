@@ -84,6 +84,7 @@ Route::middleware(['auth', 'verified', 'approved'])
         // Cancelar no borra: la venta queda como cancelada con su historial.
         Route::post('/{venta}/cancelar', [VentaController::class, 'cancelar'])->middleware('can:ventas.editar')->name('cancelar');
         Route::get('/{venta}/pdf', [VentaController::class, 'pdf'])->middleware('can:ventas.ver')->name('pdf');
+        Route::get('/{venta}/pdf-almacen', [VentaController::class, 'pdfAlmacen'])->middleware('can:ventas.ver')->name('pdf-almacen');
 
         // Documentos que se entregan junto con el equipo
         Route::get('/{venta}/contrato', [VentaController::class, 'contrato'])->middleware('can:ventas.ver')->name('contrato');

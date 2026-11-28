@@ -148,6 +148,8 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
         // Sin can: aquí: lo revisa el controlador con EdicionPropia
         // (inventario.eliminar, o las 8 horas de quien la registró).
         ->name('inventory.movimientos.destroy');
+    Route::post('/gestion-inventario/entrada-salida/{movimiento}/cancelar-salida', [InventoryMovementController::class, 'cancelarSalida'])
+        ->middleware('can:inventario.eliminar')->name('inventory.movimientos.cancelarSalida');
 
     // Productos (stock real, contra base de datos)
     Route::get('/gestion-inventario/productos', [ProductoController::class, 'index'])

@@ -290,6 +290,7 @@ class ProductoController extends Controller
             'descripcion' => $producto->descripcion,
             'referencia' => $producto->referencia,
             'imagen' => $producto->imagen_path ? asset('storage/'.$producto->imagen_path) : null,
+            'imagen_path' => $producto->imagen_path,
             'stock_actual' => (int) $producto->stock,
             'es_serializado' => (bool) $producto->es_serializado,
             'no_serie_sugerido' => $this->productos->siguienteSerial($producto),

@@ -8,6 +8,7 @@
     $tonoTipo = match ($movimiento->tipoVista()) {
         'entrada' => 'badge--ok',
         'vendido' => 'badge--warn',
+        'cancelada' => 'badge--muted',
         'salida' => 'badge--danger',
         default => 'badge--info',
     };

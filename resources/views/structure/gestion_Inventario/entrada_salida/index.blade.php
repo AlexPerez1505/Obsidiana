@@ -11,6 +11,8 @@
         .f-search { flex:1 1 auto; min-width:0; }
         .mv-table-wrap { overflow:hidden; }
         .mv-table { width:100%; min-width:980px; border-collapse:collapse; }
+        .badge--muted { background:var(--surface-2); color:var(--muted); border-color:transparent; }
+        .mv-inline-error { margin:12px 0; padding:12px 14px; border:1px solid var(--danger); border-radius:10px; color:var(--danger); background:var(--danger-soft); }
         @media (max-width:700px) {
             .content-actions { flex-wrap:wrap; }
             .f-search { flex-basis:100%; }
@@ -65,6 +67,7 @@
             'entrada' => 'badge--ok',
             'vendido' => 'badge--warn',
             'salida' => 'badge--danger',
+            'cancelada' => 'badge--muted',
             'transferencia' => 'badge--info',
         ];
 
@@ -450,6 +453,10 @@
 
     <p class="f-conteo" id="fConteo">Mostrando {{ $movements->count() }} de {{ $movements->total() }} movimientos</p>
 
+    @if ($errors->has('cancelar_salida'))
+        <div class="mv-inline-error">{{ $errors->first('cancelar_salida') }}</div>
+    @endif
+
     @include('partials._paginacion', ['paginator' => $movements, 'mostrarSelectorPagina' => true])
 
     {{-- ===================== Eliminar ===================== --}}
@@ -796,6 +803,14 @@
                 // Clic en el fondo: el objetivo es el propio <dialog>.
                 if (e.target === modal || e.target.closest('[data-cerrar-modal]')) {
                     modal.close();
+                }
+            }, true);
+
+            document.addEventListener('submit', function (e) {
+                const form = e.target.closest('[data-cancelar-salida-form]');
+                if (!form) return;
+                if (!window.confirm('¿Cancelar la salida ' + form.dataset.folio + '? Si está asociada a una venta, el sistema te indicará dónde debes cancelarla.')) {
+                    e.preventDefault();
                 }
             }, true);
 

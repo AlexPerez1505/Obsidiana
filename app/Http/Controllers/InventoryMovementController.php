@@ -294,6 +294,20 @@ class InventoryMovementController extends Controller
         return redirect()->route('inventory.movimientos.index')->with('status', "Movimiento {$movimiento->folio} eliminado.");
     }
 
+    public function cancelarSalida(Request $request, InventoryMovement $movimiento, EntradasDeInventario $entradas): RedirectResponse
+    {
+        abort_unless($request->user()->can('inventario.eliminar'), 403);
+
+        try {
+            $entradas->cancelarSalida($movimiento, $request->user());
+        } catch (OperacionRechazada $e) {
+            return back()->withErrors(['cancelar_salida' => $e->getMessage()]);
+        }
+
+        return redirect()->route('inventory.movimientos.index')
+            ->with('status', "Salida {$movimiento->folio} cancelada. Se conservó en el historial.");
+    }
+
     /**
      * Status del equipo escaneado (pistola, cámara o tecleado) para la
      * pantalla de Entrada y salida.

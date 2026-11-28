@@ -42,6 +42,21 @@ class AnexosVenta
         return $anexos;
     }
 
+    /** Anexos permitidos para almacén, sin contrato ni importes. */
+    public static function paraAlmacen(Venta $venta): array
+    {
+        $venta->loadMissing(['customer', 'seller', 'items', 'pagos']);
+
+        if (! $venta->tieneGarantia()) {
+            return [];
+        }
+
+        return [[
+            'titulo' => 'Carta garantia',
+            'contenido' => self::render('garantia', $venta),
+        ]];
+    }
+
     private static function render(string $vista, Venta $venta): string
     {
         return Pdf::loadView("structure.commercial_management.ventas.{$vista}", ['venta' => $venta])

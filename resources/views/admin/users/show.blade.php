@@ -437,7 +437,13 @@
                     .nip-nota { margin:6px 0 8px; font-size:12px; color:var(--muted); }
                     .nip-err { margin:0 0 6px; font-size:12.5px; color:var(--danger); }
                     .nip-form { display:flex; flex-direction:column; gap:6px; }
-                    .nip-form input { padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text); letter-spacing:.2em; }
+                    .nip-form .pw-wrap { width:100%; min-width:0; }
+                    .nip-form input { width:100%; box-sizing:border-box; padding:8px 44px 8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text); letter-spacing:.2em; }
+                    /* El formulario vive dentro de .emp-sidebar-actions, que
+                       aplica estilo de botón ancho a todos sus botones. El
+                       ojo debe conservar el estilo pequeño del campo. */
+                    .nip-form .pw-toggle { width:auto; min-width:0; height:auto; margin:0; padding:6px; border:0; border-radius:6px; background:transparent; color:var(--muted); box-shadow:none; }
+                    .nip-form .pw-toggle:hover { background:var(--surface-2); color:var(--text); }
                     .nip-quitar { margin-top:6px; padding:0; border:0; background:none; color:var(--danger); font-size:12.5px; cursor:pointer; }
                 </style>
                 @endif
