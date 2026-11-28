@@ -6,7 +6,9 @@
 @section('commercial_content')
     @php
         $total = $customers->count();
-        $newCustomers = $customers
+        // Los que llegaron de un Excel no son altas nuevas: no inflan "Nuevos este mes".
+        $registradosAMano = $customers->whereNull('importacion_id');
+        $newCustomers = $registradosAMano
             ->filter(fn ($customer) => $customer->created_at?->greaterThanOrEqualTo(now()->startOfMonth()))
             ->count();
         $inactiveCustomers = $customers->where('activo', false)->count();
@@ -15,7 +17,7 @@
 
         // Gráficas de las tarjetas: últimos 6 meses con los mismos clientes de la lista.
         $serieTotal = \App\Support\KpiSerie::mensual($customers, 'created_at', acumulado: true);
-        $serieNuevos = \App\Support\KpiSerie::mensual($customers, 'created_at');
+        $serieNuevos = \App\Support\KpiSerie::mensual($registradosAMano, 'created_at');
         $pctInactivos = \App\Support\KpiSerie::pct($inactiveCustomers, $total);
 
         // Listas para los filtros: solo se ofrece lo que realmente existe en los datos.
@@ -38,6 +40,12 @@
             Registrar cliente
         </a>
         @endcan
+        @can('clientes.importar')
+        <a href="{{ route('commercial.clientes.importar') }}" class="btn btn--ghost">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Importar desde Excel
+        </a>
+        @endcan
     </div>
 
     {{-- Métricas: cada tarjeta filtra la lista y su gráfica sale de los clientes reales. --}}
@@ -47,7 +55,7 @@
             <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></x-slot:icon>
         </x-ui.kpi>
         <x-ui.kpi :value="$newCustomers" label="Nuevos este mes" color="green" grafica="barras" :serie="$serieNuevos"
-                  :filtro="['estado' => ['1', '0'], 'desde' => $inicioMes->format('Y-m-d')]" titulo="Ver solo los clientes dados de alta este mes">
+                  :filtro="['estado' => ['1', '0'], 'desde' => $inicioMes->format('Y-m-d'), 'checks' => ['pref' => ['amano']]]" titulo="Ver solo los clientes dados de alta este mes (sin los importados)">
             <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg></x-slot:icon>
         </x-ui.kpi>
         <x-ui.kpi :value="$inactiveCustomers" :label="'Inactivos · '.$pctInactivos.'% del total'" color="amber" grafica="dona"
@@ -140,6 +148,22 @@
                     <label class="flt-opt">
                         <span class="flt-opt-txt">Con seguimiento pendiente</span>
                         <input type="checkbox" data-f="pref" value="seguimiento">
+                    </label>
+                </div>
+
+                <div class="flt-group">
+                    <h4>Datos y origen</h4>
+                    <label class="flt-opt">
+                        <span class="flt-opt-txt">Datos incompletos (sin estado o municipio)</span>
+                        <input type="checkbox" data-f="pref" value="incompleto">
+                    </label>
+                    <label class="flt-opt">
+                        <span class="flt-opt-txt">Importados de Excel</span>
+                        <input type="checkbox" data-f="pref" value="importado">
+                    </label>
+                    <label class="flt-opt">
+                        <span class="flt-opt-txt">Registrados a mano</span>
+                        <input type="checkbox" data-f="pref" value="amano">
                     </label>
                 </div>
 
@@ -237,6 +261,9 @@
                 'data-correo' => $fila['modelo']->gmail ? '1' : '0',
                 'data-telefono' => $fila['modelo']->telefono ? '1' : '0',
                 'data-fecha' => $fila['fecha'],
+                'data-incompleto' => $fila['modelo']->datosIncompletos() ? '1' : '0',
+                'data-importado' => $fila['modelo']->importacion_id ? '1' : '0',
+                'data-amano' => $fila['modelo']->importacion_id ? '0' : '1',
             ];
         };
     @endphp
@@ -284,6 +311,12 @@
                                         {{ $fila['nombre'] }}
                                         @if ($fila['modelo']->esProspecto())
                                             <span class="badge badge--info" style="margin-left:6px; font-size:10.5px;">Prospecto</span>
+                                        @endif
+                                        @if ($fila['modelo']->datosIncompletos())
+                                            <span class="badge badge--warn" style="margin-left:6px; font-size:10.5px;" title="Le falta el estado o el municipio">Datos incompletos</span>
+                                        @endif
+                                        @if ($fila['modelo']->importacion_id)
+                                            <span class="badge badge--plain" style="margin-left:6px; font-size:10.5px;" title="Llegó de una importación de Excel">Importado</span>
                                         @endif
                                     </div>
                                     <div class="s">{{ $fila['categoria'] }}</div>
@@ -379,6 +412,12 @@
                     </div>
                     @if ($fila['promo'] === '1')
                         <span class="badge badge--ok">Promo</span>
+                    @endif
+                    @if ($fila['modelo']->datosIncompletos())
+                        <span class="badge badge--warn">Datos incompletos</span>
+                    @endif
+                    @if ($fila['modelo']->importacion_id)
+                        <span class="badge badge--plain">Importado</span>
                     @endif
                 </div>
 
@@ -768,6 +807,9 @@
             'etapa' => 'Etapa',
             'seguimiento' => 'Con seguimiento pendiente',
             'promo' => 'Con promoción',
+            'incompleto' => 'Datos incompletos',
+            'importado' => 'Importados de Excel',
+            'amano' => 'Registrados a mano',
             'correo' => 'Con correo',
             'telefono' => 'Con teléfono',
             'estado:1' => 'Solo activos',

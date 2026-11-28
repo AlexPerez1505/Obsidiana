@@ -154,7 +154,31 @@ class Customer extends Model
         'activo',
         'etapa',
         'asesor_id',
+        'legacy_id',
+        'importacion_id',
     ];
+
+    /**
+     * Importado de Excel sin estado o sin municipio. Solo se marca a los
+     * importados: los registrados a mano antes de que existieran esos campos
+     * tienen la dirección en texto y no se les señala de golpe.
+     */
+    public function datosIncompletos(): bool
+    {
+        return $this->importacion_id && (blank($this->estado) || blank($this->municipio));
+    }
+
+    /** Importados sin estado o sin municipio. */
+    public function scopeDatosIncompletos(Builder $query): Builder
+    {
+        return $query->whereNotNull('importacion_id')->where(fn ($q) => $q->whereNull('estado')->orWhere('estado', '')
+            ->orWhereNull('municipio')->orWhere('municipio', ''));
+    }
+
+    public function importacion(): BelongsTo
+    {
+        return $this->belongsTo(ClienteImportacion::class, 'importacion_id');
+    }
 
     /** Un prospecto es alguien interesado que todavía no compra. */
     public const ETAPAS = [

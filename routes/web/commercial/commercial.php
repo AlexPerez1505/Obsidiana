@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Commercial\CustomerController;
+use App\Http\Controllers\Commercial\ImportacionClientesController;
 use App\Http\Controllers\Commercial\SeguimientoController;
 use App\Http\Controllers\CotizacionController;
 use Illuminate\Support\Facades\Route;
@@ -23,6 +24,18 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
     // Municipios del estado elegido en la dirección (catálogo INEGI).
     Route::get('/gestion-comercial/clientes/municipios', [CustomerController::class, 'municipios'])
         ->middleware('can:clientes.ver')->name('commercial.clientes.municipios');
+
+    // Importar clientes desde Excel (solo administradores). Va antes de {cliente}.
+    Route::middleware('can:clientes.importar')->prefix('/gestion-comercial/clientes/importar')
+        ->name('commercial.clientes.importar')->group(function () {
+            Route::get('/', [ImportacionClientesController::class, 'create']);
+            Route::post('/', [ImportacionClientesController::class, 'store'])->name('.store');
+            Route::get('/plantilla.xlsx', [ImportacionClientesController::class, 'plantilla'])->name('.plantilla');
+            Route::get('/{importacion}', [ImportacionClientesController::class, 'show'])->whereNumber('importacion')->name('.show');
+            Route::post('/{importacion}/confirmar', [ImportacionClientesController::class, 'confirmar'])->whereNumber('importacion')->name('.confirmar');
+            Route::get('/{importacion}/revisar.xlsx', [ImportacionClientesController::class, 'problemas'])->whereNumber('importacion')->name('.problemas');
+            Route::delete('/{importacion}', [ImportacionClientesController::class, 'destroy'])->whereNumber('importacion')->name('.destroy');
+        });
 
     // Va antes de {cliente} para que "similar" no se tome como un id.
     Route::get('/gestion-comercial/clientes/similar', [CustomerController::class, 'similar'])

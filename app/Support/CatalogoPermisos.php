@@ -41,6 +41,9 @@ class CatalogoPermisos
                     // cotizaciones, pagos, servicios, garantías). Solo se
                     // presta para limpiar registros de prueba.
                     'clientes.eliminar_definitivo' => 'Eliminar clientes con todo su historial',
+                    // Carga masiva desde Excel. No se le da a ningún rol de
+                    // arranque: por omisión solo los administradores importan.
+                    'clientes.importar' => 'Importar clientes desde Excel',
                 ],
             ],
 
