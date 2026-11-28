@@ -171,11 +171,11 @@
                     @php $enviada = $campana->iniciada_en; @endphp
                     <div class="mk-wa"><span class="mk-badge {{ $enviada ? 'ok' : 'neutral' }} etq">{{ $enviada ? 'Enviado '.$enviada->format('d/m H:i') : 'Vista previa' }}</span>
                         <div class="mk-wa-b {{ $enviada ? '' : 'borrador' }}" style="margin-top:18px;">
-                            @if (config('promociones.whatsapp.plantilla_con_imagen'))<img src="{{ $campana->imagenUrl() ?? asset('images/logo.png') }}" alt="">@endif
+                            @if ($plantillaInfo['imagen'])<img src="{{ $campana->imagenUrl() ?? asset('images/logo.png') }}" alt="">@endif
                             <div class="mk-wa-t">{{ $vistaPrevia }}</div>
                             <div class="mk-wa-h">@if($enviada){{ $enviada->format('H:i') }} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 7 9.5 15.5 6 12"/><polyline points="22 7 13.5 15.5"/></svg>@else sin enviar @endif</div>
-                            <div class="mk-wa-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>{{ config('promociones.whatsapp.plantilla_boton_texto') }}</div>
-                            @if (config('promociones.whatsapp.plantilla_boton_baja'))<div class="mk-wa-btn">Ya no quiero promociones</div>@endif
+                            <div class="mk-wa-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>{{ $plantillaInfo['boton'] }}</div>
+                            @if ($plantillaInfo['baja'])<div class="mk-wa-btn">No recibir promociones</div>@endif
                         </div>
                     </div>
                     <p class="ayuda" style="margin-top:6px;">{{ $enviada ? 'Así salió, con el nombre y código de cada cliente.' : 'Cada cliente recibe su nombre y su código.' }}</p>

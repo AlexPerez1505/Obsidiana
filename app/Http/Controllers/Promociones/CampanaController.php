@@ -134,6 +134,7 @@ class CampanaController extends Controller
             'buscar' => $buscar,
             'audiencia' => $audiencia,
             'vistaPrevia' => $this->mensajes->vistaPrevia($campana),
+            'plantillaInfo' => app(\App\Services\WhatsApp\PlantillasCampana::class)->de($campana->plantillaWhatsapp()),
             'productos' => $this->catalogo->itemsDe($campana),
             'eventos' => $campana->eventos()->with('usuario')->limit(40)->get(),
             'numerosPrueba' => config('promociones.numeros_prueba'),
@@ -245,7 +246,9 @@ class CampanaController extends Controller
             'productosSegmento' => $this->catalogo->resolver((array) ($campana->filtros['productos'] ?? [])),
             'clientesIniciales' => Customer::whereIn('id', (array) ($campana->filtros['clientes'] ?? []))->get(['id', 'nombre', 'apellido', 'telefono']),
             'segmentos' => Audiencia::SEGMENTOS,
-            'plantillaTexto' => config('promociones.whatsapp.plantilla_texto'),
+            // Solo las aprobadas en Meta que sirven para campañas (4 variables y botón con enlace).
+            'plantillas' => app(\App\Services\WhatsApp\PlantillasCampana::class)->disponibles(),
+            'plantillaElegida' => app(\App\Services\WhatsApp\PlantillasCampana::class)->de($campana->plantilla)['nombre'],
         ]);
     }
 
@@ -255,7 +258,14 @@ class CampanaController extends Controller
             'nombre' => ['required', 'string', 'max:255'],
             'titulo_oferta' => ['nullable', 'string', 'max:120'],
             'mensaje' => ['required', 'string', 'max:600'],
-            'plantilla' => ['nullable', 'string', 'max:120', 'regex:/^[a-z0-9_]+$/'],
+            'plantilla' => ['nullable', 'string', 'max:120', 'regex:/^[a-z0-9_]+$/',
+                // Con conexión a Meta, solo una plantilla aprobada para campañas.
+                function ($attr, $valor, $falla) {
+                    $p = app(\App\Services\WhatsApp\PlantillasCampana::class);
+                    if (filled($valor) && $p->verificadas() && ! array_key_exists($valor, $p->disponibles())) {
+                        $falla('Esa plantilla no está aprobada en Meta para campañas.');
+                    }
+                }],
             'imagen' => ['nullable', 'image', 'mimes:jpeg,jpg,png', 'max:5120'],
             'quitar_imagen' => ['nullable', 'boolean'],
             'items' => ['required', 'array', 'min:1', 'max:30'],

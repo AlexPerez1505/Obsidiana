@@ -32,16 +32,17 @@ class MensajeCampana
     public function paraDestinatario(CampanaDestinatario $d): MensajePlantilla
     {
         $campana = $d->campana;
-        $cfg = config('promociones.whatsapp');
+        // Se manda tal como está aprobada en Meta: su idioma, si lleva imagen y si tiene botón de baja.
+        $p = app(\App\Services\WhatsApp\PlantillasCampana::class)->de($campana->plantillaWhatsapp());
 
         return new MensajePlantilla(
             telefono: (string) $d->telefono,
-            plantilla: $campana->plantillaWhatsapp(),
-            idioma: (string) $cfg['idioma'],
+            plantilla: $p['nombre'],
+            idioma: $p['idioma'],
             variables: $this->variables($campana, $d->cliente, $d->cuponAplicable(), $d->es_prueba ? 'equipo' : null),
-            imagenUrl: $cfg['plantilla_con_imagen'] ? ($campana->imagenUrl() ?? asset('images/logo.png')) : null,
+            imagenUrl: $p['imagen'] ? ($campana->imagenUrl() ?? asset('images/logo.png')) : null,
             botonUrlSufijo: $d->token,
-            botonBaja: (bool) $cfg['plantilla_boton_baja'],
+            botonBaja: $p['baja'],
             referencia: 'dest:'.$d->id,
         );
     }
@@ -56,7 +57,8 @@ class MensajeCampana
             $cupon->codigo = $campana->cupon->codigo.'-XXXXXX';
         }
 
-        $texto = (string) config('promociones.whatsapp.plantilla_texto');
+        // El texto exacto que Meta aprobó para la plantilla de la campaña.
+        $texto = (string) app(\App\Services\WhatsApp\PlantillasCampana::class)->de($campana->plantillaWhatsapp())['texto'];
         foreach ($this->variables($campana, $cliente, $cupon, 'María') as $i => $v) {
             $texto = str_replace('{{'.($i + 1).'}}', $v, $texto);
         }

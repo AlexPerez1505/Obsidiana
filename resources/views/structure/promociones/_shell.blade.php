@@ -50,6 +50,26 @@
         @include('structure.promociones._ic', ['n' => 'chat']) WhatsApp <span class="dot {{ $waListo ? 'ok' : '' }}"></span></a>
 </nav>
 
+{{-- Si WhatsApp no manda de verdad, se dice claro: antes las campañas "se enviaban" y salían simuladas. --}}
+@php
+    $waReal = config('promociones.whatsapp.driver') === 'meta';
+    $waSoloPrueba = (bool) config('promociones.solo_numeros_prueba');
+@endphp
+@if (! $waReal || $waSoloPrueba)
+    <div class="mk-modo-prueba" role="status">
+        <b>{{ $waReal ? 'Modo prueba activo' : 'WhatsApp en modo simulado' }}:</b>
+        {{ $waReal
+            ? 'las campañas solo llegan a los números de prueba; a los clientes se les marca como "simulado" y no reciben nada.'
+            : 'ningún mensaje sale a WhatsApp; todos quedan como "simulado".' }}
+        <a href="{{ route('promociones.configuracion') }}">Ver configuración</a>
+    </div>
+    <style>
+        .mk-modo-prueba { margin:0 0 14px; padding:10px 14px; border:1px solid color-mix(in srgb, var(--accent) 40%, var(--border)); border-radius:10px; background:var(--accent-soft); color:var(--text); font-size:13px; line-height:1.45; }
+        .mk-modo-prueba b { color:var(--accent); }
+        .mk-modo-prueba a { margin-left:6px; color:var(--primary); font-weight:600; }
+    </style>
+@endif
+
 <script>
 document.getElementById('mkPeriodo')?.addEventListener('change', e => {
     const p = new URLSearchParams(location.search);

@@ -73,7 +73,15 @@
                         <div id="prodElegidos" style="margin-top:8px;"></div>
                         <span class="mk-err" data-err="items">{{ $errors->first('items') }}</span>
                         <details style="margin-top:12px;"><summary class="mk-lbl" style="cursor:pointer;">Avanzado</summary>
-                            <div class="mk-f" style="margin-top:8px;"><label for="plantilla">Plantilla de WhatsApp</label><input id="plantilla" name="plantilla" class="mk-in" maxlength="120" value="{{ old('plantilla', $campana->plantilla) }}" placeholder="{{ config('promociones.whatsapp.plantilla') }}"></div>
+                            <div class="mk-f" style="margin-top:8px;"><label for="plantilla">Plantilla de WhatsApp</label>
+                                <select id="plantilla" name="plantilla" class="mk-in">
+                                    @foreach ($plantillas as $p)
+                                        <option value="{{ $p['nombre'] }}" @selected(old('plantilla', $plantillaElegida) === $p['nombre'])>{{ $p['nombre'] }}{{ $p['imagen'] ? ' · con imagen' : '' }}</option>
+                                    @endforeach
+                                </select>
+                                <span class="mk-muted" style="font-size:11.5px;">{{ collect($plantillas)->first()['verificada'] ?? false ? 'Solo aparecen las aprobadas en Meta que sirven para campañas.' : 'Sin conexión con Meta: se usa la plantilla configurada.' }}</span>
+                                <span class="mk-err" data-err="plantilla">{{ $errors->first('plantilla') }}</span>
+                            </div>
                         </details>
                     </section>
 
@@ -132,11 +140,11 @@
                     <details open><summary>Vista previa</summary><div>
                         <div class="mk-wa"><span class="mk-badge neutral etq">Vista previa</span>
                             <div class="mk-wa-b borrador" style="margin-top:18px;">
-                                @if (config('promociones.whatsapp.plantilla_con_imagen'))<img id="pvImg" src="{{ $campana->imagenUrl() ?? asset('images/logo.png') }}" alt="">@endif
+                                <img id="pvImg" src="{{ $campana->imagenUrl() ?? asset('images/logo.png') }}" alt="">
                                 <div class="mk-wa-t" id="pvTxt"></div>
                                 <div class="mk-wa-h">sin enviar</div>
-                                <div class="mk-wa-btn">@include('structure.promociones._ic', ['n' => 'enviar']){{ config('promociones.whatsapp.plantilla_boton_texto') }}</div>
-                                @if (config('promociones.whatsapp.plantilla_boton_baja'))<div class="mk-wa-btn">Ya no quiero promociones</div>@endif
+                                <div class="mk-wa-btn">@include('structure.promociones._ic', ['n' => 'enviar'])<span id="pvBoton"></span></div>
+                                <div class="mk-wa-btn" id="pvBaja">No recibir promociones</div>
                             </div>
                         </div>
                         <div class="mk-card" style="margin-top:12px; box-shadow:none;">
@@ -169,7 +177,16 @@
     const $ = id => document.getElementById(id);
     const R = { productos: @json(route('commercial.cotizaciones.productos.buscar')), clientes: @json(route('commercial.cotizaciones.clientes.buscar')),
                 audiencia: @json(route('promociones.campanas.audiencia')), segmentos: @json(route('promociones.datos.campanas.segmentos')) };
-    const PLANTILLA = @json($plantillaTexto);
+    // Plantillas aprobadas: la vista previa usa el texto, la imagen y los botones de la elegida.
+    const PLANTILLAS = @json($plantillas);
+    let PLANTILLA = '';
+    function usarPlantilla() {
+        const p = PLANTILLAS[$('plantilla').value] || Object.values(PLANTILLAS)[0] || { texto: '', imagen: true, boton: 'Ver oferta', baja: true };
+        PLANTILLA = p.texto;
+        if ($('pvImg')) $('pvImg').hidden = !p.imagen;
+        $('pvBoton').textContent = p.boton;
+        $('pvBaja').hidden = !p.baja;
+    }
     const st = {
         paso: 1, sucio: false, enviando: false,
         items: @json($itemsJs),
@@ -277,6 +294,9 @@
     }
     ['mensaje', 'vigencia_fin'].forEach(id => $(id).addEventListener('input', vistaPrevia));
     $('cupon_id').addEventListener('change', vistaPrevia);
+    $('plantilla').addEventListener('change', () => { usarPlantilla(); vistaPrevia(); });
+    usarPlantilla();
+    vistaPrevia();
     $('imagen').addEventListener('change', e => { const f = e.target.files[0]; if (f && $('pvImg')) $('pvImg').src = URL.createObjectURL(f); });
 
     function progVis() { $('progBox').hidden = cuando() !== 'programar'; }
