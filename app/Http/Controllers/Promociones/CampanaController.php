@@ -79,7 +79,7 @@ class CampanaController extends Controller
     public function edit(Campana $campana): View|RedirectResponse
     {
         if (! $campana->editable()) {
-            return redirect()->route('promociones.campanas.show', $campana)->withErrors(['campana' => 'Una campaña enviada, pausada o cancelada ya no se edita. Duplícala para hacer otra.']);
+            return redirect()->route('promociones.campanas.show', $campana)->withErrors(['campana' => $campana->motivoNoEditable()]);
         }
 
         return $this->formulario($campana);
@@ -88,10 +88,16 @@ class CampanaController extends Controller
     public function update(Request $request, Campana $campana): RedirectResponse
     {
         if (! $campana->editable()) {
-            return back()->withErrors(['campana' => 'Esta campaña ya no se puede editar.']);
+            return back()->withErrors(['campana' => $campana->motivoNoEditable()]);
         }
 
         $data = $this->validar($request, $campana);
+
+        // No le llegó a nadie: al guardar vuelve a borrador para enviarla otra vez.
+        if ($campana->reabrible()) {
+            $this->lanzador->reabrir($campana);
+            $campana->refresh();
+        }
 
         DB::transaction(function () use ($campana, $data, $request) {
             $antes = $campana->only(['nombre', 'mensaje', 'cupon_id', 'vigencia_fin']);
@@ -246,6 +252,22 @@ class CampanaController extends Controller
         $n = $this->lanzador->cancelar($campana);
 
         return $this->respuesta($request, 'Campaña cancelada'.($n ? ": {$n} mensaje(s) pendientes ya no se enviarán." : '.'));
+    }
+
+    public function destroy(Request $request, Campana $campana): RedirectResponse|JsonResponse
+    {
+        if (! $campana->eliminable()) {
+            $msg = 'La campaña se está enviando: páusala o cancélala antes de eliminarla.';
+
+            return $request->expectsJson() ? response()->json(['message' => $msg], 422) : back()->withErrors(['campana' => $msg]);
+        }
+
+        $nombre = $this->lanzador->eliminar($campana);
+        $msg = 'Se eliminó la campaña «'.$nombre.'».';
+
+        return $request->expectsJson()
+            ? response()->json(['mensaje' => $msg, 'url' => route('promociones.campanas.index')])
+            : redirect()->route('promociones.campanas.index')->with('status', $msg);
     }
 
     public function duplicar(Request $request, Campana $campana): RedirectResponse|JsonResponse

@@ -200,12 +200,13 @@
         const kpi = (v, t) => `<div><b class="mk-num">${v}</b><span>${t}</span></div>`;
         const acc = [];
         acc.push(`<a class="mk-btn sm" href="${c.urls.detalle}">${ic('externo')}Abrir detalle</a>`);
-        if (PUEDE.gestionar && p.editar) acc.push(`<a class="mk-btn sec sm" href="${c.urls.editar}">${ic('editar')}Editar</a>`);
+        if (PUEDE.gestionar && p.editar) acc.push(`<a class="mk-btn sec sm" href="${c.urls.editar}">${ic('editar')}${p.reabrir ? 'Corregir y reenviar' : 'Editar'}</a>`);
         if (PUEDE.enviar && p.enviar) acc.push(`<a class="mk-btn sec sm" href="${c.urls.detalle}#enviar">${ic('cal')}Programar o enviar</a>`);
         if (PUEDE.enviar && p.pausar) acc.push(`<button type="button" class="mk-btn sec sm" data-k="pausar">${ic('pausa')}Pausar</button>`);
         if (PUEDE.enviar && p.reanudar) acc.push(`<button type="button" class="mk-btn sec sm" data-k="reanudar">${ic('play')}Reanudar</button>`);
         if (PUEDE.gestionar) acc.push(`<button type="button" class="mk-btn sec sm" data-k="duplicar">${ic('duplicar')}Duplicar</button>`);
         if (PUEDE.gestionar && p.cancelar) acc.push(`<button type="button" class="mk-btn ghost sm danger" data-k="cancelar">${ic('cancelar')}Cancelar</button>`);
+        if (PUEDE.gestionar && p.eliminar) acc.push(`<button type="button" class="mk-btn ghost sm danger" data-k="eliminar">${ic('x')}Eliminar</button>`);
         const enviado = c.fecha_label === 'Enviada' ? c.fecha : null;
         $('kDetC').innerHTML = `
           <div class="mk-dh"><h2 id="kDetT">${esc(c.nombre)}</h2><span class="mk-badge ${c.tono}">${esc(c.estado_label)}</span><button type="button" class="mk-ico" data-mk-cerrar aria-label="Cerrar">${ic('x')}</button></div>
@@ -240,12 +241,16 @@
         const msj = { pausar: ['Pausar campaña', 'Los mensajes que faltan se quedan en espera hasta reanudar.', 'Pausar', false],
             reanudar: ['Reanudar campaña', 'Se retoma el envío de los mensajes pendientes.', 'Reanudar', false],
             cancelar: ['Cancelar campaña', 'Los mensajes que aún no salen ya no se enviarán y el enlace dejará de aceptar pedidos.', 'Cancelar campaña', true],
-            duplicar: ['Duplicar campaña', 'Se crea un borrador con el mismo contenido y destinatarios.', 'Duplicar', false] }[k];
+            duplicar: ['Duplicar campaña', 'Se crea un borrador con el mismo contenido y destinatarios.', 'Duplicar', false],
+            eliminar: ['Eliminar campaña', det.puede.llego
+                ? 'Se borran sus resultados (envíos, clics) y su historial. Las ventas y los cupones no se borran: solo dejan de estar ligados a esta campaña. No se puede deshacer.'
+                : 'Se borra la campaña con su historial. No se puede deshacer.', 'Eliminar', true] }[k];
         if (!(await confirmar({ title: msj[0], message: msj[1], confirmText: msj[2], cancelText: 'Volver', danger: msj[3] }))) return;
         b.disabled = true;
         try {
-            const res = await api(det.urls[k], { method: 'POST' });
+            const res = await api(det.urls[k], { method: k === 'eliminar' ? 'DELETE' : 'POST' });
             if (k === 'duplicar' && res.url) { location.href = res.url; return; }
+            if (k === 'eliminar') { $('kDet').close(); toast(res.mensaje); cargar(); return; }
             toast(res.mensaje); cargar(); verDetalle(detId);
         } catch (er) { toast(er.message, 'warn'); b.disabled = false; }
     });

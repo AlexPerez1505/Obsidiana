@@ -63,12 +63,13 @@
             : 'ningún mensaje sale a WhatsApp; todos quedan como "simulado".' }}
         <a href="{{ route('promociones.configuracion') }}">Ver configuración</a>
     </div>
-    <style>
+
+@endif
+<style>
         .mk-modo-prueba { margin:0 0 14px; padding:10px 14px; border:1px solid color-mix(in srgb, var(--accent) 40%, var(--border)); border-radius:10px; background:var(--accent-soft); color:var(--text); font-size:13px; line-height:1.45; }
         .mk-modo-prueba b { color:var(--accent); }
         .mk-modo-prueba a { margin-left:6px; color:var(--primary); font-weight:600; }
-    </style>
-@endif
+</style>
 
 <script>
 document.getElementById('mkPeriodo')?.addEventListener('change', e => {

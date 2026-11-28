@@ -208,6 +208,48 @@ class Lanzador
         return $d;
     }
 
+    /**
+     * Vuelve a borrador una campaña que no le llegó a nadie: quita los envíos
+     * fallidos o simulados para poder mandarla otra vez a los mismos clientes.
+     */
+    public function reabrir(Campana $campana): void
+    {
+        $this->exigir($campana->reabrible(), 'Esta campaña ya les llegó a clientes: duplícala para hacer otra.');
+
+        DB::transaction(function () use ($campana) {
+            $n = $campana->destinatarios()->where('es_prueba', false)->delete();
+            $campana->update([
+                'estado' => Campana::BORRADOR, 'iniciada_en' => null, 'terminada_en' => null,
+                'cancelada_en' => null, 'cancelado_por' => null, 'pausada_en' => null, 'programada_para' => null,
+            ]);
+            MktEvento::registrar('reabierta', "Se reabrió para corregirla y enviarla otra vez (se quitaron {$n} envío(s) que no llegaron)", $campana);
+        });
+    }
+
+    /**
+     * Borra la campaña. Sus envíos, productos e historial se van con ella; las
+     * ventas, cotizaciones y usos de cupón se quedan, solo sin la campaña.
+     */
+    public function eliminar(Campana $campana): string
+    {
+        $this->exigir($campana->eliminable(), 'La campaña se está enviando: páusala o cancélala antes de eliminarla.');
+
+        $nombre = $campana->nombre;
+        $imagen = $campana->imagen_path;
+
+        DB::transaction(function () use ($campana) {
+            // cupones.campana_id no tiene llave foránea: se desliga a mano.
+            Cupon::where('campana_id', $campana->id)->update(['campana_id' => null]);
+            $campana->delete();
+        });
+
+        if ($imagen && ! Campana::where('imagen_path', $imagen)->exists()) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($imagen);
+        }
+
+        return $nombre;
+    }
+
     /** Lo que hace el comando cada minuto. */
     public function tareasPeriodicas(): array
     {

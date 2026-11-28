@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
 class Audiencia
 {
     public const SEGMENTOS = [
-        'todos' => 'Todos los clientes con consentimiento',
+        'todos' => 'Todos los clientes',
         'nuevos' => 'Clientes nuevos',
         'frecuentes' => 'Clientes frecuentes',
         'inactivos' => 'Clientes inactivos',

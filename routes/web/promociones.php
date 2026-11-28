@@ -46,6 +46,7 @@ Route::middleware(['auth', 'verified', 'approved'])
             Route::put('/campanas/{campana}', [CampanaController::class, 'update'])->name('campanas.update');
             Route::post('/campanas/{campana}/duplicar', [CampanaController::class, 'duplicar'])->name('campanas.duplicar');
             Route::post('/campanas/{campana}/cancelar', [CampanaController::class, 'cancelar'])->name('campanas.cancelar');
+            Route::delete('/campanas/{campana}', [CampanaController::class, 'destroy'])->name('campanas.destroy');
         });
 
         Route::middleware('can:promociones.enviar')->group(function () {

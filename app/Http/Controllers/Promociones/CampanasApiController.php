@@ -101,6 +101,8 @@ class CampanasApiController extends Controller
             'puede' => [
                 'editar' => $campana->editable(), 'enviar' => $campana->puedeEnviarse(), 'pausar' => $campana->puedePausarse(),
                 'reanudar' => $campana->puedeReanudarse(), 'cancelar' => $campana->puedeCancelarse(),
+                'eliminar' => $campana->eliminable(), 'reabrir' => $campana->reabrible(),
+                'llego' => $campana->llegoAClientes(),
             ],
             'urls' => [
                 'detalle' => route('promociones.campanas.show', $campana),
@@ -109,6 +111,7 @@ class CampanasApiController extends Controller
                 'pausar' => route('promociones.campanas.pausar', $campana),
                 'reanudar' => route('promociones.campanas.reanudar', $campana),
                 'cancelar' => route('promociones.campanas.cancelar', $campana),
+                'eliminar' => route('promociones.campanas.destroy', $campana),
             ],
         ]);
     }

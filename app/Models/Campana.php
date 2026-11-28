@@ -102,7 +102,40 @@ class Campana extends Model
 
     public function editable(): bool
     {
-        return in_array($this->estado, [self::BORRADOR, self::PROGRAMADA], true);
+        return in_array($this->estado, [self::BORRADOR, self::PROGRAMADA], true) || $this->reabrible();
+    }
+
+    /** ¿Algún mensaje real salió a WhatsApp (enviado, entregado o leído)? */
+    public function llegoAClientes(): bool
+    {
+        return $this->destinatarios()->where('es_prueba', false)
+            ->whereIn('estado', [CampanaDestinatario::ENVIADO, CampanaDestinatario::ENTREGADO, CampanaDestinatario::LEIDO])
+            ->exists();
+    }
+
+    /**
+     * Terminada o cancelada sin haberle llegado a nadie (todo falló o se
+     * simuló): se puede editar y volver a enviar, sin duplicarla.
+     */
+    public function reabrible(): bool
+    {
+        return in_array($this->estado, [self::COMPLETADA, self::CANCELADA], true) && ! $this->llegoAClientes();
+    }
+
+    /** Se borra cualquiera, menos la que está enviándose (primero se pausa o cancela). */
+    public function eliminable(): bool
+    {
+        return $this->estado !== self::ENVIANDO;
+    }
+
+    /** Por qué no se edita (para decírselo a quien lo intenta). */
+    public function motivoNoEditable(): string
+    {
+        return match (true) {
+            $this->estado === self::ENVIANDO => 'Se está enviando: páusala primero.',
+            $this->estado === self::PAUSADA => 'Está pausada a medio envío: cancélala o duplícala para cambiarla.',
+            default => 'Ya les llegó a clientes, así que el mensaje no se puede cambiar. Duplícala para hacer otra.',
+        };
     }
 
     public function puedeEnviarse(): bool
