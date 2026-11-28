@@ -86,47 +86,35 @@
         </button>
     </div>
 
+    @php
+        // Gráficas de las tarjetas: salen de los mismos usuarios de la lista.
+        $totalUsuarios = $users->count();
+        $serieRegistrados = \App\Support\KpiSerie::mensual($users, 'created_at', acumulado: true);
+        $seriePendientes = \App\Support\KpiSerie::mensual($pendientes, 'created_at');
+        $pctActivos = \App\Support\KpiSerie::pct($activos->count(), $totalUsuarios);
+        $pctConectados = \App\Support\KpiSerie::pct($conectados->count(), $activos->count());
+    @endphp
+
     {{-- ===================== Métricas ===================== --}}
-    <div class="us-stats">
-        <div class="card card--accent stat">
-            <span class="stat-ico blue">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-            </span>
-            <div>
-                <div class="stat-num">{{ $users->count() }}</div>
-                <div class="stat-lbl">Usuarios registrados</div>
-            </div>
-        </div>
-
-        <div class="card card--accent is-amber stat">
-            <span class="stat-ico orange">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
-            </span>
-            <div>
-                <div class="stat-num">{{ $pendientes->count() }}</div>
-                <div class="stat-lbl">Pendientes de aprobar</div>
-            </div>
-        </div>
-
-        <div class="card card--accent is-green stat">
-            <span class="stat-ico green">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 6L9 17l-5-5"/></svg>
-            </span>
-            <div>
-                <div class="stat-num">{{ $activos->count() }}</div>
-                <div class="stat-lbl">Con acceso</div>
-            </div>
-        </div>
-
-        <div class="card card--accent stat">
-            <span class="stat-ico blue">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-            </span>
-            <div>
-                <div class="stat-num">{{ $conectados->count() }}</div>
-                <div class="stat-lbl">Conectados ahora</div>
-            </div>
-        </div>
+    <div class="kpi-row">
+        <x-ui.kpi :value="$totalUsuarios" label="Usuarios registrados" color="blue" grafica="linea" :serie="$serieRegistrados"
+                  :filtro="['estado' => []]" titulo="Ver todos los usuarios">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="$pendientes->count()" label="Pendientes de aprobar" color="amber" grafica="barras" :serie="$seriePendientes"
+                  :filtro="['checks' => ['estado' => ['Pendiente']]]" titulo="Ver solo los pendientes de aprobar">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="$activos->count()" :label="'Con acceso · '.$pctActivos.'% del total'" color="green" grafica="dona"
+                  :pct="$pctActivos" :leyenda-num="$totalUsuarios" leyenda="registrados"
+                  :filtro="['checks' => ['estado' => ['Activo']]]" titulo="Ver solo los usuarios con acceso">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 6L9 17l-5-5"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="$conectados->count()" label="Conectados ahora" color="blue" grafica="dona"
+                  :pct="$pctConectados" :leyenda-num="$activos->count()" leyenda="con acceso"
+                  :filtro="['estado' => ['1']]" titulo="Ver solo los conectados ahora">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></x-slot:icon>
+        </x-ui.kpi>
     </div>
 
     {{-- ===================== Búsqueda y filtros ===================== --}}
@@ -213,12 +201,13 @@
             </div>
         </div>
 
-        {{-- Accesos rápidos: quién está en el sistema en este momento. --}}
+        {{-- Accesos rápidos: quién está en el sistema en este momento.
+             data-f="estado" para que las tarjetas los enciendan; comparan data-conectado. --}}
         <div class="flt-toggles" role="group" aria-label="Sesión">
-            <button type="button" class="flt-tgl" data-f="conectado" data-valor="1" title="Solo conectados ahora" aria-pressed="false">
+            <button type="button" class="flt-tgl" data-f="estado" data-valor="1" title="Solo conectados ahora" aria-pressed="false">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
             </button>
-            <button type="button" class="flt-tgl" data-f="conectado" data-valor="0" title="Solo sin sesión" aria-pressed="false">
+            <button type="button" class="flt-tgl" data-f="estado" data-valor="0" title="Solo sin sesión" aria-pressed="false">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 3h20v14H2z"/><line x1="3" y1="3" x2="21" y2="17"/><path d="M8 21h8"/></svg>
             </button>
         </div>
@@ -365,7 +354,6 @@
 
     <style>
         /* Solo lo propio de esta pantalla: lo demás vive en los partials. */
-        .us-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; margin-bottom:16px; }
         .us-table { width:100%; border-collapse:collapse; }
         .us-table td .badge + .badge { margin-left:4px; }
 

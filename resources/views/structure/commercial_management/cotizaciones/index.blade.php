@@ -18,11 +18,28 @@
         @endcan
     </div>
 
-    <div class="erp-stats cot-stats">
-        <div class="erp-stat cot-stat cot-stat--blue"><span class="ic blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span><div class="cot-stat-copy"><div class="n">{{ $total }}</div><div class="l">Cotizaciones</div></div><span class="cot-stat-art" aria-hidden="true"><img src="{{ asset('images/cotizaciones/cotizaciones-total.png') }}" alt=""></span></div>
-        <div class="erp-stat cot-stat cot-stat--amber"><span class="ic amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></span><div class="cot-stat-copy"><div class="n">{{ $borradores }}</div><div class="l">Generadas</div></div><span class="cot-stat-art" aria-hidden="true"><img src="{{ asset('images/cotizaciones/cotizaciones-generadas.png') }}" alt=""></span></div>
-        <div class="erp-stat cot-stat cot-stat--green"><span class="ic green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="20 6 9 17 4 12"/></svg></span><div class="cot-stat-copy"><div class="n">{{ $aceptadas }}</div><div class="l">Aceptadas</div></div><span class="cot-stat-art" aria-hidden="true"><img src="{{ asset('images/cotizaciones/cotizaciones-aceptadas.png') }}" alt=""></span></div>
-        <div class="erp-stat cot-stat cot-stat--slate"><span class="ic slate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><div class="cot-stat-copy"><div class="n">${{ number_format($montoTotal, 2) }}</div><div class="l">Monto total</div></div><span class="cot-stat-art" aria-hidden="true"><img src="{{ asset('images/cotizaciones/cotizaciones-monto.png') }}" alt=""></span></div>
+    {{-- Métricas: cada tarjeta deja en la lista solo lo que dice (?estado=). --}}
+    @php $urlTodas = route('commercial.cotizaciones.index'); @endphp
+    <div class="kpi-row">
+        <x-ui.kpi :value="$total" label="Cotizaciones" color="blue" grafica="linea" :serie="$serieTotal"
+                  :href="$urlTodas" :activo="false" titulo="Ver todas las cotizaciones">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="$borradores" label="Generadas" color="amber" grafica="barras" :serie="$serieBorradores"
+                  :href="route('commercial.cotizaciones.index', ['estado' => 'borradores'])" :href-quitar="$urlTodas"
+                  :activo="$estadoActivo === 'borradores'" titulo="Ver solo las cotizaciones generadas (borrador)">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="$aceptadas" :label="'Aceptadas · '.$pctAceptadas.'% del total'" color="green" grafica="dona"
+                  :pct="$pctAceptadas" :leyenda-num="$total" leyenda="cotizadas"
+                  :href="route('commercial.cotizaciones.index', ['estado' => 'aceptadas'])" :href-quitar="$urlTodas"
+                  :activo="$estadoActivo === 'aceptadas'" titulo="Ver solo las cotizaciones aceptadas o convertidas a venta">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="20 6 9 17 4 12"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="'$'.number_format($montoTotal, 2)" label="Monto total" color="blue" grafica="barras" :serie="$serieMonto"
+                  titulo="Suma del total de las cotizaciones; la gráfica es el monto cotizado por mes">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></x-slot:icon>
+        </x-ui.kpi>
     </div>
 
     <div class="erp-card" data-view-list>
@@ -90,11 +107,17 @@
                                     <span class="ico">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                                     </span>
+                                    @if ($estadoActivo)
+                                        <h3>Ninguna cotización coincide</h3>
+                                        <p>No hay cotizaciones con este estado.</p>
+                                        <a href="{{ route('commercial.cotizaciones.index') }}" class="erp-btn">Ver todas</a>
+                                    @else
                                     <h3>Aún no hay cotizaciones</h3>
                                     <p>Crea la primera y aparecerá en esta lista.</p>
                                     @can('cotizaciones.crear')
                                         <a href="{{ route('commercial.cotizaciones.create') }}" class="erp-btn">Nueva cotización</a>
                                     @endcan
+                                    @endif
                                 </div>
                             </td>
                         </tr>
@@ -157,11 +180,17 @@
                     <span class="ico">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                     </span>
+                    @if ($estadoActivo)
+                        <h3>Ninguna cotización coincide</h3>
+                        <p>No hay cotizaciones con este estado.</p>
+                        <a href="{{ route('commercial.cotizaciones.index') }}" class="erp-btn">Ver todas</a>
+                    @else
                     <h3>Aún no hay cotizaciones</h3>
                     <p>Crea la primera y aparecerá aquí.</p>
                     @can('cotizaciones.crear')
                         <a href="{{ route('commercial.cotizaciones.create') }}" class="erp-btn">Nueva cotización</a>
                     @endcan
+                    @endif
                 </div>
             </div>
         @endforelse
@@ -170,24 +199,6 @@
     @include('structure.commercial_management._eliminar_doc')
 
     <style>
-        .cot-stats { grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; margin-bottom:16px; }
-        .cot-stats .cot-stat { position:relative; min-height:82px; overflow:hidden; display:flex; align-items:center; gap:13px; padding:13px 15px; border:1px solid #20508a; border-top:3px solid #1683f7; border-radius:9px; background:linear-gradient(135deg,#111b2e 0%,#12345c 100%); box-shadow:0 8px 18px rgba(2,20,52,.18); transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
-        .cot-stats .cot-stat:hover { transform:translateY(-3px); box-shadow:0 13px 24px rgba(2,20,52,.3), 0 0 12px color-mix(in srgb, var(--primary) 18%, transparent); }
-        .cot-stats .cot-stat--amber { border-color:#76501e; border-top-color:#f59e0b; background:linear-gradient(135deg,#302a28 0%,#49321e 100%); }
-        .cot-stats .cot-stat--green { border-color:#176a61; border-top-color:#22d67b; background:linear-gradient(135deg,#102d2f 0%,#10443f 100%); }
-        .cot-stats .cot-stat--slate { border-color:#40536d; border-top-color:#8fa9c8; background:linear-gradient(135deg,#111b2e 0%,#243247 100%); }
-        .cot-stats .cot-stat > * { position:relative; z-index:1; }
-        .cot-stats .cot-stat .ic { width:42px; height:42px; flex:0 0 42px; border-radius:10px; }
-        .cot-stats .cot-stat .ic svg { width:22px; height:22px; }
-        .cot-stats .cot-stat-copy { min-width:0; padding-left:12px; border-left:1px solid rgba(151,194,235,.42); }
-        .cot-stats .cot-stat .n { color:#f5f8ff; font-size:24px; line-height:1; font-weight:800; letter-spacing:0; }
-        .cot-stats .cot-stat .l { margin-top:4px; color:#c2d7ef; font-size:11.5px; line-height:1.15; white-space:nowrap; text-transform:none; letter-spacing:0; }
-        .cot-stats .cot-stat-art { position:absolute; right:4px; bottom:-8px; z-index:0; width:116px; height:84px; pointer-events:none; }
-        .cot-stats .cot-stat-art img { display:block; width:100%; height:100%; object-fit:contain; mix-blend-mode:screen; opacity:.38; }
-        .cot-stats .cot-stat--amber .cot-stat-art img { opacity:.34; }
-        .cot-stats .cot-stat--green .cot-stat-art img { opacity:.34; }
-        .cot-stats .cot-stat--slate .cot-stat-art { right:0; bottom:-10px; width:122px; height:90px; }
-        .cot-stats .cot-stat--slate .cot-stat-art img { opacity:.32; }
         .cot-table tbody td:nth-child(1)::before,
         .cot-table tbody td:nth-child(2)::before,
         .cot-table tbody td:nth-child(3)::before,
@@ -202,16 +213,6 @@
         .cot-table tbody td:nth-child(6)::before { content:'◷'; }
         .content-actions .erp-btn { transition:transform .2s ease, box-shadow .2s ease; }
         .content-actions .erp-btn:hover { transform:translateY(-2px); box-shadow:0 10px 20px rgba(22,131,247,.28); }
-        @media (max-width:1050px) { .cot-stats { grid-template-columns:repeat(2, minmax(0,1fr)); } }
-        @media (max-width:560px) { .cot-stats { grid-template-columns:1fr; } }
-        @media (prefers-reduced-motion:reduce) { .cot-stats .cot-stat { transition:none; } .cot-stats .cot-stat:hover { transform:none; } }
-        :root[data-theme="light"] .cot-stats .cot-stat { border-color:#b8d2ec; border-top-color:#1683f7; background:linear-gradient(135deg,#f5faff 0%,#e5f2ff 100%); box-shadow:0 8px 18px rgba(35,86,132,.12); }
-        :root[data-theme="light"] .cot-stats .cot-stat--amber { border-color:#e7c48a; border-top-color:#e89608; background:linear-gradient(135deg,#fffaf0 0%,#fff0d9 100%); }
-        :root[data-theme="light"] .cot-stats .cot-stat--green { border-color:#9bd8c5; border-top-color:#18b968; background:linear-gradient(135deg,#f0fff8 0%,#dff7ee 100%); }
-        :root[data-theme="light"] .cot-stats .cot-stat--slate { border-color:#bdccdc; border-top-color:#7189a5; background:linear-gradient(135deg,#f4f8fc 0%,#e4edf6 100%); }
-        :root[data-theme="light"] .cot-stats .cot-stat-copy { border-left-color:rgba(56,111,160,.28); }
-        :root[data-theme="light"] .cot-stats .cot-stat .n { color:#172b47; }
-        :root[data-theme="light"] .cot-stats .cot-stat .l { color:#526f90; }
         :root[data-theme="light"] .cot-table tbody td:nth-child(1)::before,
         :root[data-theme="light"] .cot-table tbody td:nth-child(2)::before,
         :root[data-theme="light"] .cot-table tbody td:nth-child(3)::before,

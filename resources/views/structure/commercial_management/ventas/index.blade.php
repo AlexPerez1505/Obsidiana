@@ -9,20 +9,6 @@
     .ventas-dashboard .content-actions { justify-content:flex-end; margin-bottom:18px; }
     .ventas-dashboard .erp-btn { border-radius:10px; font-weight:700; }
     .ventas-dashboard .erp-btn.ghost { background:var(--surface); }
-    .vd-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-bottom:16px; }
-    .vd-stat { position:relative; overflow:hidden; min-height:86px; padding:16px 18px; border:1px solid var(--border);
-               border-radius:15px; background:linear-gradient(135deg,var(--surface),var(--surface-2)); display:flex;
-               align-items:center; gap:13px; transition:transform .2s ease, box-shadow .2s ease; }
-    .vd-stat:hover { transform:translateY(-3px); box-shadow:0 12px 24px rgba(0,0,0,.12); }
-    .vd-stat::after { content:""; position:absolute; width:145px; height:70px; right:-12px; bottom:-22px; border-top:2px solid currentColor;
-                      border-radius:50%; opacity:.65; transform:rotate(-12deg); box-shadow:25px -10px 0 -1px transparent, 55px 2px 0 -1px currentColor; }
-    .vd-stat.blue { color:var(--vd-blue); } .vd-stat.green { color:var(--vd-green); }
-    .vd-stat.amber { color:var(--vd-amber); } .vd-stat.purple { color:var(--vd-purple); }
-    .vd-stat.blue .ic { background:var(--vd-blue); } .vd-stat.green .ic { background:var(--vd-green); }
-    .vd-stat.amber .ic { background:var(--vd-amber); } .vd-stat.purple .ic { background:var(--vd-purple); }
-    .vd-stat .ic { width:42px; height:42px; flex:none; display:grid; place-items:center; border-radius:12px; background:currentColor; color:#fff; }
-    .vd-stat .ic svg { width:22px; height:22px; } .vd-stat-copy { position:relative; z-index:1; color:var(--text); }
-    .vd-stat .n { font-size:25px; font-weight:800; line-height:1; } .vd-stat .l { margin-top:5px; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.05em; }
     .vd-middle { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(230px,.9fr) 230px; gap:14px; margin-bottom:16px; }
     .vd-panel { border:1px solid var(--border); border-radius:15px; background:linear-gradient(145deg,var(--surface),var(--surface-2)); padding:14px; }
     .vd-panel-head { display:flex; align-items:center; gap:10px; margin-bottom:10px; } .vd-panel-head h3 { margin:0; font-size:15px; }
@@ -81,8 +67,8 @@
     .vd-cell-content { min-width:0; }
     @media (max-width:1050px) { .vd-middle { grid-template-columns:1fr 1fr; } .vd-actions { grid-column:1 / -1; flex-direction:row; } .vd-action { flex:1; } }
     @media (max-width:1050px) { .vd-list-head { flex-wrap:wrap; } .vd-list-title { flex-basis:100%; } .vd-table-tools { width:100%; margin-left:0; justify-content:flex-start; } }
-    @media (max-width:760px) { .vd-stats { grid-template-columns:repeat(2,1fr); } .vd-middle { grid-template-columns:1fr; } .vd-actions { grid-column:auto; flex-direction:column; } .vd-table-tools { width:100%; margin-left:0; flex-wrap:wrap; } .vd-table-search { flex:1 1 100%; width:100%; } .vd-table-filter { flex:1 1 0; min-width:0; } .vd-list-head { flex-wrap:wrap; } }
-    @media (prefers-reduced-motion:reduce) { .vd-stat,.vd-action { transition:none; } }
+    @media (max-width:760px) { .vd-middle { grid-template-columns:1fr; } .vd-actions { grid-column:auto; flex-direction:column; } .vd-table-tools { width:100%; margin-left:0; flex-wrap:wrap; } .vd-table-search { flex:1 1 100%; width:100%; } .vd-table-filter { flex:1 1 0; min-width:0; } .vd-list-head { flex-wrap:wrap; } }
+    @media (prefers-reduced-motion:reduce) { .vd-action { transition:none; } }
 </style>
 @endpush
 
@@ -110,11 +96,28 @@
         $confirmadasInicio = $registradasPct;
         $facturadasInicio = $registradasPct + $confirmadasPct;
     @endphp
-    <div class="vd-stats">
-        <div class="vd-stat blue"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></span><div class="vd-stat-copy"><div class="n">{{ $total }}</div><div class="l">Ventas</div></div></div>
-        <div class="vd-stat green"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="20 6 9 17 4 12"/></svg></span><div class="vd-stat-copy"><div class="n">{{ $confirmadas }}</div><div class="l">Confirmadas</div></div></div>
-        <div class="vd-stat amber"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span><div class="vd-stat-copy"><div class="n">{{ $facturadas }}</div><div class="l">Facturadas</div></div></div>
-        <div class="vd-stat purple"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><div class="vd-stat-copy"><div class="n" style="font-size:20px;">${{ number_format($montoTotal, 2) }}</div><div class="l">Monto total</div></div></div>
+    {{-- Métricas: cada tarjeta deja en la lista solo lo que dice (?estado=). --}}
+    @php $urlTodas = route('commercial.ventas.index'); @endphp
+    <div class="kpi-row">
+        <x-ui.kpi :value="$total" label="Ventas" color="blue" grafica="linea" :serie="$serieTotal"
+                  :href="$urlTodas" titulo="Ver todas las ventas">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="$confirmadas" label="Confirmadas" color="green" grafica="barras" :serie="$serieConfirmadas"
+                  :href="route('commercial.ventas.index', ['estado' => 'confirmada'])" :href-quitar="$urlTodas"
+                  :activo="$estadoActivo === 'confirmada'" titulo="Ver solo las ventas confirmadas">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="20 6 9 17 4 12"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="$facturadas" :label="'Facturadas · '.$pctFacturadas.'% del total'" color="amber" grafica="dona"
+                  :pct="$pctFacturadas" :leyenda-num="$total" leyenda="ventas"
+                  :href="route('commercial.ventas.index', ['estado' => 'facturada'])" :href-quitar="$urlTodas"
+                  :activo="$estadoActivo === 'facturada'" titulo="Ver solo las ventas facturadas">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="'$'.number_format($montoTotal, 2)" label="Monto total" color="blue" grafica="barras" :serie="$serieMonto"
+                  titulo="Suma del total de las ventas; la gráfica es el monto vendido por mes">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></x-slot:icon>
+        </x-ui.kpi>
     </div>
 
     @php
@@ -139,7 +142,7 @@
     </div>
 
     <div class="erp-card vd-list-card">
-        <div class="vd-list-head"><div class="vd-list-title"><span class="vd-panel-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><div><h3>Listado de ventas</h3><p>Detalle de las ventas registradas</p></div></div><div class="vd-table-tools"><label class="vd-table-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" placeholder="Buscar venta..." data-ventas-search aria-label="Buscar venta"></label><select class="vd-table-filter" data-ventas-filter="estado" aria-label="Filtrar por estado"><option value="">Todos los estados</option><option value="borrador">Registrada</option><option value="confirmada">Confirmada</option><option value="facturada">Facturada</option><option value="cancelada">Cancelada</option></select><select class="vd-table-filter" data-ventas-filter="modalidad" aria-label="Filtrar por modalidad"><option value="">Todas las modalidades</option><option value="contado">Contado</option><option value="financiamiento">Financiamiento</option></select><x-ui.view-switch key="ventas" /></div></div>
+        <div class="vd-list-head"><div class="vd-list-title"><span class="vd-panel-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><div><h3>Listado de ventas</h3><p>Detalle de las ventas registradas</p></div></div><div class="vd-table-tools"><label class="vd-table-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" placeholder="Buscar venta..." data-ventas-search aria-label="Buscar venta"></label><select class="vd-table-filter" data-ventas-filter="estado" aria-label="Filtrar por estado"><option value="" @selected(! $estadoActivo)>Todos los estados</option><option value="borrador" @selected($estadoActivo === 'borrador')>Registrada</option><option value="confirmada" @selected($estadoActivo === 'confirmada')>Confirmada</option><option value="facturada" @selected($estadoActivo === 'facturada')>Facturada</option><option value="cancelada" @selected($estadoActivo === 'cancelada')>Cancelada</option></select><select class="vd-table-filter" data-ventas-filter="modalidad" aria-label="Filtrar por modalidad"><option value="">Todas las modalidades</option><option value="contado">Contado</option><option value="financiamiento">Financiamiento</option></select><x-ui.view-switch key="ventas" /></div></div>
         <div data-view-list>
         <div class="erp-table-wrap">
             <table class="erp-table" data-ventas-table>
@@ -328,6 +331,14 @@ document.addEventListener('input', function (e) {
     if (e.target.matches('[data-ventas-search]')) filtrarVentas();
 });
 document.addEventListener('change', function (e) {
+    // El estado se filtra en el servidor: recarga con ?estado= (todas las páginas).
+    if (e.target.matches('[data-ventas-filter="estado"]')) {
+        var url = new URL(window.location.href);
+        if (e.target.value) url.searchParams.set('estado', e.target.value); else url.searchParams.delete('estado');
+        url.searchParams.delete('page');
+        window.location.href = url.toString();
+        return;
+    }
     if (e.target.matches('[data-ventas-filter]')) filtrarVentas();
 });
 

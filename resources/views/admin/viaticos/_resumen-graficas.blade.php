@@ -40,20 +40,8 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js?v=20261119"></script>
 <style>
         .vt2-summary{display:grid;gap:14px}
-        .vt-panel[data-vt-panel="resumen-legacy"]{display:none!important;visibility:hidden!important;height:0!important;overflow:hidden!important;margin:0!important;padding:0!important}
-        .vt2-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
-        .vt2-kpi,.vt2-card{border:1px solid #203652;border-radius:10px;background:#111B2E;color:#F1F5F9;box-shadow:none}
-        .vt2-kpi{min-height:108px;padding:14px;position:relative}
-        .vt2-kpi-icon{position:absolute;right:12px;top:12px;display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#123A68;color:#69B4FF}
-        .vt2-kpi-icon svg{display:block;width:18px;height:18px}
-        .vt2-kpis .vt2-kpi:nth-child(3) .vt2-kpi-icon{color:#FF9F0A;background:#352B16}
-        .vt2-kpis .vt2-kpi:nth-child(4) .vt2-kpi-icon{color:#30CE78;background:#12392F}
-        .vt2-kpis .vt2-kpi:nth-child(5) .vt2-kpi-icon{color:#BF8AF2;background:#30254A}
-        .vt2-kpis .vt2-kpi:nth-child(6) .vt2-kpi-icon{color:#FF6467;background:#3B222B}
-        .vt2-kpi-label,.vt2-kpi-value,.vt2-kpi-note{position:relative;z-index:1}
-        .vt2-kpi-label,.vt2-card-sub{color:#94A9C4;font-size:10px;font-weight:600}
-        .vt2-kpi-value{margin-top:10px;font-size:20px;font-weight:800;line-height:1.1}
-        .vt2-kpi-note{margin-top:6px;color:#94A9C4;font-size:9px}
+        .vt2-card{border:1px solid #203652;border-radius:10px;background:#111B2E;color:#F1F5F9;box-shadow:none}
+        .vt2-card-sub{color:#94A9C4;font-size:10px;font-weight:600}
         .vt2-card{padding:14px}
         .vt2-card-header{display:flex;align-items:flex-start;gap:8px;margin-bottom:10px}
         .vt2-card-header svg{width:16px;height:16px;flex:none;color:#69B4FF;margin-top:1px}
@@ -83,48 +71,57 @@
         .vt2-destino-head strong{white-space:nowrap}
         .vt2-destino-track{height:10px;border-radius:99px;background:#202D41;overflow:hidden}
         .vt2-destino-track span{display:block;height:100%;border-radius:inherit;background:#168FF6}
-        [data-theme="light"] .vt2-kpi,[data-theme="light"] .vt2-card{background:var(--surface);border-color:var(--border);color:var(--text)}
-        [data-theme="light"] .vt2-kpi-icon{background:#e2efff;color:#0878D8}
-        [data-theme="light"] .vt2-kpis .vt2-kpi:nth-child(3) .vt2-kpi-icon{background:#fff2d8}
-        [data-theme="light"] .vt2-kpis .vt2-kpi:nth-child(4) .vt2-kpi-icon{background:#e0f7eb}
-        [data-theme="light"] .vt2-kpis .vt2-kpi:nth-child(5) .vt2-kpi-icon{background:#f0e7ff}
-        [data-theme="light"] .vt2-kpis .vt2-kpi:nth-child(6) .vt2-kpi-icon{background:#ffe5e7}
+        [data-theme="light"] .vt2-card{background:var(--surface);border-color:var(--border);color:var(--text)}
         [data-theme="light"] .vt2-breakdown-row span,[data-theme="light"] .vt2-destino-head{color:var(--text)}
         [data-theme="light"] .vt2-destino-track{background:#e6edf7}
         [data-theme="light"] .vt2-chart-tooltip{border-color:#b8cde2;background:#fff;color:#172b47;box-shadow:0 8px 20px rgba(30,64,100,.18)}
         [data-theme="light"] .vt2-chart-tooltip strong{color:#172b47}
         [data-theme="light"] .vt2-chart-tooltip span{color:#607a98}
-        @media(max-width:1100px){.vt2-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
-        @media(max-width:720px){.vt2-kpis,.vt2-lower{grid-template-columns:1fr 1fr}.vt2-donut-layout{grid-template-columns:1fr}.vt2-donut-wrap{max-width:170px;margin:auto}}
-        @media(max-width:480px){.vt2-kpis{grid-template-columns:1fr}.vt2-card{padding:12px}.vt2-chart-wrap{height:235px}}
+        @media(max-width:720px){.vt2-lower{grid-template-columns:1fr 1fr}.vt2-donut-layout{grid-template-columns:1fr}.vt2-donut-wrap{max-width:170px;margin:auto}}
+        @media(max-width:480px){.vt2-card{padding:12px}.vt2-chart-wrap{height:235px}}
 </style>
 
 <section class="vt-panel vt2-summary" data-vt-panel="resumen">
-    <div class="vt2-kpis">
-        @foreach ([
-            ['label' => 'Viajes registrados', 'value' => $viatics->count(), 'note' => 'Registros en el sistema', 'icon' => 'route'],
-            ['label' => 'Gasto acumulado', 'value' => '$'.number_format($total, 2), 'note' => 'Todos los gastos registrados', 'icon' => 'wallet'],
-            ['label' => 'Por comprobar', 'value' => $pendientes, 'note' => 'Viajes pendientes', 'icon' => 'clipboard'],
-            ['label' => 'Aprobados', 'value' => $viatics->where('status', 'approved')->count(), 'note' => 'Viajes autorizados', 'icon' => 'check'],
-            ['label' => 'Gasolina', 'value' => '$'.number_format($totales['fuel'], 2), 'note' => 'Gasto registrado', 'icon' => 'fuel'],
-            ['label' => 'Viaje más caro', 'value' => '$'.number_format($viajeCaro?->total_computed ?? 0, 2), 'note' => $viajeCaro?->place ?: 'Sin destino', 'icon' => 'pin'],
-        ] as $kpi)
-            <article class="vt2-kpi">
-                <span class="vt2-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    @switch($kpi['icon'])
-                        @case('route') <path d="M4 19c4-8 8-8 12-14"/><circle cx="4" cy="19" r="2"/><circle cx="16" cy="5" r="2"/> @break
-                        @case('wallet') <path d="M4 7h15a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h13"/><path d="M16 13h4"/> @break
-                        @case('clipboard') <rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M8 10h8M8 14h6"/> @break
-                        @case('check') <circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/> @break
-                        @case('fuel') <path d="M6 21V4h9v17M6 8h9M15 7h2l3 3v7a2 2 0 0 1-4 0v-4"/> @break
-                        @default <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/> @break
-                    @endswitch
-                </svg></span>
-                <div class="vt2-kpi-label">{{ $kpi['label'] }}</div>
-                <div class="vt2-kpi-value">{{ $kpi['value'] }}</div>
-                <div class="vt2-kpi-note">{{ $kpi['note'] }}</div>
-            </article>
-        @endforeach
+    @php
+        // Tarjetas de métricas: sus gráficas salen de los mismos viajes de la pantalla.
+        $kpiSerie = \App\Support\KpiSerie::class;
+        $aprobados = $viatics->where('status', 'approved')->count();
+        $serieViajes = $kpiSerie::mensual($viatics, $fechaDe);
+        $serieGasto = $kpiSerie::mensual($viatics, $fechaDe, fn ($v) => (float) $v->total_computed, acumulado: true);
+        $serieGasolina = $kpiSerie::mensual($viatics, $fechaDe, fn ($v) => $importeCategoria($v, 'fuel', $categorias['fuel']['tipos']));
+        $pctPendientes = $kpiSerie::pct($pendientes, $viatics->count());
+        $pctAprobados = $kpiSerie::pct($aprobados, $viatics->count());
+        $pctCaro = $kpiSerie::pct((float) ($viajeCaro?->total_computed ?? 0), (float) $total);
+        $estatusActual = request('status');
+    @endphp
+    <div class="kpi-row">
+        <x-ui.kpi :value="$viatics->count()" label="Viajes registrados" color="blue" grafica="barras" :serie="$serieViajes">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19c4-8 8-8 12-14"/><circle cx="4" cy="19" r="2"/><circle cx="16" cy="5" r="2"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="'$'.number_format($total, 2)" label="Gasto acumulado" color="blue" grafica="linea" :serie="$serieGasto">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h15a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h13"/><path d="M16 13h4"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="$pendientes" :label="'Por comprobar · '.$pctPendientes.'%'" color="amber" grafica="dona"
+                  :pct="$pctPendientes" :leyenda-num="$viatics->count()" leyenda="viajes"
+                  :href="route('admin.viatics.index', ['tab' => 'viajes', 'status' => 'pending'])"
+                  :href-quitar="route('admin.viatics.index', ['tab' => 'viajes'])"
+                  :activo="$estatusActual === 'pending'" titulo="Ver solo los viajes por comprobar">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M8 10h8M8 14h6"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="$aprobados" :label="'Aprobados · '.$pctAprobados.'%'" color="green" grafica="dona"
+                  :pct="$pctAprobados" :leyenda-num="$viatics->count()" leyenda="viajes"
+                  :href="route('admin.viatics.index', ['tab' => 'viajes', 'status' => 'approved'])"
+                  :href-quitar="route('admin.viatics.index', ['tab' => 'viajes'])"
+                  :activo="$estatusActual === 'approved'" titulo="Ver solo los viajes aprobados">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="'$'.number_format($totales['fuel'], 2)" label="Gasolina" color="amber" grafica="barras" :serie="$serieGasolina">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4h9v17M6 8h9M15 7h2l3 3v7a2 2 0 0 1-4 0v-4"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="'$'.number_format($viajeCaro?->total_computed ?? 0, 2)" :label="'Viaje más caro · '.($viajeCaro?->place ?: 'Sin destino')" color="danger" grafica="dona"
+                  :pct="$pctCaro" leyenda="del gasto total">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></x-slot:icon>
+        </x-ui.kpi>
     </div>
 
     <section class="vt2-card vt2-wide">

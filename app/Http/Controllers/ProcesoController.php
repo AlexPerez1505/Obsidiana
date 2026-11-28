@@ -46,7 +46,33 @@ class ProcesoController extends Controller
             'pasos' => $pasos,
             'listas' => $listas,
             'resumen' => $this->colas->resumen($pasos, $listas),
+            'serieSalieron' => $this->serieSalieron(),
+            // Total real de piezas que ya salieron (la lista de abajo solo enseña las 12 más recientes).
+            'totalSalieron' => \App\Models\ProductoSerial::query()
+                ->where('estado', 'disponible')
+                ->where('vendido', false)
+                ->whereHas('procesos', fn ($q) => $q->where('estado', 'terminado'))
+                ->count(),
         ]);
+    }
+
+    /**
+     * Piezas que terminaron sus procesos por mes (últimos 6), para la
+     * gráfica de la tarjeta "Salieron y ya son stock": cada pieza cuenta una
+     * vez, en el mes de su último proceso terminado.
+     */
+    private function serieSalieron(): array
+    {
+        $porPieza = PiezaProceso::query()
+            ->where('estado', 'terminado')
+            ->whereNotNull('terminado_en')
+            ->where('terminado_en', '>=', now()->startOfMonth()->subMonths(5))
+            ->whereHas('pieza', fn ($q) => $q->where('estado', 'disponible')->where('vendido', false))
+            ->selectRaw('producto_serial_id, MAX(terminado_en) AS fecha')
+            ->groupBy('producto_serial_id')
+            ->get();
+
+        return \App\Support\KpiSerie::mensual($porPieza, 'fecha');
     }
 
     /** La pantalla de trabajo de una pieza en un proceso. */

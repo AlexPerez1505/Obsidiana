@@ -615,3 +615,65 @@
             .solo-ancho { display:none; }
             .solo-angosto { display:inline; }
         }
+
+        /* ===== Tarjetas de métricas <x-ui.kpi> =====
+           Número + gráfica chica con datos reales; un clic filtra la lista de abajo.
+           Solo tokens del sistema: sin degradados ni ilustraciones. */
+        .kpi-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; margin-bottom:16px; }
+        /* Filas parejas: 6 tarjetas van 3 y 3; 5 caben en una fila en pantallas anchas. */
+        @media (min-width:900px) { .kpi-row:has(> :nth-child(6):last-child) { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+        @media (min-width:1300px) { .kpi-row:has(> :nth-child(5):last-child) { grid-template-columns:repeat(5, minmax(0, 1fr)); } }
+        .kpi { width:100%; min-height:84px; padding:14px 16px; color:var(--text); font:inherit; text-align:left;
+               text-decoration:none; flex-wrap:wrap; row-gap:10px; container-type:inline-size;
+               transition:border-color .15s ease, box-shadow .15s ease; }
+        button.kpi, a.kpi { cursor:pointer; }
+        button.kpi:hover, a.kpi:hover { border-color:color-mix(in srgb, var(--primary) 45%, var(--border)); }
+        .kpi:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+        .kpi[aria-pressed="true"], .kpi[aria-current="true"] { border-color:var(--primary); box-shadow:inset 0 0 0 1px var(--primary); }
+        .kpi.is-green[aria-pressed="true"], .kpi.is-green[aria-current="true"] { border-color:var(--green); box-shadow:inset 0 0 0 1px var(--green); }
+        .kpi.is-amber[aria-pressed="true"], .kpi.is-amber[aria-current="true"] { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+        .kpi.is-danger[aria-pressed="true"], .kpi.is-danger[aria-current="true"] { border-color:var(--danger); box-shadow:inset 0 0 0 1px var(--danger); }
+        .stat-ico.red { background:var(--danger-soft); color:var(--danger); }
+        .kpi .kpi-copy { display:flex; flex-direction:column; min-width:0; flex:1; }
+        .kpi .stat-num { overflow-wrap:anywhere; }
+        .kpi .stat-lbl { line-height:1.25; }
+        .kpi-chart { flex:0 0 110px; height:46px; display:flex; color:var(--primary); }
+        .kpi.is-green .kpi-chart { color:var(--green); }
+        .kpi.is-amber .kpi-chart { color:var(--accent); }
+        .kpi.is-danger .kpi-chart { color:var(--danger); }
+        .kpi-chart--linea { flex-direction:column; }
+        .kpi-chart--linea svg { width:100%; flex:1; min-height:0; overflow:visible; }
+        .kpi-area { fill:currentColor; opacity:.12; }
+        .kpi-line { fill:none; stroke:currentColor; stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+        .kpi-eje { display:flex; justify-content:space-between; color:var(--muted); font-size:10px; line-height:1; margin-top:3px; }
+        .kpi-chart--barras { align-items:stretch; gap:5px; }
+        .kpi-barra { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:3px; min-width:0; }
+        .kpi-barra i { display:block; width:100%; max-width:13px; border-radius:3px 3px 0 0; background:currentColor; opacity:.3; }
+        .kpi-barra.is-actual i { opacity:1; }
+        .kpi-barra small { color:var(--muted); font-size:9.5px; line-height:1; }
+        .kpi-chart--dona { flex:0 0 auto; align-items:center; gap:9px; }
+        .kpi-chart--dona svg { width:46px; height:46px; }
+        .kpi-dona-base { fill:none; stroke:currentColor; stroke-opacity:.16; stroke-width:4.2; }
+        .kpi-dona-valor { fill:none; stroke:currentColor; stroke-width:4.2; }
+        .kpi-dona-pct { fill:var(--text); font-size:8.5px; font-weight:600; font-family:inherit; }
+        .kpi-dona-leyenda { color:var(--muted); font-size:11.5px; line-height:1.2; }
+        .kpi-dona-leyenda b { display:block; color:var(--text); font-size:15px; font-weight:600; }
+        /* Tarjeta angosta (4 por fila, móvil): la gráfica baja a todo lo ancho
+           para que el número y la etiqueta nunca se corten ni se encimen. */
+        @container (max-width:360px) {
+            .kpi-chart--linea, .kpi-chart--barras { flex:1 1 100%; height:36px; }
+            .kpi-chart--dona { margin-left:auto; }
+            .kpi-chart--dona svg { width:40px; height:40px; }
+            .kpi-dona-leyenda { display:none; }
+        }
+        /* Celular: dos por fila, sin ícono, para llegar rápido a la lista. */
+        @media (max-width:600px) {
+            .kpi-row, .kpi-row:has(> :nth-child(6):last-child) { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+            .kpi { padding:12px; min-height:0; }
+            .kpi .stat-ico { display:none; }
+            .kpi .stat-num { font-size:21px; }
+            .kpi .stat-lbl { font-size:12px; }
+            .kpi-chart--linea, .kpi-chart--barras { height:30px; }
+            .kpi-chart--dona { margin-left:0; }
+            .kpi-barra small, .kpi-eje { display:none; }
+        }

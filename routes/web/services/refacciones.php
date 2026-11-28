@@ -13,8 +13,12 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
         $totalStock = Refaccion::sum('stock');
         $totalSubtypes = Refaccion::distinct('subtype')->count('subtype');
         $totalCompatible = Refaccion::whereNotNull('compatible_with')->where('compatible_with', '!=', '')->count();
+        // Gráficas chicas de las tarjetas: altas y piezas que entraron por mes.
+        $altas = Refaccion::get(['created_at', 'stock']);
+        $serieRefacciones = \App\Support\KpiSerie::mensual($altas, acumulado: true);
+        $serieStock = \App\Support\KpiSerie::mensual($altas, valor: fn ($r) => (float) $r->stock);
 
-        return view('structure.gestion_servicios.Refacciones.Tabla', compact('refacciones', 'totalRefacciones', 'totalStock', 'totalSubtypes', 'totalCompatible'));
+        return view('structure.gestion_servicios.Refacciones.Tabla', compact('refacciones', 'totalRefacciones', 'totalStock', 'totalSubtypes', 'totalCompatible', 'serieRefacciones', 'serieStock'));
     })->name('gestion.servicios.refacciones.index');
 
     Route::get('/gestion-servicios/refacciones/crear', function () {

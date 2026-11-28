@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Congress;
 use App\Models\Cotizacion;
+use App\Support\KpiSerie;
 use App\Models\Customer;
 use App\Models\FichaTecnica;
 use App\Models\Paquete;
@@ -29,22 +30,41 @@ class CotizacionController extends Controller
     ) {
     }
 
-    public function index(): View
+    public function index(Request $request): View
     {
+        // Filtro de las tarjetas: ?estado=borradores | aceptadas.
+        $filtroEstado = match ($request->query('estado')) {
+            'borradores' => ['borrador'],
+            'aceptadas' => ['aceptada', 'convertida'],
+            default => null,
+        };
+
         // items: para mostrar qué se cotizó en cada fila sin abrirla.
         // Cada asesor ve las suyas, salvo que tenga permiso de ver todas.
         $cotizaciones = Cotizacion::visiblesPara(auth()->user())
+            ->when($filtroEstado, fn ($q) => $q->whereIn('estado', $filtroEstado))
             ->with(['customer', 'seller', 'items'])
             ->latest()
             ->paginate(20)
             ->withQueryString();
 
+        // Métricas con lo mismo que ve el usuario (sin el filtro de estado).
+        $visibles = Cotizacion::visiblesPara(auth()->user())
+            ->get(['id', 'estado', 'total', 'created_at']);
+        $borradores = $visibles->where('estado', 'borrador');
+        $aceptadas = $visibles->whereIn('estado', ['aceptada', 'convertida']);
+
         return view('structure.commercial_management.cotizaciones.index', [
             'cotizaciones' => $cotizaciones,
-            'total' => Cotizacion::count(),
-            'borradores' => Cotizacion::where('estado', 'borrador')->count(),
-            'aceptadas' => Cotizacion::whereIn('estado', ['aceptada', 'convertida'])->count(),
-            'montoTotal' => (float) Cotizacion::sum('total'),
+            'estadoActivo' => $filtroEstado ? $request->query('estado') : null,
+            'total' => $visibles->count(),
+            'borradores' => $borradores->count(),
+            'aceptadas' => $aceptadas->count(),
+            'montoTotal' => (float) $visibles->sum('total'),
+            'serieTotal' => KpiSerie::mensual($visibles, 'created_at', acumulado: true),
+            'serieBorradores' => KpiSerie::mensual($borradores, 'created_at'),
+            'pctAceptadas' => KpiSerie::pct($aceptadas->count(), $visibles->count()),
+            'serieMonto' => KpiSerie::mensual($visibles, 'created_at', fn ($c) => $c->total),
         ]);
     }
 

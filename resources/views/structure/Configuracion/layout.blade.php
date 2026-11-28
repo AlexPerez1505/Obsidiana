@@ -490,28 +490,6 @@
             .congress-thumb { width: 38px; height: 38px; }
         }
         /* ===== Estilos de Tipos de Equipo ===== */
-        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
-        @media (max-width: 900px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
-        @media (max-width: 560px) { .stats-grid { grid-template-columns: 1fr; } }
-        .stat-card {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            background: rgba(8,18,40,0.82);
-            border: 1px solid rgba(0,168,255,0.55);
-            border-radius: 14px;
-            padding: 16px;
-            box-shadow: 0 8px 28px rgba(0,0,0,0.35), 0 0 14px rgba(0,168,255,0.2), inset 0 1px 0 rgba(255,255,255,0.04);
-        }
-        .stat-icon {
-            width: 46px; height: 46px;
-            border-radius: 12px;
-            display: flex; align-items: center; justify-content: center;
-        }
-        .stat-info { flex: 1; }
-        .stat-number { font-size: 22px; font-weight: 800; color: #fff; }
-        .stat-label { font-size: 13px; color: #fff; font-weight: 600; }
-        .stat-sublabel { font-size: 12px; color: rgba(255,255,255,0.5); }
 
         .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
         .search-box { position: relative; }
@@ -629,10 +607,6 @@
             padding: 28px 14px;
         }
 
-        :root[data-theme="light"] .stat-card { background: linear-gradient(145deg, rgba(15,23,42,0.04), rgba(15,23,42,0.08)); border-color: rgba(15,23,42,0.14); }
-        :root[data-theme="light"] .stat-number { color: var(--text); }
-        :root[data-theme="light"] .stat-label { color: var(--text); }
-        :root[data-theme="light"] .stat-sublabel { color: var(--muted); }
         :root[data-theme="light"] .search-box input { background: #fff; color: var(--text); border-color: rgba(15,23,42,0.18); }
         :root[data-theme="light"] .toolbar-btn { background: #fff; color: var(--text); border-color: rgba(15,23,42,0.18); }
         :root[data-theme="light"] .equipment-table thead th { background: rgba(15,23,42,0.04); color: var(--text); border-color: rgba(15,23,42,0.14); }

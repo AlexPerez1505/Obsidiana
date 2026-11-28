@@ -8,14 +8,11 @@
     <style>
         /* Estilos críticos: evitan que el listado aparezca apilado mientras carga su diseño completo. */
         .content-actions { display:flex; justify-content:flex-end; align-items:center; margin:0 0 16px; }
-        .ft-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-bottom:16px; }
-        .ft-stats .stat { min-width:0; }
         .f-toolbar { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
         .f-search { flex:1 1 auto; min-width:0; }
         .card[data-view-list] { overflow:hidden; }
         .ft-table { width:100%; min-width:860px; border-collapse:collapse; }
         @media (max-width:600px) {
-            .ft-stats { grid-template-columns:1fr; }
             .f-toolbar { flex-wrap:wrap; }
             .f-search { flex-basis:100%; }
         }
@@ -28,7 +25,7 @@
         $equipos = $fichas->map(fn ($f) => $f->nombreRelacionado())
             ->filter()->unique()->sort()->values();
 
-        $sinPdf = $fichas->whereNull('archivo')->count();
+        $sinPdf = $fichas->filter(fn ($f) => ! $f->archivo)->count();
         $inactivas = $fichas->where('activo', false)->count();
     @endphp
 
@@ -41,37 +38,27 @@
         @endcan
     </div>
 
-    {{-- Metricas --}}
-    <div class="ft-stats">
-        <div class="card card--accent stat">
-            <span class="stat-ico blue">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
-            </span>
-            <div>
-                <div class="stat-num">{{ $total }}</div>
-                <div class="stat-lbl">Fichas registradas</div>
-            </div>
-        </div>
-
-        <div class="card card--accent is-green stat">
-            <span class="stat-ico green">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
-            </span>
-            <div>
-                <div class="stat-num">{{ $conPdf }}</div>
-                <div class="stat-lbl">Con PDF cargado</div>
-            </div>
-        </div>
-
-        <div class="card card--accent is-amber stat">
-            <span class="stat-ico orange">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-            </span>
-            <div>
-                <div class="stat-num">{{ $sinPdf }}</div>
-                <div class="stat-lbl">Sin archivo · {{ $inactivas }} inactivas</div>
-            </div>
-        </div>
+    {{-- Métricas: cada tarjeta deja en la lista lo que dice; las gráficas salen de las fichas reales. --}}
+    @php
+        $sinArchivo = $fichas->filter(fn ($f) => ! $f->archivo);
+        $serieTotal = \App\Support\KpiSerie::mensual($fichas, 'created_at', acumulado: true);
+        $serieSinPdf = \App\Support\KpiSerie::mensual($sinArchivo, 'created_at');
+        $pctPdf = \App\Support\KpiSerie::pct($conPdf, $total);
+    @endphp
+    <div class="kpi-row">
+        <x-ui.kpi :value="$total" label="Fichas registradas" color="blue" grafica="linea" :serie="$serieTotal"
+                  :filtro="['estado' => ['1', '0']]" titulo="Ver todas las fichas (activas e inactivas)">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="$conPdf" :label="'Con PDF cargado · '.$pctPdf.'% del total'" color="green" grafica="dona"
+                  :pct="$pctPdf" :leyenda-num="$sinPdf" leyenda="sin archivo"
+                  :filtro="['estado' => ['1', '0'], 'checks' => ['pref' => ['pdf']]]" titulo="Ver solo las fichas con PDF">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="$sinPdf" :label="'Sin archivo · '.$inactivas.' inactivas'" color="amber" grafica="barras" :serie="$serieSinPdf"
+                  :filtro="['estado' => ['1', '0'], 'checks' => ['pref' => ['sinpdf']]]" titulo="Ver solo las fichas sin PDF, por mes de alta">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></x-slot:icon>
+        </x-ui.kpi>
     </div>
 
     {{-- ===================== Barra de busqueda y filtros ===================== --}}
@@ -95,6 +82,11 @@
                         <span class="flt-dot c3"></span>
                         <span class="flt-opt-txt">Solo con PDF</span>
                         <input type="checkbox" data-f="pref" value="pdf">
+                    </label>
+                    <label class="flt-opt">
+                        <span class="flt-dot c4"></span>
+                        <span class="flt-opt-txt">Sin archivo PDF</span>
+                        <input type="checkbox" data-f="pref" value="sinpdf">
                     </label>
                     <label class="flt-opt">
                         <span class="flt-dot c2"></span>
@@ -127,10 +119,10 @@
 
         {{-- Accesos rapidos: activas / inactivas --}}
         <div class="flt-toggles" role="group" aria-label="Estado de la ficha">
-            <button type="button" class="flt-tgl is-on" data-valor="1" title="Ver fichas activas" aria-pressed="true">
+            <button type="button" class="flt-tgl is-on" data-f="estado" data-valor="1" title="Ver fichas activas" aria-pressed="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
             </button>
-            <button type="button" class="flt-tgl" data-valor="0" title="Ver fichas inactivas" aria-pressed="false">
+            <button type="button" class="flt-tgl" data-f="estado" data-valor="0" title="Ver fichas inactivas" aria-pressed="false">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
             </button>
         </div>
@@ -153,6 +145,7 @@
                 'data-buscar' => mb_strtolower($ficha->titulo . ' ' . $equipo . ' ' . ($ficha->contenido ?? '')),
                 'data-equipo' => $equipo,
                 'data-pdf' => $ficha->archivo ? '1' : '0',
+                'data-sinpdf' => $ficha->archivo ? '0' : '1',
                 'data-notas' => $ficha->contenido ? '1' : '0',
                 'data-activo' => $ficha->activo ? '1' : '0',
                 'data-fecha' => $ficha->created_at?->format('Y-m-d') ?? '',
@@ -402,7 +395,6 @@
         .ft-obs-form textarea { resize:vertical; }
         .ft-obs-pie { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:6px;
                       font-size:12.5px; color:var(--muted); flex-wrap:wrap; }
-        .ft-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin-bottom:16px; }
         .ft-table { width:100%; border-collapse:collapse; }
 
         .ft-pdf { display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px;
@@ -431,20 +423,6 @@
            y menú de tres puntos existentes. */
         .content-actions { display:flex; justify-content:flex-end; align-items:center; margin:0 0 16px; }
         .content-actions .btn { min-height:44px; padding:0 20px; border-radius:10px; font-size:14px; font-weight:700; }
-        .ft-stats { grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
-        .ft-stats .stat { position:relative; min-height:102px; overflow:hidden; display:flex; align-items:center; gap:16px;
-                          padding:18px 22px; border:1px solid #21558e; border-top:2px solid #0d8dff;
-                          border-radius:14px; background:linear-gradient(135deg,#102b50 0%,#102c50 58%,#0b2241 100%); }
-        .ft-stats .stat::after { content:''; position:absolute; right:-12px; bottom:-28px; width:128px; height:128px; opacity:.22;
-                                 border:2px solid #1676cb; border-radius:24px; transform:rotate(28deg); pointer-events:none; }
-        .ft-stats .stat.is-green { border-top-color:#22d67b; border-color:#176a61; background:linear-gradient(135deg,#0e393c 0%,#0e403c 58%,#0b2e35 100%); }
-        .ft-stats .stat.is-green::after { border-color:#21b66c; transform:rotate(35deg); }
-        .ft-stats .stat.is-amber { border-top-color:#f59e0b; border-color:#76501e; background:linear-gradient(135deg,#342d29 0%,#3f3022 58%,#2a2630 100%); }
-        .ft-stats .stat.is-amber::after { border-color:#d58a19; border-radius:50%; transform:rotate(18deg); }
-        .ft-stats .stat > * { position:relative; z-index:1; }
-        .ft-stats .stat-ico { width:48px; height:48px; border-radius:12px; flex:0 0 48px; }
-        .ft-stats .stat-num { font-size:30px; line-height:1; font-weight:800; color:#f5f8ff; }
-        .ft-stats .stat-lbl { margin-top:5px; font-size:15px; color:#a9c2e3; }
         .f-toolbar { gap:10px; margin-bottom:10px; }
         .f-search { min-width:280px; }
         .f-toolbar .f-search input[type] { min-height:44px; padding-top:11px; padding-bottom:11px; border-radius:11px; background:var(--surface-2); }
@@ -465,7 +443,6 @@
         .ft-table .ft-pdf.es-vacio { background:rgba(105,132,166,.2); color:#a6bddb; }
         .ft-conteo { margin-top:16px; font-size:14px; color:#a9c2e3; }
 
-        [data-theme="light"] .ft-stats .stat { color:#fff; box-shadow:0 10px 22px rgba(27,55,90,.16); }
         [data-theme="light"] .card[data-view-list] { background:#ffffff; border-color:#b8cde2; box-shadow:0 12px 26px rgba(27,55,90,.12); }
         [data-theme="light"] .ft-table thead { background:#eaf3fc; }
         [data-theme="light"] .ft-table th { color:#315574; border-bottom-color:#c7d9eb; }
@@ -481,7 +458,6 @@
         [data-theme="light"] .flt-tgl { background:#ffffff; border-color:#c7d7e7; color:#315574; }
 
         @media (max-width:600px) {
-            .ft-stats { grid-template-columns:1fr; }
             .content-actions { justify-content:stretch; }
             .content-actions .btn { width:100%; justify-content:center; }
             .ft-modal-foot { flex-direction:column-reverse; }
@@ -514,6 +490,7 @@
         'etiquetas' => [
             'equipo' => 'Equipo',
             'pdf' => 'Con PDF',
+            'sinpdf' => 'Sin archivo PDF',
             'notas' => 'Con notas',
             'estado:1' => 'Solo activas',
             'estado:0' => 'Solo inactivas',

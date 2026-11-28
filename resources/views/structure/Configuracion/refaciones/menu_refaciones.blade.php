@@ -12,47 +12,24 @@
         </a>
     </div>
 
-    <div class="stats-grid" style="display:grid; grid-template-columns:repeat(4, 1fr); gap:18px; margin-bottom:22px;">
-        <div class="stat-card">
-            <div class="stat-icon" style="background:rgba(0,168,255,0.12); color:#00A8FF;">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/></svg>
-            </div>
-            <div class="stat-info">
-                <div class="stat-number">{{ number_format($totalRefacciones) }}</div>
-                <div class="stat-label">Refacciones registradas</div>
-                <div class="stat-sublabel">Total activas</div>
-            </div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-icon" style="background:rgba(124,58,237,0.12); color:#A855F7;">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg>
-            </div>
-            <div class="stat-info">
-                <div class="stat-number">{{ number_format($totalSubtypes) }}</div>
-                <div class="stat-label">Subtipos registrados</div>
-                <div class="stat-sublabel">Total activos</div>
-            </div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-icon" style="background:rgba(34,197,94,0.12); color:#22C55E;">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
-            </div>
-            <div class="stat-info">
-                <div class="stat-number">{{ number_format($totalStock) }}</div>
-                <div class="stat-label">Stock total</div>
-                <div class="stat-sublabel">Unidades disponibles</div>
-            </div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-icon" style="background:rgba(249,115,22,0.12); color:#F97316;">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-            </div>
-            <div class="stat-info">
-                <div class="stat-number">{{ number_format($totalCompatible) }}</div>
-                <div class="stat-label">Con compatibilidad</div>
-                <div class="stat-sublabel">Datos registrados</div>
-            </div>
-        </div>
+    @php
+        $pctSubtipos = \App\Support\KpiSerie::pct($totalSubtypes, $totalSubtiposCatalogo);
+        $pctCompatibles = \App\Support\KpiSerie::pct($totalCompatible, $totalRefacciones);
+    @endphp
+    {{-- Métricas del catálogo: informativas, con gráficas de los datos reales. --}}
+    <div class="kpi-row">
+        <x-ui.kpi :value="number_format($totalRefacciones)" label="Refacciones registradas" color="blue" grafica="linea" :serie="$serieRefacciones">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="number_format($totalSubtypes)" :label="'Subtipos usados · '.$pctSubtipos.'% del catálogo'" color="blue" grafica="dona" :pct="$pctSubtipos" :leyenda-num="$totalSubtiposCatalogo" leyenda="en catálogo">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="number_format($totalStock)" label="Stock total · por mes de alta" color="green" grafica="barras" :serie="$serieStock">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="number_format($totalCompatible)" :label="'Con compatibilidad · '.$pctCompatibles.'%'" color="amber" grafica="dona" :pct="$pctCompatibles" :leyenda-num="$totalRefacciones" leyenda="refacciones">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M9 12l2 2 4-4"/></svg></x-slot:icon>
+        </x-ui.kpi>
     </div>
 
     <div class="catalog-card">

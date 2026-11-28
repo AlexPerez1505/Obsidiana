@@ -66,33 +66,32 @@
         </button>
     </div>
 
+    @php
+        // Gráficas de las tarjetas: salen de los mismos vehículos de la lista.
+        $totalVh = $vehicles->count();
+        $activosVh = $vehicles->where('status', 'active')->count();
+        $mttoVh = $vehicles->where('status', 'maintenance')->count();
+        $serieVh = \App\Support\KpiSerie::mensual($vehicles, 'created_at', acumulado: true);
+        $pctActivosVh = \App\Support\KpiSerie::pct($activosVh, $totalVh);
+        $pctMttoVh = \App\Support\KpiSerie::pct($mttoVh, $totalVh);
+    @endphp
+
     {{-- ===================== Métricas ===================== --}}
-    <div class="vh-stats">
-        <div class="card card--accent stat">
-            <span class="stat-ico blue"><x-gravityui-car /></span>
-            <div>
-                <div class="stat-num">{{ $vehicles->count() }}</div>
-                <div class="stat-lbl">Vehículos registrados</div>
-            </div>
-        </div>
-        <div class="card card--accent is-green stat">
-            <span class="stat-ico green">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 6L9 17l-5-5"/></svg>
-            </span>
-            <div>
-                <div class="stat-num">{{ $vehicles->where('status', 'active')->count() }}</div>
-                <div class="stat-lbl">Activos</div>
-            </div>
-        </div>
-        <div class="card card--accent is-amber stat">
-            <span class="stat-ico orange">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-            </span>
-            <div>
-                <div class="stat-num">{{ $vehicles->where('status', 'maintenance')->count() }}</div>
-                <div class="stat-lbl">En mantenimiento</div>
-            </div>
-        </div>
+    <div class="kpi-row">
+        <x-ui.kpi :value="$totalVh" label="Vehículos registrados" color="blue" grafica="linea" :serie="$serieVh"
+                  :filtro="['checks' => ['estado' => []]]" titulo="Ver todos los vehículos">
+            <x-slot:icon><x-gravityui-car /></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="$activosVh" :label="'Activos · '.$pctActivosVh.'% de la flotilla'" color="green" grafica="dona"
+                  :pct="$pctActivosVh" :leyenda-num="$totalVh" leyenda="en total"
+                  :filtro="['checks' => ['estado' => ['Activo']]]" titulo="Ver solo los vehículos activos">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 6L9 17l-5-5"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="$mttoVh" :label="'En mantenimiento · '.$pctMttoVh.'%'" color="amber" grafica="dona"
+                  :pct="$pctMttoVh" :leyenda-num="$totalVh" leyenda="en total"
+                  :filtro="['checks' => ['estado' => ['En mantenimiento']]]" titulo="Ver solo los vehículos en mantenimiento">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></x-slot:icon>
+        </x-ui.kpi>
     </div>
 
     {{-- ===================== Búsqueda y filtros ===================== --}}
@@ -332,8 +331,6 @@
     </dialog>
 
     <style>
-        .vh-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; margin-bottom:16px; }
-        .vh-stats .stat-ico svg { width:20px; height:20px; }
         .vh-table { width:100%; border-collapse:collapse; }
         .vh-mono { font-variant-numeric:tabular-nums; font-size:13px; color:var(--muted); }
         .vh-exp { color:var(--muted); font-size:13px; white-space:nowrap; }

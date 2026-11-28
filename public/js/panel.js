@@ -288,3 +288,84 @@
             document.addEventListener('keydown', function (e) { if (e.key === 'Escape') ocultar(); });
             window.addEventListener('resize', ocultar);
         })();
+
+        /* Tarjetas de métricas <x-ui.kpi filtro="…">: un clic deja en la lista solo
+           lo que dice la tarjeta, moviendo los mismos controles del filtro de la
+           pantalla (partials/tabla-filtrable). Otro clic lo quita. */
+        (function () {
+            var aplicando = false;
+
+            function tarjetas() { return Array.prototype.slice.call(document.querySelectorAll('[data-kpi-filtro]')); }
+            function marcar(boton) {
+                tarjetas().forEach(function (t) { t.setAttribute('aria-pressed', t === boton ? 'true' : 'false'); });
+            }
+
+            function aplicar(f) {
+                var limpiar = document.getElementById('fLimpiar') || document.querySelector('[data-limpiar-filtros]');
+                if (limpiar) limpiar.click();
+                if (!f) f = {};
+
+                if (f.estado) {
+                    document.querySelectorAll('.flt-tgl[data-f="estado"]').forEach(function (t) {
+                        var on = f.estado.indexOf(t.dataset.valor) !== -1;
+                        t.classList.toggle('is-on', on);
+                        t.setAttribute('aria-pressed', on ? 'true' : 'false');
+                    });
+                }
+                var desde = document.querySelector('[data-f="desde"]');
+                var hasta = document.querySelector('[data-f="hasta"]');
+                if (desde) desde.value = f.desde || '';
+                if (hasta) hasta.value = f.hasta || '';
+                if (f.checks) {
+                    document.querySelectorAll('.flt-panel input[type="checkbox"]').forEach(function (c) {
+                        var lista = f.checks[c.dataset.f];
+                        if (lista) c.checked = lista.indexOf(c.value) !== -1;
+                    });
+                }
+                var buscar = document.getElementById('fBuscar');
+                if (buscar && f.buscar !== undefined) buscar.value = f.buscar;
+
+                // Pantallas con filtro propio de listas desplegables:
+                // f.select = { "<selector css>": "valor" } ("" = todos).
+                if (f.select) {
+                    Object.keys(f.select).forEach(function (sel) {
+                        var el = document.querySelector(sel);
+                        if (!el) return;
+                        el.value = f.select[sel];
+                        el.dispatchEvent(new Event('change', { bubbles: true }));
+                        el.dispatchEvent(new Event('input', { bubbles: true }));
+                    });
+                }
+
+                // Un solo aviso al motor del filtro para que vuelva a pintar la lista.
+                var gatillo = desde || hasta || document.querySelector('.flt-panel input[type="checkbox"]') || buscar;
+                if (gatillo) gatillo.dispatchEvent(new Event(gatillo === buscar ? 'input' : 'change'));
+            }
+
+            document.addEventListener('click', function (e) {
+                var boton = e.target.closest && e.target.closest('[data-kpi-filtro]');
+                if (boton) {
+                    var yaEstaba = boton.getAttribute('aria-pressed') === 'true';
+                    var f = null;
+                    try { f = JSON.parse(boton.getAttribute('data-kpi-filtro') || 'null'); } catch (err) {}
+                    aplicando = true;
+                    // Al quitar, las listas desplegables que movió la tarjeta vuelven a "todos".
+                    if (yaEstaba && f && f.select) {
+                        var vacio = {};
+                        Object.keys(f.select).forEach(function (k) { vacio[k] = ''; });
+                        f = { select: vacio };
+                    } else if (yaEstaba) {
+                        f = null;
+                    }
+                    aplicar(f);
+                    aplicando = false;
+                    marcar(yaEstaba ? null : boton);
+                    return;
+                }
+                // Si se mueve un filtro a mano, ninguna tarjeta queda marcada.
+                if (!aplicando && e.target.closest && e.target.closest('.flt-panel, .flt-tgl, #fLimpiar, [data-limpiar-filtros], #fChips')) marcar(null);
+            }, true);
+            document.addEventListener('change', function (e) {
+                if (!aplicando && e.target.closest && e.target.closest('.flt-panel, select')) marcar(null);
+            }, true);
+        })();

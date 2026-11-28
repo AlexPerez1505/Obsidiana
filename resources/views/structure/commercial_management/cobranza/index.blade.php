@@ -13,30 +13,37 @@
     @endif
 
     {{-- ===================== Indicadores ===================== --}}
-    <div class="cg-kpis">
-        <div class="cg-kpi">
-            <span class="k">Por cobrar</span>
-            <b class="pend">${{ number_format($resumen['por_cobrar'], 2) }}</b>
-            <span class="s">{{ $resumen['clientes_deben'] }} venta(s) con saldo</span>
-        </div>
-
-        <div class="cg-kpi {{ $resumen['vencido'] > 0 ? 'es-alerta' : '' }}">
-            <span class="k">Vencido</span>
-            <b class="{{ $resumen['vencido'] > 0 ? 'mal' : '' }}">${{ number_format($resumen['vencido'], 2) }}</b>
-            <span class="s">{{ $resumen['clientes_atrasados'] }} con atraso</span>
-        </div>
-
-        <div class="cg-kpi">
-            <span class="k">Vendido este mes</span>
-            <b>${{ number_format($resumen['ventas_mes'], 2) }}</b>
-            <span class="s">{{ $resumen['ventas_mes_cantidad'] }} venta(s)</span>
-        </div>
-
-        <div class="cg-kpi">
-            <span class="k">Cobrado este mes</span>
-            <b class="ok">${{ number_format($resumen['cobrado_mes'], 2) }}</b>
-            <span class="s">De ${{ number_format($resumen['cobrado_total'], 2) }} histórico</span>
-        </div>
+    @php
+        // Gráficas chicas: mismos meses que la gráfica grande de abajo.
+        $serieVendido = collect($porMes['meses'])->map(fn ($m) => ['mes' => $m['etiqueta'], 'valor' => $m['vendido']])->all();
+        $serieCobrado = collect($porMes['meses'])->map(fn ($m) => ['mes' => $m['etiqueta'], 'valor' => $m['cobrado']])->all();
+        $pctPorCobrar = \App\Support\KpiSerie::pct($resumen['por_cobrar'], $resumen['ventas_total']);
+        $pctVencido = \App\Support\KpiSerie::pct($resumen['vencido'], $resumen['por_cobrar']);
+        $urlTodas = request()->fullUrlWithQuery(['estado' => 'todas']);
+    @endphp
+    <div class="kpi-row">
+        <x-ui.kpi :value="'$'.number_format($resumen['por_cobrar'], 2)" :label="'Por cobrar · '.$resumen['clientes_deben'].' venta(s) con saldo'"
+                  color="amber" grafica="dona" :pct="$pctPorCobrar" leyenda="de lo vendido"
+                  :href="request()->fullUrlWithQuery(['estado' => 'deben'])" :href-quitar="$urlTodas" :activo="$estado === 'deben'"
+                  titulo="Ver solo las ventas con saldo pendiente">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="'$'.number_format($resumen['vencido'], 2)" :label="'Vencido · '.$resumen['clientes_atrasados'].' con atraso'"
+                  color="danger" grafica="dona" :pct="$pctVencido" leyenda="de lo por cobrar"
+                  :href="request()->fullUrlWithQuery(['estado' => 'atrasadas'])" :href-quitar="$urlTodas" :activo="$estado === 'atrasadas'"
+                  titulo="Ver solo las ventas con pagos atrasados">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="'$'.number_format($resumen['ventas_mes'], 2)" :label="'Vendido este mes · '.$resumen['ventas_mes_cantidad'].' venta(s)'"
+                  color="blue" grafica="barras" :serie="$serieVendido"
+                  titulo="Monto vendido este mes; la gráfica es lo vendido por mes">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="'$'.number_format($resumen['cobrado_mes'], 2)" :label="'Cobrado este mes · de $'.number_format($resumen['cobrado_total'], 2).' histórico'"
+                  color="green" grafica="barras" :serie="$serieCobrado"
+                  titulo="Dinero cobrado este mes; la gráfica es lo cobrado por mes">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></x-slot:icon>
+        </x-ui.kpi>
     </div>
 
     {{-- ===================== Gráficas ===================== --}}

@@ -71,7 +71,23 @@ class InventoryMovementController extends Controller
             'opcionesQuienes' => InventoryMovement::leftJoin('users', 'users.id', '=', 'inventory_movements.created_by')
                 ->selectRaw("COALESCE(NULLIF(users.name, ''), 'Sin registrar') AS nombre")->distinct()->orderBy('nombre')->pluck('nombre'),
             'resumen' => $entradas->resumen(),
+            'kpis' => $this->seriesDeTarjetas(),
         ]);
+    }
+
+    /** Gráficas de las tarjetas de métricas: últimos 6 meses por fecha del movimiento. */
+    private function seriesDeTarjetas(): array
+    {
+        $recientes = InventoryMovement::whereDate('movement_date', '>=', now()->startOfMonth()->subMonths(5))
+            ->get(['movement_date', 'movement_type']);
+
+        return [
+            'movimientos' => \App\Support\KpiSerie::mensual($recientes, 'movement_date'),
+            'entradas' => \App\Support\KpiSerie::mensual(
+                $recientes->where('movement_type', InventoryMovement::TYPE_ENTRY), 'movement_date'
+            ),
+            'piezas_usadas' => \App\Models\ProductoSerial::where('vendido', false)->where('condicion', 'usado')->count(),
+        ];
     }
 
     public function create(Request $request): View

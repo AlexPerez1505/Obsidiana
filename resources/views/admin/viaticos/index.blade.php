@@ -5,52 +5,18 @@
 
 @php
     $total = $viatics->sum(fn ($v) => (float) $v->total_computed);
-    $promedio = $viatics->count() ? $total / $viatics->count() : 0;
     $pendientes = $viatics->where('status', 'pending')->count();
     $vehiculos = $viatics->pluck('vehicle_name')->filter()->unique()->sort()->values();
-    $sinVehiculo = $viatics->filter(fn ($v) => blank($v->vehicle_name))->count();
-    $gasolina = $viatics->sum(fn ($v) => (float) $v->fuel);
     $viajeCaro = $viatics->sortByDesc(fn ($v) => (float) $v->total_computed)->first();
     $estadoMeta = [
         'pending' => ['label' => 'Pendiente', 'class' => 'pending'],
         'approved' => ['label' => 'Aprobado', 'class' => 'approved'],
         'rejected' => ['label' => 'Rechazado', 'class' => 'rejected'],
     ];
-    $porMes = $viatics->groupBy(fn ($v) => ($v->fecha_ida ?: $v->expense_date ?: $v->created_at)?->format('Y-m') ?: 'Sin fecha')
-        ->map(fn ($items) => $items->sum(fn ($v) => (float) $v->total_computed))->sortKeys();
     $porLugar = $viatics->groupBy(fn ($v) => $v->place ?: 'Sin destino')
         ->map(fn ($items) => $items->sum(fn ($v) => (float) $v->total_computed))->sortDesc();
     $porVehiculo = $viatics->groupBy(fn ($v) => $v->vehicle_name ?: 'Sin vehículo')
         ->map(fn ($items) => $items->sum(fn ($v) => (float) $v->total_computed))->sortDesc();
-    $porGasto = collect([
-        'Casetas' => $viatics->sum(fn ($v) => (float) $v->tolls),
-        'Gasolina' => $viatics->sum(fn ($v) => (float) $v->fuel),
-        'Comidas' => $viatics->sum(fn ($v) => (float) $v->meals),
-        'Hospedaje' => $viatics->sum(fn ($v) => (float) $v->lodging),
-        'Adicional' => $viatics->sum(fn ($v) => (float) $v->additional),
-    ])->filter(fn ($amount) => $amount > 0)->sortDesc();
-    $maxMes = max((float) ($porMes->max() ?: 1), 1);
-    $maxGasto = max((float) ($porGasto->max() ?: 1), 1);
-    $maxLugar = max((float) ($porLugar->max() ?: 1), 1);
-    $gastosMeta = [
-        'tolls' => ['label' => 'Casetas', 'color' => '#1683f7'],
-        'fuel' => ['label' => 'Gasolina', 'color' => '#ff9f0a'],
-        'meals' => ['label' => 'Comidas', 'color' => '#30d158'],
-        'lodging' => ['label' => 'Hospedaje', 'color' => '#bf5af2'],
-        'additional' => ['label' => 'Otros', 'color' => '#a1a1aa'],
-    ];
-    $mesesGasto = $viatics->groupBy(fn ($v) => ($v->fecha_ida ?: $v->expense_date ?: $v->created_at)?->format('Y-m') ?: 'Sin fecha')
-        ->map(fn ($items) => collect($gastosMeta)->mapWithKeys(fn ($meta, $campo) => [$campo => $items->sum(fn ($v) => (float) $v->{$campo})]));
-    $maxMesGasto = max((float) ($mesesGasto->map(fn ($mes) => $mes->sum())->max() ?: 1), 1);
-    $totalPorCategoria = collect($gastosMeta)->mapWithKeys(fn ($meta, $campo) => [$campo => $viatics->sum(fn ($v) => (float) $v->{$campo})]);
-    $totalCategorias = max((float) $totalPorCategoria->sum(), 1);
-    $donutStops = [];
-    $donutAcumulado = 0;
-    foreach ($gastosMeta as $campo => $meta) {
-        $siguiente = $donutAcumulado + (($totalPorCategoria[$campo] / $totalCategorias) * 100);
-        $donutStops[] = $meta['color'] . ' ' . $donutAcumulado . '% ' . $siguiente . '%';
-        $donutAcumulado = $siguiente;
-    }
 @endphp
 
 @push('head')
@@ -70,11 +36,6 @@
     <nav class="vt-tabs" role="tablist" aria-label="Secciones de viáticos"><button class="vt-tab" type="button" role="tab" aria-selected="true" data-vt-tab="resumen">Resumen</button><button class="vt-tab" type="button" role="tab" aria-selected="false" data-vt-tab="viajes">Viajes</button><button class="vt-tab" type="button" role="tab" aria-selected="false" data-vt-tab="vehiculos">Camionetas</button></nav>
 
     @include('admin.viaticos._resumen-graficas')
-    <section class="vt-panel" data-vt-panel="resumen-legacy" hidden style="display:none!important">
-        <div class="vt-kpis"><div class="vt-kpi"><div class="vt-kpi-label">Por reembolsar</div><div class="vt-kpi-value">$0</div><div class="vt-kpi-note">Anticipos no registrados</div></div><div class="vt-kpi"><div class="vt-kpi-label">Por devolver</div><div class="vt-kpi-value">$0</div><div class="vt-kpi-note">Sin saldos pendientes</div></div><div class="vt-kpi"><div class="vt-kpi-label">Por comprobar</div><div class="vt-kpi-value">{{ $pendientes }}</div><div class="vt-kpi-note">Viajes esperando tickets</div></div><div class="vt-kpi"><div class="vt-kpi-label">Gasolina</div><div class="vt-kpi-value">${{ number_format($gasolina, 2) }}</div><div class="vt-kpi-note">Del gasto registrado</div></div><div class="vt-kpi"><div class="vt-kpi-label">Viaje más caro</div><div class="vt-kpi-value">${{ number_format($viajeCaro?->total_computed ?? 0, 2) }}</div><div class="vt-kpi-note">{{ $viajeCaro?->place ?: 'Sin destino' }}</div></div><div class="vt-kpi"><div class="vt-kpi-label">Sin camioneta</div><div class="vt-kpi-value">{{ $sinVehiculo }}</div><div class="vt-kpi-note">Registros por corregir</div></div></div>
-        <section class="vt-card" style="margin-top:16px"><h2>Gasto por mes</h2><p class="vt-card-sub">Cada barra representa un mes y se divide por tipo de gasto.</p><div class="vt-chart">@forelse($mesesGasto as $mes => $categorias)<div class="vt-chart-col"><b class="vt-chart-total">${{ number_format($categorias->sum()/1000, 1) }}k</b><div class="vt-stack">@php($acum=0)@foreach($gastosMeta as $campo => $meta)@php($valor=(float) $categorias[$campo])<span style="height:{{ ($valor/$maxMesGasto)*100 }}%;bottom:{{ $acum }}%;background:{{ $meta['color'] }}"></span>@php($acum += ($valor/$maxMesGasto)*100)@endforeach</div><span class="vt-chart-label">{{ substr($mes, 5) }}</span></div>@empty<span class="vt-card-sub">Todavía no hay datos.</span>@endforelse</div><div class="vt-legend">@foreach($gastosMeta as $meta)<span><i style="background:{{ $meta['color'] }}"></i>{{ $meta['label'] }}</span>@endforeach</div></section>
-        <div class="vt-grid-2" style="margin-top:16px"><section class="vt-card"><h2>En qué se gasta</h2><p class="vt-card-sub">Reparto del total por tipo.</p><div class="vt-donut-layout"><div class="vt-donut" style="background:conic-gradient({{ implode(',', $donutStops) }})"></div><div class="vt-donut-list">@foreach($gastosMeta as $campo => $meta)<div class="vt-donut-item"><i style="background:{{ $meta['color'] }}"></i><span>{{ $meta['label'] }}</span><strong>${{ number_format($totalPorCategoria[$campo], 2) }}</strong></div>@endforeach</div></div></section><section class="vt-card"><h2>Destinos que más cuestan</h2><p class="vt-card-sub">Total acumulado por ciudad.</p><div class="vt-bars">@forelse($porLugar->take(8) as $nombre => $monto)<div class="vt-bar-line"><span>{{ $nombre }}</span><div class="vt-bar-track"><span style="width:{{ min(100, ($monto / $maxLugar) * 100) }}%"></span></div><b class="vt-amount">${{ number_format($monto, 2) }}</b></div>@empty<span class="vt-card-sub">Todavía no hay destinos.</span>@endforelse</div></section></div>
-    </section>
 
     <section class="vt-panel" data-vt-panel="viajes" hidden>
         <div class="vt-filter-card">

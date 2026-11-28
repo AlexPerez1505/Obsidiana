@@ -41,50 +41,32 @@
     @endif
 
     {{-- ===================== Métricas ===================== --}}
-    <div class="pr-stats">
-        <div class="card card--accent stat">
-            <span class="stat-ico blue">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            </span>
-            <div>
-                <div class="stat-num">{{ $resumen['en_cola'] }}</div>
-                <div class="stat-lbl">Esperando turno</div>
-            </div>
-            <span class="stat-art" aria-hidden="true"><img src="{{ asset('images/procesos/esperando-turno.png') }}" alt=""></span>
-        </div>
-
-        <div class="card card--accent is-amber stat">
-            <span class="stat-ico orange">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-            </span>
-            <div>
-                <div class="stat-num">{{ $resumen['en_curso'] }}</div>
-                <div class="stat-lbl">En curso ahorita</div>
-            </div>
-            <span class="stat-art" aria-hidden="true"><img src="{{ asset('images/procesos/en-curso.png') }}" alt=""></span>
-        </div>
-
-        <div class="card card--accent is-warning stat">
-            <span class="stat-ico yellow">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-            </span>
-            <div>
-                <div class="stat-num">{{ $resumen['atoradas'] }}</div>
-                <div class="stat-lbl">Más de una semana detenidas</div>
-            </div>
-            <span class="stat-art" aria-hidden="true"><img src="{{ asset('images/procesos/detenidas.png') }}" alt=""></span>
-        </div>
-
-        <div class="card card--accent is-green stat">
-            <span class="stat-ico green">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 6 9 17l-5-5"/></svg>
-            </span>
-            <div>
-                <div class="stat-num">{{ $resumen['listas'] }}</div>
-                <div class="stat-lbl">Salieron y ya son stock</div>
-            </div>
-            <span class="stat-art" aria-hidden="true"><img src="{{ asset('images/procesos/stock.png') }}" alt=""></span>
-        </div>
+    {{-- Cada tarjeta deja en las colas solo lo que dice; las gráficas salen de las piezas reales. --}}
+    @php
+        $totalPasos = $pasos->count();
+        $serieEspera = \App\Support\KpiSerie::mensual($pasos->where('estado', 'pendiente'), 'created_at');
+        $pctCurso = \App\Support\KpiSerie::pct($resumen['en_curso'], $totalPasos);
+        $pctAtoradas = \App\Support\KpiSerie::pct($resumen['atoradas'], $totalPasos);
+    @endphp
+    <div class="kpi-row">
+        <x-ui.kpi :value="$resumen['en_cola']" label="Esperando turno" color="blue" grafica="barras" :serie="$serieEspera"
+                  :filtro="['checks' => ['avance' => ['pendiente']]]" titulo="Ver solo las piezas que esperan turno">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="$resumen['en_curso']" :label="'En curso ahorita · '.$pctCurso.'% de la cola'" color="amber" grafica="dona"
+                  :pct="$pctCurso" :leyenda-num="$totalPasos" leyenda="en procesos"
+                  :filtro="['checks' => ['avance' => ['en_curso']]]" titulo="Ver solo las piezas que se están trabajando">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="$resumen['atoradas']" :label="'Más de una semana detenidas · '.$pctAtoradas.'%'" color="danger" grafica="dona"
+                  :pct="$pctAtoradas" :leyenda-num="$totalPasos - $resumen['atoradas']" leyenda="al día"
+                  :filtro="['checks' => ['pref' => ['atorada']]]" titulo="Ver solo las piezas detenidas 7 días o más">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="$totalSalieron" label="Salieron y ya son stock" color="green" grafica="barras" :serie="$serieSalieron"
+                  :href="$listas->isNotEmpty() ? '#prSalieron' : null" titulo="Piezas que terminaron sus procesos, por mes">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 6 9 17l-5-5"/></svg></x-slot:icon>
+        </x-ui.kpi>
     </div>
 
     {{-- ===================== Búsqueda y filtros ===================== --}}
@@ -293,7 +275,7 @@
 
     {{-- ===================== Ya salieron ===================== --}}
     @if ($listas->isNotEmpty())
-        <x-ui.card class="pr-salieron-card" style="margin-top:18px;">
+        <x-ui.card class="pr-salieron-card" id="prSalieron" style="margin-top:18px; scroll-margin-top:80px;">
             <x-ui.section-title style="margin:0 0 4px;"><span class="pr-salieron-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 7 8-4 8 4-8 4-8-4Z"/><path d="m4 12 8 4 8-4M4 17l8 4 8-4"/></svg></span>Salieron de procesos</x-ui.section-title>
             <p class="campo-nota" style="margin:0 0 12px;">
                 Pasaron su verificación y ya cuentan como stock disponible.
@@ -317,11 +299,6 @@
     @endif
 
     <style>
-        /* Métricas en tiras bajas: dicen un número, no necesitan altura. */
-        .pr-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin-bottom:16px; }
-        .pr-stats .stat { padding:13px 15px; gap:12px; }
-        .pr-stats .stat-ico { width:38px; height:38px; }
-        .pr-stats .stat-num { font-size:23px; }
 
         /* Una cola por proceso, lado a lado en escritorio y apiladas en el
            teléfono. Se ve de un vistazo dónde está el cuello de botella. */
@@ -367,18 +344,6 @@
 
     <style>
         /* Rediseño visual de Procesos: conserva datos, filtros y acciones. */
-        .pr-stats { grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:10px; }
-        .pr-stats .stat { position:relative; min-height:72px; overflow:hidden; display:flex; align-items:center; gap:11px; padding:11px 13px; border:1px solid #24558c; border-top:2px solid #1683f7; border-radius:9px; background:linear-gradient(135deg,#102d56 0%,#102c50 58%,#0a2140 100%); box-shadow:0 8px 18px rgba(0,0,0,.16); }
-        .pr-stats .stat::after { content:''; position:absolute; right:-35px; bottom:-48px; width:150px; height:100px; border:1px solid rgba(34,139,245,.35); border-radius:50%; transform:rotate(-22deg); pointer-events:none; }
-        .pr-stats .stat.is-amber { border-top-color:#f59e0b; border-color:#76501e; background:linear-gradient(135deg,#342d29 0%,#3f3022 58%,#282430 100%); }
-        .pr-stats .stat.is-amber::after { border-color:rgba(245,158,11,.4); }
-        .pr-stats .stat.is-green { border-top-color:#22d67b; border-color:#176a61; background:linear-gradient(135deg,#0e393c 0%,#0e403c 58%,#0b2e35 100%); }
-        .pr-stats .stat.is-green::after { border-color:rgba(34,214,123,.36); }
-        .pr-stats .stat > * { position:relative; z-index:1; }
-        .pr-stats .stat-ico { width:36px; height:36px; flex:0 0 36px; border-radius:9px; }
-        .pr-stats .stat-ico svg { width:19px; height:19px; }
-        .pr-stats .stat-num { font-size:21px; line-height:1; font-weight:800; color:#f5f8ff; }
-        .pr-stats .stat-lbl { margin-top:4px; color:#a9c2e3; font-size:10.5px; line-height:1.15; }
         .f-toolbar { gap:8px; margin-bottom:9px; }
         .f-toolbar .f-search input { min-height:36px; border-radius:8px; background:#0e2745; border-color:#28588d; }
         .f-toolbar .flt-btn, .f-toolbar .flt-tgl { min-height:36px; height:36px; border-radius:8px; background:#0e2745; border-color:#28588d; }
@@ -406,7 +371,6 @@
         .pr-cola .data-card-foot .btn { min-height:25px; padding:0 9px; border-radius:6px; font-size:9px; }
         .pr-cola-vacia { display:flex; min-height:250px; align-items:center; justify-content:center; padding:25px 12px; color:#a9c2e3; font-size:11px; text-align:center; background:radial-gradient(circle at 50% 78%,rgba(0,126,255,.15),transparent 43%); }
         .f-conteo { margin-top:10px; color:#a9c2e3; font-size:12px; }
-        [data-theme="light"] .pr-stats .stat { color:#fff; box-shadow:0 8px 18px rgba(27,55,90,.12); }
         [data-theme="light"] .f-toolbar .f-search input,
         [data-theme="light"] .f-toolbar .flt-btn,
         [data-theme="light"] .f-toolbar .flt-tgl { background:#fff; border-color:#b8cde2; color:#315574; }
@@ -418,8 +382,8 @@
         [data-theme="light"] .pr-cola .data-card:hover { border-color:#70b4e8; background:#edf7ff; }
         [data-theme="light"] .pr-cola-vacia { color:#66819c; background:radial-gradient(circle at 50% 78%,rgba(22,131,247,.09),transparent 43%); }
         [data-theme="light"] .f-conteo { color:#66819c; }
-        @media (max-width:1050px) { .pr-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } .pr-colas { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-        @media (max-width:700px) { .pr-stats, .pr-colas { grid-template-columns:1fr; } .pr-cola { min-height:0; } .pr-cola-vacia { min-height:130px; } }
+        @media (max-width:1050px) { .pr-colas { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+        @media (max-width:700px) { .pr-colas { grid-template-columns:1fr; } .pr-cola { min-height:0; } .pr-cola-vacia { min-height:130px; } }
     </style>
 
     <style>
@@ -483,38 +447,9 @@
     </style>
 
     <style>
-        /* Tarjetas de resumen: icono protagonista, jerarquia clara y arte decorativo. */
-        .pr-stats .stat { min-height:92px; padding:14px 20px; gap:14px; border-top-width:3px; border-radius:12px; }
-        .pr-stats .stat > div { position:relative; z-index:1; padding-left:14px; border-left:1px solid rgba(151,194,235,.42); }
-        .pr-stats .stat-ico { width:58px; height:58px; flex-basis:58px; border-radius:13px; }
-        .pr-stats .stat-ico svg { width:31px; height:31px; }
-        .pr-stats .stat-num { font-size:30px; line-height:1; letter-spacing:.01em; }
-        .pr-stats .stat-lbl { margin-top:6px; font-size:14px; line-height:1.15; color:#c2d7ef; }
-        .pr-stats .stat-art { position:absolute !important; right:7px; bottom:-5px; z-index:0 !important; width:122px; height:88px; color:#48a5ed; opacity:.5; pointer-events:none; }
-        .pr-stats .stat-art img { display:block; width:100%; height:100%; object-fit:contain; mix-blend-mode:screen; opacity:.68; }
-        .pr-stats .stat::after { display:none; }
-        .pr-stats .stat-art svg { width:100%; height:100%; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 0 3px currentColor); }
-        .pr-stats .stat.is-amber .stat-art { color:#f3a43b; }
-        .pr-stats .stat-ico.yellow { background:rgba(250,204,21,.16); color:#facc15; }
-        .pr-stats .stat.is-warning { border-color:#d1a914 !important; border-top-color:#facc15 !important; background:linear-gradient(135deg,#3d3c24 0%,#4a4020 58%,#302e27 100%); box-shadow:0 8px 18px rgba(118,91,13,.2); }
-        .pr-stats .stat.is-warning::after { display:none; }
-        .pr-stats .stat.is-warning .stat-art { color:#facc15; opacity:.5; }
-        .pr-stats .stat.is-warning .stat-art { right:-16px; bottom:-9px; width:126px; height:92px; }
-        .pr-stats .stat.is-warning .stat-lbl { color:#f5e7a4; }
-        .pr-stats .stat.is-green .stat-art { color:#23d879; }
-        .pr-stats .stat { border:1px solid #1683f7; border-top:5px solid #1683f7; }
-        .pr-stats .stat { border-color:#20508a; background:linear-gradient(135deg,#111b2e 0%,#12345c 100%); box-shadow:0 8px 18px rgba(2,20,52,.22); }
-        .pr-stats .stat.is-amber { border-color:#20508a; border-top-color:#f59e0b; background:linear-gradient(135deg,#111b2e 0%,#3b2b1f 100%); }
-        .pr-stats .stat.is-warning { border-color:#20508a !important; border-top-color:#facc15 !important; background:linear-gradient(135deg,#111b2e 0%,#3b3820 100%); }
-        .pr-stats .stat.is-green { border-color:#20508a; border-top-color:#30d158; background:linear-gradient(135deg,#111b2e 0%,#123d3d 100%); }
         .pr-cola[data-cola="hojalateria"] { border-top-color:#24558c; }
         .pr-cola[data-cola="hojalateria"] .pr-ico.ambar { background:rgba(250,204,21,.16); color:#facc15; }
         .pr-cola[data-cola="hojalateria"] .pr-cola-cab { border-bottom-color:rgba(250,204,21,.35); }
-        [data-theme="light"] .pr-stats .stat > div { border-left-color:rgba(255,255,255,.5); }
-        [data-theme="light"] .pr-stats .stat-lbl { color:#d5e7fa; }
-        @media (max-width:1050px) { .pr-stats .stat { min-height:88px; } .pr-stats .stat-lbl { font-size:13px; } }
-        [data-theme="light"] .pr-stats .stat-art { opacity:.4; }
-        @media (max-width:700px) { .pr-stats .stat { min-height:86px; padding:13px 16px; } .pr-stats .stat-art { right:2px; width:105px; height:78px; } }
     </style>
 
     <style>

@@ -24,34 +24,29 @@
     @endphp
 
     {{-- ===================== Métricas ===================== --}}
-    <div class="sw-stats">
-        <div class="card card--accent stat">
-            <span class="stat-ico blue">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-            </span>
-            <div>
-                <div class="stat-num">{{ $solicitudes->count() }}</div>
-                <div class="stat-lbl">Solicitudes recibidas</div>
-            </div>
-        </div>
-        <div class="card card--accent is-amber stat">
-            <span class="stat-ico orange">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            </span>
-            <div>
-                <div class="stat-num">{{ $solicitudes->where('estado', 'nueva')->count() }}</div>
-                <div class="stat-lbl">Sin atender</div>
-            </div>
-        </div>
-        <div class="card card--accent is-green stat">
-            <span class="stat-ico green">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 6L9 17l-5-5"/></svg>
-            </span>
-            <div>
-                <div class="stat-num">{{ $solicitudes->where('estado', 'cotizada')->count() }}</div>
-                <div class="stat-lbl">Cotizadas</div>
-            </div>
-        </div>
+    @php
+        // Cada tarjeta deja en la lista solo lo que dice; gráficas con las mismas solicitudes.
+        $totalSol = $solicitudes->count();
+        $nuevas = $solicitudes->where('estado', 'nueva');
+        $cotizadas = $solicitudes->where('estado', 'cotizada');
+        $pctNuevas = \App\Support\KpiSerie::pct($nuevas->count(), $totalSol);
+    @endphp
+    <div class="kpi-row">
+        <x-ui.kpi :value="$totalSol" label="Solicitudes recibidas" color="blue" grafica="linea"
+                  :serie="\App\Support\KpiSerie::mensual($solicitudes, 'created_at', acumulado: true)"
+                  :filtro="['checks' => ['estado' => []]]" titulo="Ver todas las solicitudes">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="$nuevas->count()" :label="'Sin atender · '.$pctNuevas.'% del total'" color="amber" grafica="dona"
+                  :pct="$pctNuevas" :leyenda-num="$totalSol - $nuevas->count()" leyenda="atendidas"
+                  :filtro="['checks' => ['estado' => ['Nueva']]]" titulo="Ver solo las solicitudes nuevas, sin atender">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="$cotizadas->count()" label="Cotizadas" color="green" grafica="barras"
+                  :serie="\App\Support\KpiSerie::mensual($cotizadas, 'created_at')"
+                  :filtro="['checks' => ['estado' => ['Cotizada']]]" titulo="Ver solo las solicitudes ya cotizadas">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 6L9 17l-5-5"/></svg></x-slot:icon>
+        </x-ui.kpi>
     </div>
 
     {{-- ===================== Búsqueda y filtros ===================== --}}
@@ -196,8 +191,6 @@
     <p class="f-conteo" id="fConteo"></p>
 
     <style>
-        .sw-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; margin-bottom:16px; }
-        .sw-stats .stat-ico svg { width:20px; height:20px; }
         .sw-table { width:100%; border-collapse:collapse; }
         .sw-mono { font-variant-numeric:tabular-nums; font-size:13px; color:var(--muted); white-space:nowrap; }
         .sw-resumen { max-width:320px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }

@@ -9,11 +9,9 @@
         /* Evita el salto inicial mientras se carga el diseño completo del listado. */
         .content-actions { display:flex; align-items:center; gap:10px; }
         .f-search { flex:1 1 auto; min-width:0; }
-        .mv-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
         .mv-table-wrap { overflow:hidden; }
         .mv-table { width:100%; min-width:980px; border-collapse:collapse; }
         @media (max-width:700px) {
-            .mv-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
             .content-actions { flex-wrap:wrap; }
             .f-search { flex-basis:100%; }
         }
@@ -105,55 +103,33 @@
     </div>
 
     {{-- ===================== Métricas ===================== --}}
-    <div class="mv-stats">
-        <div class="card card--accent stat">
-            <span class="stat-ico blue">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
-            </span>
-            <div>
-                <div class="stat-num">{{ $resumen['movimientos'] }}</div>
-                <div class="stat-lbl">Movimientos registrados</div>
-            </div>
-            <span class="mv-stat-art" aria-hidden="true"><svg viewBox="0 0 120 100" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 34 58 15l42 19-42 20-40-20Z"/><path d="M18 34v38l40 20 42-20V34"/><path d="M58 54v38M78 25l23 11"/><path d="m70 67 25-13 12 6-25 14-12-7Z"/></svg></span>
-        </div>
-
-        <div class="card card--accent is-green stat">
-            <span class="stat-ico green">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
-            </span>
-            <div>
-                <div class="stat-num">{{ $resumen['entradas_mes'] }}</div>
-                <div class="stat-lbl">Entradas este mes</div>
-            </div>
-            <span class="mv-stat-art" aria-hidden="true"><svg viewBox="0 0 120 100" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 58 48 42l34 16-34 17-34-17Z"/><path d="M14 58v25l34 16 34-16V58M48 75v24"/><path d="M94 18v43M78 45l16 16 16-16"/><path d="M82 28h24"/></svg></span>
-        </div>
-
-        <div class="card card--accent stat">
-            <span class="stat-ico blue">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
-            </span>
-            <div>
-                <div class="stat-num">{{ $resumen['piezas'] }}</div>
-                <div class="stat-lbl">Piezas en inventario</div>
-            </div>
-            <span class="mv-stat-art" aria-hidden="true"><svg viewBox="0 0 120 100" fill="none" stroke="currentColor" stroke-width="2"><rect x="16" y="19" width="68" height="48" rx="4"/><path d="M28 78h44M40 67v11M60 67v11"/><rect x="27" y="29" width="45" height="27" rx="2"/><path d="m91 28 14 7v36l-14 7-14-7V35l14-7ZM77 43l14 7 14-7M91 50v28"/></svg></span>
-        </div>
-
-        <div class="card card--accent is-amber stat">
-            <span class="stat-ico orange">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            </span>
-            <div>
-                <div class="stat-num">{{ $resumen['en_proceso'] }}</div>
-                <div class="stat-lbl">
-                    En proceso, sin poder venderse
-                    @if ($resumen['en_proceso'] > 0)
-                        · <a href="{{ route('inventory.procesos.index') }}" class="link">ver</a>
-                    @endif
-                </div>
-            </div>
-            <span class="mv-stat-art" aria-hidden="true"><svg viewBox="0 0 120 100" fill="none" stroke="currentColor" stroke-width="2"><path d="M64 16a34 34 0 1 1-25 11"/><path d="M64 16v20l14 9"/><path d="m91 17 14 3-5 14"/><path d="m91 73 14 3-5 14"/></svg></span>
-        </div>
+    {{-- Cada tarjeta deja en la lista lo que dice; las gráficas salen de los movimientos reales. --}}
+    @php
+        $inicioMes = now()->startOfMonth()->format('Y-m-d');
+        $soloEntradasMes = ($filters['movement_types'] ?? []) === ['entrada'] && ($filters['desde'] ?? null) === $inicioMes;
+        $pctUsadas = \App\Support\KpiSerie::pct($kpis['piezas_usadas'], $resumen['piezas']);
+        $pctProceso = \App\Support\KpiSerie::pct($resumen['en_proceso'], $resumen['piezas']);
+    @endphp
+    <div class="kpi-row">
+        <x-ui.kpi :value="$resumen['movimientos']" label="Movimientos registrados" color="blue" grafica="barras" :serie="$kpis['movimientos']"
+                  :href="route('inventory.movimientos.index')" titulo="Ver todos los movimientos, sin filtros">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="$resumen['entradas_mes']" label="Entradas este mes" color="green" grafica="barras" :serie="$kpis['entradas']"
+                  :href="route('inventory.movimientos.index', ['movement_types' => ['entrada'], 'desde' => $inicioMes])"
+                  :href-quitar="route('inventory.movimientos.index')" :activo="$soloEntradasMes"
+                  :titulo="$soloEntradasMes ? 'Quitar el filtro y ver todo' : 'Ver solo las entradas de este mes'">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="$resumen['piezas']" :label="'Piezas en inventario · '.$pctUsadas.'% usadas'" color="blue" grafica="dona"
+                  :pct="$pctUsadas" :leyenda-num="$resumen['piezas'] - $kpis['piezas_usadas']" leyenda="nuevas">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="$resumen['en_proceso']" :label="'En proceso, sin poder venderse · '.$pctProceso.'% del inventario'" color="amber" grafica="dona"
+                  :pct="$pctProceso" :leyenda-num="$resumen['piezas'] - $resumen['en_proceso']" leyenda="vendibles"
+                  :href="route('inventory.procesos.index')" titulo="Ver las piezas en proceso">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></x-slot:icon>
+        </x-ui.kpi>
     </div>
 
     {{-- ===================== Búsqueda y filtros ===================== --}}
@@ -503,27 +479,6 @@
 
     <style>
         /* Solo lo propio de esta pantalla: lo demás vive en los partials. */
-        .mv-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:16px; }
-        .mv-stats .stat { position:relative; display:flex; align-items:center; gap:12px; min-height:74px; overflow:hidden; padding:13px 15px; border:1px solid #20508a; border-top:2px solid #1683f7; border-radius:12px; background:linear-gradient(135deg,#111b2e 0%,#12345c 100%); box-shadow:0 8px 18px rgba(2,20,52,.22); }
-        .mv-stats .stat::after { content:''; position:absolute; right:-10px; bottom:-28px; width:92px; height:74px; border-radius:12px; background:rgba(22,131,247,.10); transform:rotate(-16deg); box-shadow:26px -18px 0 rgba(22,131,247,.06), 48px -38px 0 rgba(22,131,247,.04); pointer-events:none; }
-        .mv-stats .stat:nth-child(2) { border-top-color:#30d158; background:linear-gradient(135deg,#111b2e 0%,#123d3d 100%); }
-        .mv-stats .stat:nth-child(2)::after { background:rgba(48,209,88,.12); box-shadow:26px -18px 0 rgba(48,209,88,.06), 48px -38px 0 rgba(48,209,88,.04); }
-        .mv-stats .stat:nth-child(3) { border-top-color:#1683f7; background:linear-gradient(135deg,#111b2e 0%,#12345c 100%); }
-        .mv-stats .stat:nth-child(4) { border-top-color:#ff9f0a; background:linear-gradient(135deg,#111b2e 0%,#3b2b1f 100%); }
-        .mv-stats .stat:nth-child(4)::after { background:rgba(255,159,10,.12); box-shadow:26px -18px 0 rgba(255,159,10,.06), 48px -38px 0 rgba(255,159,10,.04); }
-        .mv-stats .stat .stat-ico { position:relative; z-index:1; display:flex; align-items:center; justify-content:center; flex:0 0 44px; width:44px; height:44px; border-radius:12px; }
-        .mv-stats .stat .stat-ico svg { width:23px; height:23px; }
-        .mv-stats .stat > div { position:relative; z-index:1; min-width:0; }
-        .mv-stats .mv-stat-art { position:absolute; right:-3px; bottom:-18px; z-index:0; width:112px; height:96px; color:#69b4ff; opacity:.18; transform:rotate(-4deg); pointer-events:none; }
-        .mv-stats .mv-stat-art svg { width:100%; height:100%; }
-        .mv-stats .stat:nth-child(2) .mv-stat-art { color:#62e889; opacity:.16; transform:rotate(5deg); }
-        .mv-stats .stat:nth-child(3) .mv-stat-art { color:#69b4ff; opacity:.16; transform:rotate(-7deg); }
-        .mv-stats .stat:nth-child(4) .mv-stat-art { color:#ffc15c; opacity:.18; transform:rotate(5deg); }
-        .mv-stats .stat .stat-num { margin:0 0 3px; color:#f1f5f9; font-size:27px; line-height:1; font-weight:800; }
-        .mv-stats .stat .stat-lbl { color:#9db4d2; font-size:12px; line-height:1.25; }
-        .mv-stats .stat .link { color:#ffb52d; font-weight:700; }
-        @media (max-width:900px) { .mv-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-        @media (max-width:560px) { .mv-stats { grid-template-columns:1fr; } .mv-stats .stat { min-height:68px; } }
         .mv-table { width:100%; border-collapse:collapse; }
         .mv-product-cell { display:flex; align-items:center; gap:10px; min-width:220px; }
         .mv-product-image { display:block; flex:0 0 44px; width:44px; height:44px; object-fit:cover; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); }

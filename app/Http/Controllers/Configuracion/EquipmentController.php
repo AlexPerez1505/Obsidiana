@@ -9,6 +9,7 @@ use App\Models\EquipmentModel;
 use App\Models\EquipmentType;
 use App\Models\Subtype;
 use App\Services\Almacen\CatalogoDeEquipo;
+use App\Support\KpiSerie;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -40,6 +41,11 @@ class EquipmentController extends Controller
             'totalSubtypes' => Subtype::count(),
             'totalBrands' => Brand::count(),
             'totalModels' => EquipmentModel::count(),
+            // Gráficas chicas de las tarjetas: altas por mes de cada catálogo.
+            'serieTipos' => KpiSerie::mensual(EquipmentType::get(['created_at']), acumulado: true),
+            'serieSubtipos' => KpiSerie::mensual(Subtype::get(['created_at'])),
+            'serieMarcas' => KpiSerie::mensual(Brand::get(['created_at'])),
+            'serieModelos' => KpiSerie::mensual(EquipmentModel::get(['created_at']), acumulado: true),
         ]);
     }
 

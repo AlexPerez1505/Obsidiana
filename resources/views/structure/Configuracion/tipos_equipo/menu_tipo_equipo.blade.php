@@ -12,47 +12,20 @@
         </a>
     </div>
 
-    <div class="stats-grid" style="display:grid; grid-template-columns:repeat(4, 1fr); gap:18px; margin-bottom:22px;">
-        <div class="stat-card">
-            <div class="stat-icon" style="background:rgba(0,168,255,0.12); color:#00A8FF;">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/></svg>
-            </div>
-            <div class="stat-info">
-                <div class="stat-number">{{ number_format($totalTypes) }}</div>
-                <div class="stat-label">Tipos registrados</div>
-                <div class="stat-sublabel">Total activos</div>
-            </div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-icon" style="background:rgba(124,58,237,0.12); color:#A855F7;">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg>
-            </div>
-            <div class="stat-info">
-                <div class="stat-number">{{ number_format($totalSubtypes) }}</div>
-                <div class="stat-label">Subtipos registrados</div>
-                <div class="stat-sublabel">Total activos</div>
-            </div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-icon" style="background:rgba(34,197,94,0.12); color:#22C55E;">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
-            </div>
-            <div class="stat-info">
-                <div class="stat-number">{{ number_format($totalBrands) }}</div>
-                <div class="stat-label">Marcas registradas</div>
-                <div class="stat-sublabel">Total activos</div>
-            </div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-icon" style="background:rgba(249,115,22,0.12); color:#F97316;">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-            </div>
-            <div class="stat-info">
-                <div class="stat-number">{{ number_format($totalModels) }}</div>
-                <div class="stat-label">Modelos registrados</div>
-                <div class="stat-sublabel">Total activos</div>
-            </div>
-        </div>
+    {{-- Métricas del catálogo: informativas, la gráfica muestra las altas por mes. --}}
+    <div class="kpi-row">
+        <x-ui.kpi :value="number_format($totalTypes)" label="Tipos registrados" color="blue" grafica="linea" :serie="$serieTipos">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="number_format($totalSubtypes)" label="Subtipos registrados" color="blue" grafica="barras" :serie="$serieSubtipos">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="number_format($totalBrands)" label="Marcas registradas" color="green" grafica="barras" :serie="$serieMarcas">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="number_format($totalModels)" label="Modelos registrados" color="amber" grafica="linea" :serie="$serieModelos">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></x-slot:icon>
+        </x-ui.kpi>
     </div>
 
     <div class="catalog-card">

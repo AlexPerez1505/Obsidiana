@@ -12,16 +12,6 @@
     .approval-title { margin: 0; font-size: 32px; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; }
     .approval-sub { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.5; max-width: 760px; }
 
-    .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
-    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-    .stat-number { font-size: 28px; font-weight: 800; line-height: 1; }
-    .stat-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-    .stat-purple { border-left: 3px solid #a855f7; }
-    .stat-amber { border-left: 3px solid #f59e0b; }
-    .stat-blue { border-left: 3px solid #3b82f6; }
-    .stat-red { border-left: 3px solid #ef4444; }
-    .stat-green { border-left: 3px solid #22c55e; }
-    .stat-emerald { border-left: 3px solid #10b981; }
 
     .filters-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
     .filter-input { position: relative; flex: 1; min-width: 220px; }
@@ -128,31 +118,40 @@
         $userColors = ['#3b82f6', '#22c55e', '#a855f7', '#f59e0b', '#0ea5e9', '#ef4444'];
     @endphp
 
-    <div class="stats-row">
-        <div class="stat-card stat-amber">
-            <span class="stat-number" style="color:#f59e0b;">{{ $stats['por_hacer'] }}</span>
-            <span class="stat-label">Pendiente</span>
-        </div>
-        <div class="stat-card stat-blue">
-            <span class="stat-number" style="color:#3b82f6;">{{ $stats['en_curso'] }}</span>
-            <span class="stat-label">En curso</span>
-        </div>
-        <div class="stat-card stat-purple">
-            <span class="stat-number" style="color:#a855f7;">{{ $stats['en_revision'] }}</span>
-            <span class="stat-label">En revisión</span>
-        </div>
-        <div class="stat-card stat-red">
-            <span class="stat-number" style="color:#ef4444;">{{ $stats['cambios'] }}</span>
-            <span class="stat-label">Cambios solicitados</span>
-        </div>
-        <div class="stat-card stat-green">
-            <span class="stat-number" style="color:#22c55e;">{{ $stats['aprobado'] }}</span>
-            <span class="stat-label">Aprobado</span>
-        </div>
-        <div class="stat-card stat-emerald">
-            <span class="stat-number" style="color:#10b981;">{{ $stats['hecho'] }}</span>
-            <span class="stat-label">Hecho</span>
-        </div>
+    @php
+        // Tarjetas de métricas: cada una deja en la tabla solo lo que dice y su gráfica sale de las mismas piezas.
+        $kpiSerie = \App\Support\KpiSerie::class;
+        $totalPiezas = $tasks->count();
+        $serieNuevas = $kpiSerie::mensual($tasks->where('status', 'pendiente'), 'created_at');
+        $serieAprobadas = $kpiSerie::mensual($tasks->where('status', 'completada'), fn ($t) => $t->review_date ?? $t->updated_at);
+        $pctCurso = $kpiSerie::pct($stats['en_curso'], $totalPiezas);
+        $pctRevision = $kpiSerie::pct($stats['en_revision'], $totalPiezas);
+        $pctCambios = $kpiSerie::pct($stats['cambios'], $stats['por_hacer']);
+    @endphp
+    <div class="kpi-row">
+        <x-ui.kpi :value="$stats['por_hacer']" label="Pendiente" color="amber" grafica="barras" :serie="$serieNuevas"
+                  :filtro="['select' => ['#filterStatus' => 'pendiente']]" titulo="Ver solo las piezas pendientes">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="$stats['en_curso']" :label="'En curso · '.$pctCurso.'%'" color="blue" grafica="dona"
+                  :pct="$pctCurso" :leyenda-num="$totalPiezas" leyenda="piezas"
+                  :filtro="['select' => ['#filterStatus' => 'curso']]" titulo="Ver las piezas en proceso o en revisión">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="$stats['en_revision']" :label="'En revisión · '.$pctRevision.'%'" color="blue" grafica="dona"
+                  :pct="$pctRevision" :leyenda-num="$totalPiezas" leyenda="piezas"
+                  :filtro="['select' => ['#filterStatus' => 'revision']]" titulo="Ver solo las piezas en revisión">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="$stats['cambios']" :label="'Cambios solicitados · '.$pctCambios.'%'" color="danger" grafica="dona"
+                  :pct="$pctCambios" :leyenda-num="$stats['por_hacer']" leyenda="pendientes"
+                  :filtro="['select' => ['#filterStatus' => 'cambios']]" titulo="Ver solo las piezas con cambios solicitados">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="$stats['aprobado']" label="Aprobado" color="green" grafica="barras" :serie="$serieAprobadas"
+                  :filtro="['select' => ['#filterStatus' => 'completada']]" titulo="Ver solo las piezas aprobadas">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 6L9 17l-5-5"/></svg></x-slot:icon>
+        </x-ui.kpi>
     </div>
 
     <div class="filters-row">
@@ -171,6 +170,9 @@
             @foreach (['pendiente' => 'Pendiente', 'en_proceso' => 'En curso', 'revision' => 'En revisión', 'completada' => 'Aprobado'] as $value => $label)
                 <option value="{{ $value }}">{{ $label }}</option>
             @endforeach
+            {{-- Grupos que usan las tarjetas: en curso + revisión, y pendientes con cambios pedidos. --}}
+            <option value="curso">En curso o en revisión</option>
+            <option value="cambios">Cambios solicitados</option>
         </select>
         <button class="filter-pill" type="button" onclick="resetFilters()">Restablecer</button>
     </div>
@@ -220,7 +222,7 @@
                             'linked_piece' => $task->linked_piece,
                         ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
                     @endphp
-                    <tr data-title="{{ strtolower($task->title) }}" data-category="{{ strtolower($task->category ?? '') }}" data-status="{{ $status }}" data-json="{{ $taskJson }}" onclick="openApprovalModalFromElement(this)">
+                    <tr data-title="{{ strtolower($task->title) }}" data-category="{{ strtolower($task->category ?? '') }}" data-status="{{ $status }}" data-cambios="{{ $status === 'pendiente' && ! is_null($task->rejection_comment) ? '1' : '0' }}" data-json="{{ $taskJson }}" onclick="openApprovalModalFromElement(this)">
                         <td>
                             <div class="td-piece">
                                 <span class="piece-title">{{ $task->title }}</span>
@@ -475,9 +477,14 @@
             const title = row.dataset.title;
             const rowCat = row.dataset.category;
             const rowStatus = row.dataset.status;
+            // "curso" y "cambios" son grupos de las tarjetas de arriba.
+            const okStatus = !status
+                || (status === 'curso' && (rowStatus === 'en_proceso' || rowStatus === 'revision'))
+                || (status === 'cambios' && row.dataset.cambios === '1')
+                || rowStatus === status;
             const show = (!q || title.includes(q)) &&
                          (!cat || rowCat === cat) &&
-                         (!status || rowStatus === status);
+                         okStatus;
             row.style.display = show ? '' : 'none';
         });
     }

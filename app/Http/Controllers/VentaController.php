@@ -6,6 +6,7 @@ use App\Models\Congress;
 use App\Models\Cotizacion;
 use App\Models\Customer;
 use App\Models\Venta;
+use App\Support\KpiSerie;
 use App\Services\Cotizaciones\BuscadorCotizador;
 use App\Services\Ventas\DocumentosDeVenta;
 use App\Services\Ventas\OperacionRechazada;
@@ -28,11 +29,16 @@ class VentaController extends Controller
     ) {
     }
 
-    public function index(): View
+    public function index(Request $request): View
     {
+        // Filtro de estado en el servidor (?estado=), para no quedarse en la página 1.
+        $estado = in_array($request->query('estado'), ['borrador', 'confirmada', 'facturada', 'cancelada'], true)
+            ? $request->query('estado') : null;
+
         // items: para mostrar qué se vendió en cada fila sin abrirla.
         // Cada asesor ve las suyas, salvo que tenga permiso de ver todas.
         $ventas = Venta::visiblesPara(auth()->user())
+            ->when($estado, fn ($q) => $q->where('estado', $estado))
             ->with(['customer', 'seller', 'items'])
             ->latest()
             ->paginate(20)
@@ -71,8 +77,17 @@ class VentaController extends Controller
             ];
         });
 
+        // Gráficas de las tarjetas: mismas ventas visibles, últimos 6 meses.
+        $paraGraficas = (clone $visibles)->get(['id', 'estado', 'total', 'created_at']);
+        $facturadas = $paraGraficas->where('estado', 'facturada')->count();
+
         return view('structure.commercial_management.ventas.index', [
             'ventas' => $ventas,
+            'estadoActivo' => $estado,
+            'serieTotal' => KpiSerie::mensual($paraGraficas, 'created_at', acumulado: true),
+            'serieConfirmadas' => KpiSerie::mensual($paraGraficas->where('estado', 'confirmada'), 'created_at'),
+            'pctFacturadas' => KpiSerie::pct($facturadas, $paraGraficas->count()),
+            'serieMonto' => KpiSerie::mensual($paraGraficas, 'created_at', fn ($v) => $v->total),
             'total' => (clone $visibles)->count(),
             // Las ventas nuevas se guardan como "borrador" y se muestran como
             // "Registrada" en la interfaz mientras no estén confirmadas,

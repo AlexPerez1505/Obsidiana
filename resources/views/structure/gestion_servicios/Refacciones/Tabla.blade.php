@@ -5,7 +5,6 @@
 @push('head')
 @include('partials.tabla-filtrable.estilos')
 <style>
-    .cl-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; margin-bottom:16px; }
     .cl-table { width:100%; border-collapse:collapse; }
 </style>
 @endpush
@@ -18,36 +17,20 @@
         </a>
     </div>
 
-    <div class="cl-stats">
-        <div class="card card--accent stat">
-            <span class="stat-ico blue">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/></svg>
-            </span>
-            <div>
-                <div class="stat-num">{{ number_format($totalRefacciones) }}</div>
-                <div class="stat-lbl">Total de refacciones</div>
-            </div>
-        </div>
-
-        <div class="card card--accent is-green stat">
-            <span class="stat-ico green">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-            </span>
-            <div>
-                <div class="stat-num">{{ number_format($totalStock) }}</div>
-                <div class="stat-lbl">Stock total</div>
-            </div>
-        </div>
-
-        <div class="card card--accent is-amber stat">
-            <span class="stat-ico orange">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M9 12l2 2 4-4"/></svg>
-            </span>
-            <div>
-                <div class="stat-num">{{ number_format($totalCompatible) }}</div>
-                <div class="stat-lbl">Con compatibilidad</div>
-            </div>
-        </div>
+    @php
+        $pctCompatibles = \App\Support\KpiSerie::pct($totalCompatible, $totalRefacciones);
+    @endphp
+    {{-- Métricas del catálogo: informativas, con gráficas de los datos reales. --}}
+    <div class="kpi-row">
+        <x-ui.kpi :value="number_format($totalRefacciones)" label="Total de refacciones" color="blue" grafica="linea" :serie="$serieRefacciones">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="number_format($totalStock)" label="Stock total · por mes de alta" color="green" grafica="barras" :serie="$serieStock">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></x-slot:icon>
+        </x-ui.kpi>
+        <x-ui.kpi :value="number_format($totalCompatible)" :label="'Con compatibilidad · '.$pctCompatibles.'%'" color="amber" grafica="dona" :pct="$pctCompatibles" :leyenda-num="$totalRefacciones" leyenda="refacciones">
+            <x-slot:icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M9 12l2 2 4-4"/></svg></x-slot:icon>
+        </x-ui.kpi>
     </div>
 
     <div class="f-toolbar">
