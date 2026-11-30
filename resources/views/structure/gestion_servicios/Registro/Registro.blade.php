@@ -48,7 +48,7 @@
 .badge.ok { background:var(--green-soft); color:var(--green); }
 .badge.warn { background:var(--accent-soft); color:var(--accent); }
 
-.form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:18px; margin-top:18px; }
+.form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:18px; margin-top:18px; }
 .form-group label { font-size:13px; font-weight:700; margin-bottom:6px; display:block; }
 .form-group input, .form-group select, .form-group textarea { width:100%; padding:11px 12px; border:1px solid var(--border); border-radius:9px; background:var(--surface); color:var(--text); font-size:14px; }
 .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color:var(--primary); outline:none; }
@@ -62,9 +62,9 @@
 .upload-card .remove-evidence { position:absolute; top:6px; right:6px; width:22px; height:22px; background:var(--danger, #ff4a4a); color:#fff; border:none; border-radius:50%; cursor:pointer; font-size:14px; line-height:1; display:flex; align-items:center; justify-content:center; z-index:10; }
 .signature-box { border:1px dashed var(--border); border-radius:12px; width:100%; height:120px; touch-action:none; }
 
-.combobox { position:relative; display:flex; align-items:center; }
-.combobox input { padding-right:38px; }
-.combobox-arrow { position:absolute; right:10px; top:50%; transform:translateY(-50%); background:transparent; border:none; color:var(--muted); cursor:pointer; padding:4px; display:flex; align-items:center; justify-content:center; }
+.combobox { position:relative; display:flex; align-items:center; width:100%; min-width:0; }
+.combobox input { min-width:0; padding-right:48px; }
+.combobox-arrow { position:absolute; right:8px; top:50%; z-index:2; transform:translateY(-50%); background:transparent; border:none; color:var(--muted); cursor:pointer; padding:7px; display:flex; align-items:center; justify-content:center; }
 .combobox-list { position:absolute; top:calc(100% + 6px); left:0; right:0; max-height:220px; overflow-y:auto; background:var(--surface); border:1px solid var(--border); border-radius:9px; box-shadow:var(--shadow); z-index:100; list-style:none; margin:0; padding:6px 0; display:none; }
 .combobox-list.open { display:block; }
 .combobox-list li { padding:10px 14px; cursor:pointer; color:var(--text); font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -72,6 +72,10 @@
 .combobox-list .no-results { color:var(--muted); cursor:default; text-align:center; font-size:13px; }
 
 .hidden { display:none !important; }
+
+@media (max-width: 760px) {
+    .form-grid { grid-template-columns:1fr; gap:14px; }
+}
 </style>
 @endpush
 
