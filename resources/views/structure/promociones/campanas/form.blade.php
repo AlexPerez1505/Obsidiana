@@ -105,6 +105,15 @@
                                 <div class="mk-f"><label for="monto_max">Hasta</label><div class="mk-affix pre"><span>$</span><input id="monto_max" type="number" min="0" step="0.01" name="filtros[monto_max]" class="mk-in" value="{{ $f['monto_max'] ?? '' }}" placeholder="Sin tope"></div></div>
                             </div>
                             <div data-seg="productos"><div class="mk-ac"><input id="segProdBuscar" class="mk-in" placeholder="Productos que compró" autocomplete="off"><div id="segProdLista" class="mk-ac-list"></div></div><div id="segProdChips" class="mk-tags"></div></div>
+                            <div class="mk-catbox">
+                                <p class="mk-h4" style="margin:0 0 8px;">Categorías <span class="mk-muted" style="font-weight:400;">(puedes elegir varias)</span></p>
+                                <div id="segCatChips" class="mk-cat-chips"></div>
+                                <p class="mk-hint" id="segCatHint" style="margin:8px 0 0;"></p>
+                                <div id="segCatClientes" class="mk-cat-clientes" hidden>
+                                    <p class="mk-h4" style="margin:12px 0 6px;">Clientes de la categoría seleccionada</p>
+                                    <div id="segCatClientesLista" class="mk-cat-clientes-lista"></div>
+                                </div>
+                            </div>
                             <div data-seg="manual" class="mk-clsel">
                                 <div class="mk-clsel-bar">
                                     <input id="cliFiltro" class="mk-in" placeholder="Buscar por nombre o teléfono" autocomplete="off">
@@ -201,6 +210,14 @@
     .mk-clsel-fila .n small { color:var(--muted); font-size:12px; }
     .mk-clsel-fila.no { cursor:not-allowed; opacity:.65; }
     .mk-clsel-vacio { padding:16px; color:var(--muted); font-size:13px; text-align:center; }
+    .mk-cat-chips { display:flex; flex-wrap:wrap; gap:8px; }
+    .mk-cat-chip { border:1px solid var(--border); border-radius:999px; background:var(--surface-2); color:var(--text); padding:8px 12px; font:inherit; font-size:12px; cursor:pointer; }
+    .mk-cat-chip:hover { border-color:var(--primary); }
+    .mk-cat-chip.on { border-color:var(--primary); background:var(--primary); color:#fff; }
+    .mk-cat-clientes { margin-top:4px; padding-top:10px; border-top:1px solid var(--border); }
+    .mk-cat-clientes-lista { display:flex; flex-wrap:wrap; gap:6px 14px; }
+    .mk-cat-cliente { display:inline-flex; align-items:center; gap:6px; color:var(--text); font-size:12px; }
+    .mk-cat-cliente::before { content:'•'; color:var(--primary); font-size:16px; line-height:1; }
     /* ¿Está todo bien? */
     .mk-chk-t { margin:4px 0 8px; font-weight:700; font-size:14px; }
     .mk-chk-t.ok { color:var(--green); } .mk-chk-t.warn { color:var(--accent); } .mk-chk-t.error { color:var(--danger); }
@@ -232,6 +249,7 @@
         paso: 1, sucio: false, enviando: false,
         items: @json($itemsJs),
         segProductos: @json($productosSegmento->map(fn ($p) => ['clave' => $p['clave'], 'nombre' => $p['nombre']])->values()),
+        segCategorias: @json(collect($f['categorias'] ?? [])->map('intval')->values()),
         clientes: @json($clientesIniciales->map(fn ($c) => ['id' => $c->id, 'nombre' => trim($c->nombre.' '.$c->apellido)])->values()),
         aud: null,
     };
@@ -278,6 +296,27 @@
     function pintarSeg() {
         $('segProdChips').innerHTML = st.segProductos.map((x, i) => chip(x.nombre, `data-qsp="${i}"`)).join('');
     }
+    const CATEGORIAS = @json($categoriasSegmento);
+    function pintarCategorias() {
+        $('segCatChips').innerHTML = CATEGORIAS.length
+            ? CATEGORIAS.map(c => `<button type="button" class="mk-cat-chip ${st.segCategorias.includes(+c.id) ? 'on' : ''}" data-cat="${c.id}">${esc(c.nombre)} <span>· ${c.clientes}</span></button>`).join('')
+            : '<span class="mk-hint">No hay categorías registradas en el catálogo.</span>';
+        $('segCatHint').textContent = st.segCategorias.length ? `${st.segCategorias.length} categoría(s) seleccionada(s)` : 'Selecciona una o varias categorías.';
+    }
+    function pintarClientesCategoria(clientes = []) {
+        const box = $('segCatClientes');
+        box.hidden = !st.segCategorias.length;
+        if (!st.segCategorias.length) return;
+        $('segCatClientesLista').innerHTML = clientes.length
+            ? clientes.map(nombre => `<span class="mk-cat-cliente">${esc(nombre)}</span>`).join('')
+            : '<span class="mk-hint">No hay clientes elegibles para la selección actual.</span>';
+    }
+    $('segCatChips').addEventListener('click', e => {
+        const b = e.target.closest('[data-cat]'); if (!b) return;
+        const id = +b.dataset.cat;
+        st.segCategorias = st.segCategorias.includes(id) ? st.segCategorias.filter(x => x !== id) : [...st.segCategorias, id];
+        pintarCategorias(); pintarClientesCategoria(); audiencia(); revisarTodo(); st.sucio = true;
+    });
     buscador($('segProdBuscar'), $('segProdLista'), R.productos, d => `<span>${esc(d.nombre)} <small>${esc(d.modelo || '')}</small></span>`,
         d => { const k = d.tipo_item + '-' + d.id; if (!st.segProductos.some(x => x.clave === k)) st.segProductos.push({ clave: k, nombre: d.nombre }); pintarSeg(); audiencia(); });
     document.querySelector('[data-paso="2"]').addEventListener('click', e => {
@@ -289,7 +328,7 @@
     function filtros() {
         const s = seg();
         return { modo: s === 'manual' ? 'manual' : 'segmento', segmento: s === 'manual' ? null : s, dias: $('dias').value, min_compras: $('min_compras').value,
-                 monto_min: $('monto_min').value, monto_max: $('monto_max').value, productos: st.segProductos.map(x => x.clave), clientes: st.clientes.map(x => x.id) };
+                 monto_min: $('monto_min').value, monto_max: $('monto_max').value, productos: st.segProductos.map(x => x.clave), categorias: st.segCategorias, clientes: st.clientes.map(x => x.id) };
     }
     function mostrarSeg() { const s = seg(); document.querySelectorAll('[data-seg]').forEach(el => el.hidden = !el.dataset.seg.split(' ').includes(s)); }
     document.querySelectorAll('[name="seg_ui"]').forEach(r => r.addEventListener('change', () => { mostrarSeg(); audiencia(); }));
@@ -301,6 +340,7 @@
             const d = await api(R.audiencia, { method: 'POST', body: { filtros: filtros() } });
             st.aud = d;
             revisarTodo();
+            pintarClientesCategoria(d.muestra || []);
             $('audN').textContent = d.elegibles.toLocaleString('es-MX');
             const e = d.excluidos, partes = [];
             if (e.sin_consentimiento) partes.push(`${e.sin_consentimiento} sin consentimiento`);
@@ -521,6 +561,7 @@
         const fl = filtros();
         $('f_modo').value = fl.modo; $('f_segmento').value = fl.segmento || 'todos';
         if (fl.modo === 'segmento' && fl.segmento === 'productos') st.segProductos.forEach(p => add('filtros[productos][]', p.clave));
+        if (st.segCategorias.length) st.segCategorias.forEach(id => add('filtros[categorias][]', id));
         if (fl.modo === 'manual') st.clientes.forEach(c => add('filtros[clientes][]', c.id));
         $('programar_para_h').value = cuando() === 'programar' ? $('programar_para').value : '';
         if ($('quitarProg')) $('quitarProg').value = cuando() === 'programar' ? 0 : 1;
@@ -540,7 +581,7 @@
     }, true);
     window.addEventListener('beforeunload', e => { if (st.sucio && !st.enviando) { e.preventDefault(); e.returnValue = ''; } });
 
-    pintarItems(); pintarSeg(); mostrarSeg(); vistaPrevia(); progVis(); audiencia(); revisarTodo();
+    pintarItems(); pintarSeg(); pintarCategorias(); pintarClientesCategoria(); mostrarSeg(); vistaPrevia(); progVis(); audiencia(); revisarTodo();
     // Si el servidor regresó errores, abrir el paso que los tiene.
     const pasoErr = @json($errors->has('filtros.clientes') ? 2 : ($errors->hasAny(['vigencia_fin', 'programar_para']) ? 3 : 1));
     irA(@json($errors->any()) ? pasoErr : 1);

@@ -8,6 +8,7 @@ use App\Models\CampanaDestinatario;
 use App\Models\CampanaItem;
 use App\Models\Cupon;
 use App\Models\Customer;
+use App\Models\EquipmentType;
 use App\Models\MktEvento;
 use App\Services\Promociones\Audiencia;
 use App\Services\Promociones\CatalogoOferta;
@@ -299,6 +300,7 @@ class CampanaController extends Controller
                 ->orderBy('codigo')->get(),
             'itemsIniciales' => $this->catalogo->itemsDe($campana),
             'productosSegmento' => $this->catalogo->resolver((array) ($campana->filtros['productos'] ?? [])),
+            'categoriasSegmento' => $this->categoriasSegmento(),
             'clientesIniciales' => Customer::whereIn('id', (array) ($campana->filtros['clientes'] ?? []))->get(['id', 'nombre', 'apellido', 'telefono']),
             'segmentos' => Audiencia::SEGMENTOS,
             // Solo las aprobadas en Meta que sirven para campañas (4 variables y botón con enlace).
@@ -341,6 +343,8 @@ class CampanaController extends Controller
             'filtros.min_compras' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'filtros.productos' => ['nullable', 'array'],
             'filtros.productos.*' => ['string', 'regex:/^(producto|paquete)-\d+$/'],
+            'filtros.categorias' => ['nullable', 'array'],
+            'filtros.categorias.*' => ['integer', 'exists:equipment_types,id'],
             'filtros.monto_min' => ['nullable', 'numeric', 'min:0'],
             'filtros.monto_max' => ['nullable', 'numeric', 'gte:filtros.monto_min'],
             'filtros.clientes' => ['nullable', 'array', 'required_if:filtros.modo,manual'],
@@ -396,6 +400,7 @@ class CampanaController extends Controller
             'dias' => isset($f['dias']) && $f['dias'] !== '' ? (int) $f['dias'] : null,
             'min_compras' => isset($f['min_compras']) && $f['min_compras'] !== '' ? (int) $f['min_compras'] : null,
             'productos' => array_values(array_unique((array) ($f['productos'] ?? []))) ?: null,
+            'categorias' => array_values(array_unique(array_map('intval', (array) ($f['categorias'] ?? [])))) ?: null,
             'monto_min' => isset($f['monto_min']) && $f['monto_min'] !== '' ? (float) $f['monto_min'] : null,
             'monto_max' => isset($f['monto_max']) && $f['monto_max'] !== '' ? (float) $f['monto_max'] : null,
             'clientes' => $modo === 'manual' ? array_values(array_unique(array_map('intval', (array) ($f['clientes'] ?? [])))) : null,
@@ -409,5 +414,17 @@ class CampanaController extends Controller
             [$tipo, $id] = explode('-', $clave, 2);
             CampanaItem::create(['campana_id' => $c->id, 'tipo_item' => $tipo, 'ref_id' => (int) $id, 'orden' => $orden]);
         }
+    }
+
+    private function categoriasSegmento()
+    {
+        $conteos = Customer::query()->where('activo', true)->whereNotNull('categoria_id')
+            ->selectRaw('categoria_id, COUNT(*) as total')->groupBy('categoria_id')->pluck('total', 'categoria_id');
+
+        return EquipmentType::query()->orderBy('name')->get(['id', 'name'])->map(fn ($tipo) => [
+            'id' => $tipo->id,
+            'nombre' => $tipo->name,
+            'clientes' => (int) ($conteos[$tipo->id] ?? 0),
+        ])->values();
     }
 }
