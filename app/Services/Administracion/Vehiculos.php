@@ -164,6 +164,28 @@ class Vehiculos
         Storage::disk('public')->delete($archivos);
     }
 
+    /** Eliminación definitiva para vehículos de prueba, incluida su historia. */
+    public function eliminarConHistorial(Vehicle $vehicle): void
+    {
+        $archivos = array_filter([
+            ...($vehicle->photos ?? []),
+            ...array_map(fn ($c) => $vehicle->{$c}, self::DOCUMENTOS),
+        ]);
+
+        DB::transaction(function () use ($vehicle): void {
+            foreach (['vehiculo_combustible', 'vehiculo_mantenimientos', 'rutas', 'viatics', 'trips'] as $tabla) {
+                if (\Illuminate\Support\Facades\Schema::hasTable($tabla)
+                    && \Illuminate\Support\Facades\Schema::hasColumn($tabla, 'vehicle_id')) {
+                    DB::table($tabla)->where('vehicle_id', $vehicle->id)->delete();
+                }
+            }
+
+            $vehicle->delete();
+        });
+
+        Storage::disk('public')->delete($archivos);
+    }
+
     /** Búsqueda por placa, marca, modelo o VIN, y filtro por estado. */
     public function consulta(?string $buscar, ?string $estado): Builder
     {

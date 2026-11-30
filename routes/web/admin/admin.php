@@ -77,6 +77,7 @@ Route::middleware(['auth', 'verified', 'approved', 'admin'])->prefix('admin')->n
     Route::get('/vehiculos/{vehicle}/editar', [VehicleController::class, 'edit'])->name('vehicles.edit');
     Route::put('/vehiculos/{vehicle}', [VehicleController::class, 'update'])->name('vehicles.update');
     Route::delete('/vehiculos/{vehicle}', [VehicleController::class, 'destroy'])->name('vehicles.destroy');
+    Route::delete('/vehiculos/{vehicle}/eliminar-definitivo', [VehicleController::class, 'destroyDefinitivo'])->name('vehicles.destroyDefinitivo');
 
     Route::get('/viaticos', [ViaticController::class, 'index'])->withoutMiddleware('admin')->middleware('can:viaticos.ver')->name('viatics.index');
     Route::get('/viaticos/exportar-pdf', [ViaticController::class, 'exportPdf'])->withoutMiddleware('admin')->middleware('can:viaticos.ver')->name('viatics.export');
