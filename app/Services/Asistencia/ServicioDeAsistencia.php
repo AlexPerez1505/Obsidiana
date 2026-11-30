@@ -417,7 +417,38 @@ class ServicioDeAsistencia
     public function consultaEmpleados(): \Illuminate\Database\Eloquent\Builder
     {
         return User::with('horario')->where('status', User::STATUS_APPROVED)
+            ->where('asistencia_exenta', false)
             ->whereHas('horario', fn ($q) => $q->where('active', true));
+    }
+
+    /** Marca a la persona para que RH no le lleve control de asistencia. */
+    public function alternarExencion(User $user): bool
+    {
+        $user->forceFill(['asistencia_exenta' => ! $user->asistencia_exenta])->save();
+
+        return (bool) $user->asistencia_exenta;
+    }
+
+    /** Elimina únicamente las checadas manuales del día; las de huella no se tocan. */
+    public function eliminarChecadasManuales(User $user, Carbon $dia): int
+    {
+        $dia = $dia->copy()->startOfDay();
+        $punches = AttendancePunch::validas()
+            ->where('user_id', $user->id)
+            ->whereDate('work_date', $dia)
+            ->where('method', 'manual')
+            ->get();
+
+        foreach ($punches as $punch) {
+            $punch->delete();
+        }
+
+        if ($punches->isNotEmpty()) {
+            $this->renumerar($user->id, $dia);
+            $this->recalcularDia($user, $dia);
+        }
+
+        return $punches->count();
     }
 
     /**

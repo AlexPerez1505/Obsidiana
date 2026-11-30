@@ -128,6 +128,7 @@
                 $e = R::ESTADOS[$f['estado']];
                 $j = $f['justificacion'];
                 $validas = $f['checadas']->whereNull('voided_at');
+                $tieneManual = $validas->contains(fn ($p) => $p->method === 'manual');
                 if ($f['estado'] === 'completo' && ($f['temprano'] || $f['retardo'])) {
                     $e = ['texto' => $f['temprano'] ? 'Salió antes' : 'Con retardo', 'tono' => 'warn'];
                 }
@@ -153,6 +154,23 @@
                             <span class="rh-chip {{ $jt }}">{{ [J::PENDIENTE => 'Se le pidió justificar', J::RESPONDIDA => 'Justificó · por revisar', J::ACEPTADA => 'Justificación aceptada', J::RECHAZADA => 'Justificación rechazada'][$j->estado] }}</span>
                         @endif
                         <span class="rh-chip {{ $tono }}">{{ $e['texto'] }}</span>
+                        @if ($puedeAdministrar)
+                            <div class="ck-menu" data-ck-menu-wrap>
+                                <button type="button" class="ck-menu-btn" aria-label="Opciones de {{ $u->name }}" data-ck-menu>⋮</button>
+                                <div class="ck-menu-pop" data-ck-menu-pop hidden>
+                                    <form method="POST" action="{{ route('asistencia.checadas.alternar-exencion', $u) }}">@csrf
+                                        <button type="submit">{{ $u->asistencia_exenta ? 'Volver a incluir en Checadas' : 'Este usuario no checa' }}</button>
+                                    </form>
+                                    @if ($tieneManual)
+                                        <form method="POST" action="{{ route('asistencia.checadas.tarjeta-manual.destroy', $u) }}" data-confirm="Se eliminarán las checadas manuales de {{ $u->name }} del día seleccionado. Las checadas de huella no se tocarán." data-confirm-title="Eliminar tarjeta manual" data-confirm-ok="Eliminar" data-confirm-danger>
+                                            @csrf @method('DELETE')
+                                            <input type="hidden" name="fecha" value="{{ $dia->toDateString() }}">
+                                            <button type="submit" class="danger">Eliminar tarjeta manual</button>
+                                        </form>
+                                    @endif
+                                </div>
+                            </div>
+                        @endif
                         <svg class="rh-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
                     </div>
                 </div>
@@ -338,6 +356,13 @@
         .ck-regs li.anul .ck-rh, .ck-regs li.anul .ck-rt { text-decoration:line-through; color:var(--muted); }
         .ck-mini { padding:4px 10px; font-size:12px; }
         .ck-links { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+        .ck-menu { position:relative; z-index:5; }
+        .ck-menu-btn { width:28px; height:28px; padding:0; border:1px solid var(--border); border-radius:7px; background:var(--surface-2); color:var(--text); cursor:pointer; font-size:20px; line-height:20px; }
+        .ck-menu-pop { position:absolute; right:0; top:34px; min-width:210px; padding:5px; border:1px solid var(--border); border-radius:9px; background:var(--surface); box-shadow:0 12px 30px rgba(0,0,0,.25); }
+        .ck-menu-pop form { margin:0; }
+        .ck-menu-pop button { width:100%; padding:8px 10px; border:0; border-radius:6px; background:transparent; color:var(--text); text-align:left; font:inherit; font-size:12px; cursor:pointer; }
+        .ck-menu-pop button:hover { background:var(--surface-2); }
+        .ck-menu-pop button.danger { color:var(--danger); }
 
         @media (max-width: 760px) {
             .ck-p .rh-acc-h { flex-wrap:wrap; }
@@ -366,6 +391,17 @@
             var nada = document.querySelector('.ck-nada'); if (nada) nada.hidden = vistos > 0 || !document.querySelector('.ck-p');
         }
         document.addEventListener('click', function (e) {
+            var menu = e.target.closest('[data-ck-menu]');
+            if (menu) {
+                e.preventDefault(); e.stopPropagation();
+                var pop = menu.parentElement.querySelector('[data-ck-menu-pop]');
+                document.querySelectorAll('[data-ck-menu-pop]').forEach(function (x) { if (x !== pop) x.hidden = true; });
+                pop.hidden = !pop.hidden;
+                return;
+            }
+            if (!e.target.closest('[data-ck-menu-wrap]')) {
+                document.querySelectorAll('[data-ck-menu-pop]').forEach(function (x) { x.hidden = true; });
+            }
             var b = e.target.closest('[data-ck-grupo]'); if (!b) return;
             document.querySelectorAll('[data-ck-grupo]').forEach(function (x) { x.classList.toggle('on', x === b); });
             grupo = b.dataset.ckGrupo; filtrar();

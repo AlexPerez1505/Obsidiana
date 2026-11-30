@@ -25,7 +25,7 @@ class MensajeCampana
             MensajePlantilla::limpiarVariable($nombre, 60),
             MensajePlantilla::limpiarVariable($campana->mensaje, 600),
             $cupon ? $cupon->codigo : 'sin código: el precio ya incluye la promoción',
-            $vence ? $vence->format('d/m/Y') : 'agotar existencias',
+            $vence ? 'el '.$vence->format('d/m/Y') : 'agotar existencias',
         ];
     }
 
