@@ -44,6 +44,10 @@ class JustificacionesDeAsistencia
      */
     public function pedir(User $user, Carbon $dia, string $problema, string $detalle, User $quien): bool
     {
+        if ($user->asistencia_exenta) {
+            throw ValidationException::withMessages(['justificacion' => "{$user->name} está configurado para no checar."]);
+        }
+
         $j = AsistenciaJustificacion::firstOrNew(['user_id' => $user->id, 'work_date' => $dia->toDateString()]);
 
         // Solo se vuelve a pedir lo que RH rechazó

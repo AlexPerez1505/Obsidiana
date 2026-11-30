@@ -36,6 +36,8 @@ Route::middleware(['auth', 'verified', 'approved'])->prefix('rh/asistencia')->na
     Route::middleware('can:asistencia.gestionar')->group(function () {
         Route::post('/checadas/manual', [AsistenciaController::class, 'checadaManual'])->name('checadas.manual');
         Route::post('/checadas/{punch}/anular', [AsistenciaController::class, 'anular'])->name('checadas.anular');
+        Route::post('/checadas/{user}/alternar-exencion', [AsistenciaController::class, 'alternarExencion'])->name('checadas.alternar-exencion');
+        Route::delete('/checadas/{user}/tarjeta-manual', [AsistenciaController::class, 'eliminarTarjetaManual'])->name('checadas.tarjeta-manual.destroy');
         Route::post('/checadas/justificar', [JustificacionesController::class, 'pedir'])->name('justificaciones.pedir');
         Route::post('/justificaciones/{justificacion}/aceptar', [JustificacionesController::class, 'aceptar'])->name('justificaciones.aceptar');
         Route::post('/justificaciones/{justificacion}/rechazar', [JustificacionesController::class, 'rechazar'])->name('justificaciones.rechazar');

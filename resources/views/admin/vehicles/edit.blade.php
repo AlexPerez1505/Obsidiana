@@ -112,6 +112,14 @@
                 <button type="submit" class="btn btn--danger">Eliminar</button>
             </form>
         @endunless
+        @if ($motivoNoEliminar)
+            <form method="POST" action="{{ route('admin.vehicles.destroyDefinitivo', $vehicle) }}"
+                  data-confirm="Vas a eliminar definitivamente el vehículo {{ $vehicle->plate_number }} y toda su historia de prueba (combustible, mantenimientos, rutas, viáticos y viajes). Esta acción no se puede deshacer. ¿Continuar?">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="btn btn--danger">Eliminar definitivamente</button>
+            </form>
+        @endif
     </div>
 
     <style>

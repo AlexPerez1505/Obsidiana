@@ -79,4 +79,13 @@ class VehicleController extends Controller
 
         return redirect()->route('admin.vehicles.index')->with('status', 'Vehículo '.$placa.' eliminado.');
     }
+
+    public function destroyDefinitivo(Vehicle $vehicle): RedirectResponse
+    {
+        $placa = $vehicle->plate_number;
+        $this->vehiculos->eliminarConHistorial($vehicle);
+
+        return redirect()->route('admin.vehicles.index')
+            ->with('status', 'Vehículo de prueba '.$placa.' y su historial fueron eliminados definitivamente.');
+    }
 }

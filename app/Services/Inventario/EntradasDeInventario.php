@@ -8,6 +8,8 @@ use App\Models\OrdenSalida;
 use App\Models\PiezaProceso;
 use App\Models\Producto;
 use App\Models\ProductoSerial;
+use App\Models\Venta;
+use App\Models\VentaItem;
 use App\Services\RutaDeProcesos;
 use App\Support\ChecklistRecepcion;
 use App\Support\PrecioVisible;
@@ -624,6 +626,55 @@ class EntradasDeInventario
                 ->with('venta')
                 ->first()
             : null;
+    }
+
+    public function cancelarSalida(InventoryMovement $movimiento, ?User $quien = null): void
+    {
+        if ($movimiento->movement_type !== InventoryMovement::TYPE_EXIT) {
+            throw new OperacionRechazada('movimiento', 'Solo se pueden cancelar movimientos de salida.');
+        }
+
+        if ($movimiento->salidaCancelada()) {
+            throw new OperacionRechazada('movimiento', 'Esta salida ya está cancelada.');
+        }
+
+        if ($movimiento->entregado_en !== null) {
+            throw new OperacionRechazada('movimiento', 'No se puede cancelar una salida ya entregada físicamente.');
+        }
+
+        $ventaItemId = data_get($movimiento->metadata, 'venta_item_id');
+        $item = $ventaItemId ? VentaItem::with(['venta.customer'])->find($ventaItemId) : null;
+        $venta = $item?->venta;
+
+        if (! $venta && $movimiento->reference) {
+            $venta = Venta::with('customer')->where('folio', $movimiento->reference)->first();
+        }
+
+        if ($venta) {
+            $cliente = trim(($venta->customer?->nombre ?? '').' '.($venta->customer?->apellido ?? ''))
+                ?: 'cliente no identificado';
+            throw new OperacionRechazada(
+                'movimiento',
+                "No se puede cancelar {$movimiento->folio}: está asociada a la venta {$venta->folio} del cliente {$cliente}. Cancela la venta desde Ventas para liberar correctamente el inventario."
+            );
+        }
+
+        $orden = $movimiento->reference
+            ? OrdenSalida::whereHas('venta', fn ($q) => $q->where('folio', $movimiento->reference))->first()
+            : null;
+
+        if ($orden) {
+            throw new OperacionRechazada(
+                'movimiento',
+                "No se puede cancelar {$movimiento->folio}: está asociada a la orden de salida {$orden->folio}."
+            );
+        }
+
+        $metadata = $movimiento->metadata ?? [];
+        $metadata['salida_cancelada'] = true;
+        $metadata['salida_cancelada_en'] = now()->toIso8601String();
+        $metadata['salida_cancelada_por'] = $quien?->id;
+        $movimiento->update(['metadata' => $metadata]);
     }
 
     /**

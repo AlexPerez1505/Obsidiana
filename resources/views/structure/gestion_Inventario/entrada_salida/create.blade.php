@@ -309,6 +309,7 @@
                 </div>
             </div>
 
+            <div class="entrada-paso-principal">
             <x-ui.card class="entrada-paso-intro" style="margin-bottom:18px;">
                 <div class="entrada-card-title">
                     <span class="entrada-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg></span>
@@ -352,6 +353,7 @@
                 @endif
             </x-ui.card>
 
+            <div class="entrada-paso-compartida-wrap">
             <x-ui.card class="entrada-paso-compartida" style="margin-bottom:18px;" data-foto-compartida-opcion>
                 <label><input type="checkbox" name="foto_compartida" value="1" data-foto-compartida @checked(old('foto_compartida'))>
                     Usar las mismas fotos para todas las piezas</label>
@@ -366,8 +368,21 @@
                     @error('foto_compartida_paths')<p class="err">{{ $message }}</p>@enderror
                 </div>
             </x-ui.card>
+            </div>
 
-            <div id="piezas-rows"></div>
+            <div class="entrada-paso-piezas-lista">
+                <div class="entrada-paso-subtitulo">
+                    <div class="entrada-card-title">
+                        <span class="entrada-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg></span>
+                        <span><strong>Piezas del equipo (<b data-eco-cantidad>1</b>)</strong><small>Registra las piezas, su número de serie y evidencia.</small></span>
+                        <button type="button" class="btn btn--primary entrada-agregar-pieza" data-agregar-pieza><span aria-hidden="true">＋</span> Agregar pieza</button>
+                    </div>
+                </div>
+                <div id="piezas-rows"></div>
+            </div>
+            </div>
+
+            <div class="entrada-paso-sidebar">
 
             <x-ui.card class="entrada-paso-catalogo" style="margin-top:18px;">
                 <div class="entrada-card-title">
@@ -379,24 +394,43 @@
                     Productos y en las cotizaciones. Si el modelo ya tiene una, puedes saltarte esto.
                 </p>
 
-                <div id="imagen-actual-wrap" style="display:none; margin-bottom:14px;">
+                <div id="imagen-actual-wrap" class="catalogo-preview" hidden>
                     <img id="imagen-actual" src="" alt="Foto actual del producto"
-                         style="width:100px; height:100px; object-fit:cover; border-radius:9px; border:1px solid var(--border);">
-                    <p class="campo-nota" style="margin:6px 0 0;">Ya tiene foto. Sube otra solo si quieres cambiarla.</p>
+                         alt="Foto actual del producto">
+                    <div class="catalogo-preview-actions">
+                        <button type="button" class="catalogo-icon-btn" data-catalogo-editar aria-label="Cambiar foto">✎</button>
+                        <button type="button" class="catalogo-icon-btn catalogo-icon-btn--danger" data-catalogo-eliminar aria-label="Quitar foto">⌫</button>
+                    </div>
                 </div>
 
                 {{-- Se sube en pedazos al elegirla: sin límite de tamaño y en
                      cualquier formato de imagen. Solo viaja su ruta. --}}
-                <x-ui.form-group label="Imagen del producto" for="imagen">
+                <div class="catalogo-selector">
+                    <label for="imagen" class="catalogo-elegir">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M8 8l4-4 4 4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>
+                        <span>Elegir archivo</span>
+                    </label>
                     <input type="file" id="imagen" accept="image/*,.heic,.heif,.tif,.tiff,.dng,.cr2,.cr3,.nef,.arw,.orf,.rw2,.raf" data-foto-catalogo>
                     <input type="hidden" name="imagen_path" value="{{ old('imagen_path') }}" data-foto-catalogo-path>
-                    <small class="campo-nota" data-foto-catalogo-nota>
+                    <small class="campo-nota catalogo-formatos" data-foto-catalogo-nota>
                         @if (old('imagen_path')) Foto ya subida. Elige otra solo si quieres cambiarla.
                         @else Cualquier formato de imagen (JPG, PNG, HEIC, WEBP, TIFF, RAW...) y de cualquier tamaño.
                         @endif
                     </small>
-                </x-ui.form-group>
+                </div>
             </x-ui.card>
+                <x-ui.card class="entrada-paso-resumen" data-paso-resumen>
+                    <div class="entrada-card-title">
+                        <span class="entrada-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span>
+                        <x-ui.section-title style="margin:0 0 6px;">Resumen del paso</x-ui.section-title>
+                    </div>
+                    <div class="entrada-resumen-lista">
+                        <div><span class="entrada-resumen-icon">◇</span><span>Piezas registradas</span><b data-piezas-registradas>1</b></div>
+                        <div><span class="entrada-resumen-icon">▧</span><span>Piezas con evidencia</span><b data-piezas-con-evidencia>0</b></div>
+                        <div class="pendientes"><span class="entrada-resumen-icon">!</span><span>Piezas pendientes</span><b data-piezas-pendientes>1</b></div>
+                    </div>
+                </x-ui.card>
+            </div>
         </section>
 
         {{-- ============================================================

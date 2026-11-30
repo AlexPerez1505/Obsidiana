@@ -60,7 +60,9 @@ class ResumenDeChecadas
 
         // Quien checó pero ya no está en la lista de empleados (se le quitó el
         // horario después) también aparece: su checada existe.
-        $sueltos = User::whereIn('id', $checadas->keys()->diff($empleados->pluck('id')))->get();
+        $sueltos = User::whereIn('id', $checadas->keys()->diff($empleados->pluck('id')))
+            ->where('asistencia_exenta', false)
+            ->get();
 
         $justificaciones = AsistenciaJustificacion::whereDate('work_date', $dia)
             ->when($soloEmpleado, fn ($q) => $q->where('user_id', $soloEmpleado))

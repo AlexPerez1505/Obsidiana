@@ -115,6 +115,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'verification_code_expires_at' => 'datetime',
             'verification_code_sent_at' => 'datetime',
             'is_admin' => 'boolean',
+            'asistencia_exenta' => 'boolean',
             'approved_at' => 'datetime',
             'password' => 'hashed',
             'fecha_ingreso' => 'date',

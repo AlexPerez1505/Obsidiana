@@ -37,6 +37,30 @@ class DocumentosDeVenta
         ]);
     }
 
+    /** Documento interno para preparar y revisar el equipo en almacén. */
+    public function almacen(Venta $venta): Response
+    {
+        $venta->load(['customer', 'seller', 'items', 'pagos', 'fichas']);
+
+        $pdf = Pdf::loadView('structure.commercial_management.ventas.pdf', [
+            'venta' => $venta,
+            'mostrarPrecios' => false,
+            'mostrarTotal' => false,
+            'leyendaPdf' => 'Documento interno de almacen · Sin precios de partidas',
+            'tituloPdf' => 'Almacen',
+            'urlPublicaPdf' => $venta->public_token
+                ? route('publico.venta', $venta->public_token)
+                : null,
+        ])->setPaper('letter');
+
+        $unido = FusionadorPdf::unir($pdf->output(), $venta->fichas, AnexosVenta::paraAlmacen($venta));
+
+        return response($unido['contenido'], 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "inline; filename=\"Almacen-{$venta->folio}.pdf\"",
+        ]);
+    }
+
     /** Contrato de compraventa a plazos. */
     public function contrato(Venta $venta): Response
     {

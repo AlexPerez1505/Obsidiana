@@ -4,6 +4,11 @@
         const form = document.getElementById('form-entrada');
         if (!form) return;
 
+        // No recuperar la posición anterior del navegador al volver a abrir
+        // la entrada: cada paso debe comenzar desde su encabezado.
+        if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+        window.scrollTo(0, 0);
+
         const barra = document.getElementById('pasos');
         const navCuenta = form.querySelector('[data-nav-cuenta]');
         const btnAtras = form.querySelector('[data-ir="atras"]');
@@ -105,7 +110,8 @@
             actual = indice;
             mostrar();
             // En el teléfono el paso siguiente empieza fuera de pantalla.
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+            requestAnimationFrame(() => window.scrollTo(0, 0));
         }
 
         /*

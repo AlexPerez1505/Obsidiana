@@ -68,7 +68,9 @@ class MaterialRequestController extends Controller
             // La tabla de aprobaciones los muestra; sin ellos la pantalla
             // tronaba con "Undefined array key requester".
             'requester' => $materialRequest->requester?->name ?? 'Sin usuario',
+            'reviewer' => $materialRequest->reviewer?->name ?? 'Sin revisar',
             'registered_at' => ($materialRequest->submitted_at ?? $materialRequest->created_at)?->format('Y-m-d H:i') ?? '—',
+            'reviewed_at' => $materialRequest->reviewed_at?->format('Y-m-d H:i') ?? 'Sin revisar',
             'status' => $materialRequest->status,
             'status_label' => SolicitudesDeMaterial::etiquetaEstado($materialRequest->status),
             'status_class' => match ($materialRequest->status) {

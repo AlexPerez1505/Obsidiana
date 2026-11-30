@@ -4,7 +4,9 @@ namespace App\Services\Administracion;
 
 use App\Models\MaterialRequest;
 use App\Models\User;
+use App\Notifications\MaterialRequestSubmitted;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
 
 /**
@@ -94,7 +96,7 @@ class SolicitudesDeMaterial
      */
     public function registrar(array $data, User $quien, string $origen = 'admin_materiales_form'): MaterialRequest
     {
-        return MaterialRequest::create([
+        $solicitud = MaterialRequest::create([
             'folio' => $this->siguienteFolio(),
             'category' => $data['category'],
             'material_name' => $data['material_name'],
@@ -110,6 +112,24 @@ class SolicitudesDeMaterial
                 'source' => $origen,
             ],
         ]);
+
+        $solicitud->load('requester');
+
+        $administradores = User::query()
+            ->where('status', User::STATUS_APPROVED)
+            ->where(function (Builder $query): void {
+                $query->where('is_admin', true)
+                    ->orWhereHas('roles', fn (Builder $roleQuery) => $roleQuery
+                        ->where('name', User::ROL_ADMIN)
+                        ->where('is_active', true));
+            })
+            ->get();
+
+        if ($administradores->isNotEmpty()) {
+            Notification::send($administradores, new MaterialRequestSubmitted($solicitud));
+        }
+
+        return $solicitud;
     }
 
     /** Aprueba (con la cantidad pedida) o rechaza. Devuelve si se aprobó. */

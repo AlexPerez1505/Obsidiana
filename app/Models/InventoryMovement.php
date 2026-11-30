@@ -78,7 +78,14 @@ class InventoryMovement extends Model
     /** ¿Es una salida que todavía no se entrega físicamente? */
     public function ventaPendienteDeEntrega(): bool
     {
-        return $this->movement_type === self::TYPE_EXIT && $this->entregado_en === null;
+        return $this->movement_type === self::TYPE_EXIT
+            && $this->entregado_en === null
+            && ! $this->salidaCancelada();
+    }
+
+    public function salidaCancelada(): bool
+    {
+        return (bool) data_get($this->metadata, 'salida_cancelada', false);
     }
 
     public function entregada(): bool
@@ -90,6 +97,7 @@ class InventoryMovement extends Model
     public function tipoVista(): string
     {
         return match (true) {
+            $this->salidaCancelada() => 'cancelada',
             $this->ventaPendienteDeEntrega() => 'vendido',
             default => $this->movement_type,
         };
@@ -100,6 +108,7 @@ class InventoryMovement extends Model
         return match ($this->tipoVista()) {
             self::TYPE_ENTRY => 'Entrada',
             'vendido' => 'Vendido',
+            'cancelada' => 'Cancelada',
             self::TYPE_EXIT => 'Salida',
             self::TYPE_TRANSFER => 'Transferencia',
             default => ucfirst($this->movement_type),
@@ -181,6 +190,10 @@ class InventoryMovement extends Model
 
     public function estadoTono(): string
     {
+        if ($this->salidaCancelada()) {
+            return 'gray';
+        }
+
         return match ($this->movement_type) {
             self::TYPE_ENTRY => 'green',
             self::TYPE_EXIT => 'red',

@@ -72,6 +72,7 @@ class AsistenciaController extends Controller
             'empleados' => $this->asistencia->empleados(),
             'filtroEmpleado' => $request->get('empleado'),
             'puedeGestionar' => $request->user()->can('asistencia.gestionar'),
+            'puedeAdministrar' => $request->user()->isAdmin(),
         ]);
     }
 
@@ -81,6 +82,10 @@ class AsistenciaController extends Controller
         $data = $request->validate(ServicioDeAsistencia::reglasChecadaManual(), ServicioDeAsistencia::mensajesChecadaManual());
 
         $user = User::findOrFail($data['user_id']);
+
+        if ($user->asistencia_exenta) {
+            return back()->withErrors(['user_id' => $user->name.' está configurado para no checar.']);
+        }
 
         // Una hora en el futuro regresa al formulario con el error en "hora"
         $this->asistencia->registrarManual($user, $data['fecha'], $data['hora'], $data['motivo'], $request->user()->id);
@@ -95,6 +100,29 @@ class AsistenciaController extends Controller
         $this->asistencia->anular($punch, $request->user()->id, $data['motivo']);
 
         return back()->with('status', 'Checada anulada. Queda en el historial con su motivo.');
+    }
+
+    public function alternarExencion(Request $request, User $user): RedirectResponse
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+
+        $exenta = $this->asistencia->alternarExencion($user);
+
+        return back()->with('status', $exenta
+            ? $user->name.' ya no se incluirá en Checadas ni recibirá avisos de asistencia.'
+            : $user->name.' volverá a incluirse en el control de asistencia.');
+    }
+
+    public function eliminarTarjetaManual(Request $request, User $user): RedirectResponse
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+
+        $data = $request->validate(['fecha' => ['required', 'date']]);
+        $eliminadas = $this->asistencia->eliminarChecadasManuales($user, Carbon::parse($data['fecha']));
+
+        return back()->with('status', $eliminadas
+            ? "Se eliminaron {$eliminadas} checada(s) manual(es) de {$user->name}."
+            : 'No había checadas manuales para eliminar en ese día.');
     }
 
     /** Cierra un día (genera faltas automáticas) o lo recalcula completo. */

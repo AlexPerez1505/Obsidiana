@@ -50,6 +50,8 @@
         ->all();
 
     $leyenda = $leyenda ?? 'Precios en MXN';
+    $mostrarPrecios = $mostrarPrecios ?? true;
+    $mostrarTotal = $mostrarTotal ?? $mostrarPrecios;
 
     $items = $doc->items;
     $cliente = trim(($doc->customer->nombre ?? '') . ' ' . ($doc->customer->apellido ?? ''));
@@ -61,6 +63,10 @@
     $soloTexto = isset($doc->fichas) ? $doc->fichas->filter(fn ($f) => ! $f->archivo && $f->contenido) : collect();
 
     $hayBanco = count($cuentasBanco) > 0;
+    if (! $mostrarPrecios) {
+        $terminos = collect();
+        $hayBanco = false;
+    }
 @endphp
 <!DOCTYPE html>
 <html lang="es">
@@ -263,7 +269,7 @@
     <tr class="cab">
         <td colspan="2">Concepto</td>
         <td class="c" style="width:11%;">Cant.</td>
-        <td class="r" style="width:22%;">Importe</td>
+        @if ($mostrarPrecios)<td class="r" style="width:22%;">Importe</td>@endif
     </tr>
     @foreach ($items as $it)
         <tr class="fila">
@@ -287,7 +293,7 @@
                 @include('structure.commercial_management._paquete_contenido', ['it' => $it, 'pdf' => true])
             </td>
             <td class="c">{{ $it->cantidad }}</td>
-            <td class="r">
+            @if ($mostrarPrecios)<td class="r">
                 @if ($it->es_regalo)
                     <span class="regalo">Regalo</span>
                 @else
@@ -296,12 +302,14 @@
                         <div class="uni">${{ number_format($it->precio_unitario + $it->sobreprecio, 2) }} c/u</div>
                     @endif
                 @endif
-            </td>
+            </td>@endif
         </tr>
     @endforeach
 </table>
 
+@if ($mostrarPrecios || $mostrarTotal)
 <table class="totales">
+    @if ($mostrarPrecios)
     <tr><td>Subtotal</td><td class="v">${{ number_format($doc->subtotal, 2) }}</td></tr>
     @if ($doc->descuento_monto > 0)
         <tr><td>Descuento</td><td class="v">-${{ number_format($doc->descuento_monto, 2) }}</td></tr>
@@ -318,28 +326,30 @@
     @if ($doc->aplica_iva)
         <tr><td>IVA 16%</td><td class="v">${{ number_format($doc->iva_monto, 2) }}</td></tr>
     @endif
+    @endif
     <tr class="granTotal"><td class="e">Total</td><td class="v">${{ number_format($doc->total, 2) }}</td></tr>
-    @if ($doc->valor_a_cuenta > 0)
+    @if ($mostrarPrecios && $doc->valor_a_cuenta > 0)
         <tr class="aparte"><td>A financiar</td><td class="v r">${{ number_format($doc->total_contrato, 2) }}</td></tr>
     @endif
 </table>
+@endif
 
 @if (count($doc->equipos_a_cuenta ?? []))
     {{-- Lo que el cliente entrega a cuenta, con su tipo, subtipo, marca y modelo. --}}
-    <p class="parrafo" style="margin-bottom:4px;"><b>Equipo a cuenta</b>@if ($doc->valor_a_cuenta > 0) (valor ${{ number_format($doc->valor_a_cuenta, 2) }})@endif</p>
+    <p class="parrafo" style="margin-bottom:4px;"><b>Equipo a cuenta</b>@if ($mostrarPrecios && $doc->valor_a_cuenta > 0) (valor ${{ number_format($doc->valor_a_cuenta, 2) }})@endif</p>
     <table style="width:100%; border-collapse:collapse; font-size:9.5px; margin-bottom:10px;">
         <tr>
             @foreach (\App\Support\EquiposACuenta::ETIQUETAS as $et)
                 <th style="text-align:left; padding:4px 6px; border-bottom:1px solid #cbd5e1; color:#475569;">{{ $et }}</th>
             @endforeach
-            <th style="text-align:right; padding:4px 6px; border-bottom:1px solid #cbd5e1; color:#475569;">Valor</th>
+            @if ($mostrarPrecios)<th style="text-align:right; padding:4px 6px; border-bottom:1px solid #cbd5e1; color:#475569;">Valor</th>@endif
         </tr>
         @foreach ($doc->equipos_a_cuenta as $r)
             <tr>
                 @foreach (array_keys(\App\Support\EquiposACuenta::ETIQUETAS) as $c)
                     <td style="padding:4px 6px; border-bottom:1px solid #eef2f7;">{{ ($r[$c] ?? '') !== '' ? $r[$c] : '—' }}</td>
                 @endforeach
-                <td style="padding:4px 6px; border-bottom:1px solid #eef2f7; text-align:right; white-space:nowrap;">{{ (float) ($r['valor'] ?? 0) > 0 ? '$'.number_format((float) $r['valor'], 2) : '—' }}</td>
+                @if ($mostrarPrecios)<td style="padding:4px 6px; border-bottom:1px solid #eef2f7; text-align:right; white-space:nowrap;">{{ (float) ($r['valor'] ?? 0) > 0 ? '$'.number_format((float) $r['valor'], 2) : '—' }}</td>@endif
             </tr>
         @endforeach
     </table>
@@ -370,7 +380,7 @@
 @endif
 
 {{-- ===================== Hoja 2: pago y condiciones ===================== --}}
-@if ($financiado || $terminos || $hayBanco)
+@if ($mostrarPrecios && ($financiado || $terminos || $hayBanco))
     <div class="hoja">
         <h1 class="t">Forma de pago</h1>
 

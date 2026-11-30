@@ -263,6 +263,11 @@ class VentaController extends Controller
         return $this->documentos->venta($venta);
     }
 
+    public function pdfAlmacen(Venta $venta)
+    {
+        return $this->documentos->almacen($venta);
+    }
+
     /**
      * Contrato de compraventa a plazos.
      *
