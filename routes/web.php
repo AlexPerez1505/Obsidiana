@@ -93,6 +93,7 @@ require __DIR__.'/web/services/registro.php';
 require __DIR__.'/web/services/servicio_externo.php';
 require __DIR__.'/web/services/endoscopia.php';
 require __DIR__.'/web/services/refacciones.php';
+require __DIR__.'/web/services/servicio_tecnico.php';
 
 // Garantías
 require __DIR__.'/web/garantias.php';

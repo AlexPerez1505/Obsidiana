@@ -20,6 +20,7 @@ class RestrictMantenimientoAccess
     private const PERMITIDAS = [
         'mantenimiento.*',
         'gestion.servicios.*',
+        'st.*', // Órdenes de servicio técnico (cada acción pide además su permiso st.*)
         'qr.*',
         'dashboard.widgets.*', // no aplica: no tiene tablero general, pero no hace daño dejarlo
         'account',

@@ -1,0 +1,384 @@
+<?php
+
+namespace App\Http\Controllers\ServicioTecnico;
+
+use App\Http\Controllers\Controller;
+use App\Models\Customer;
+use App\Models\EquipmentType;
+use App\Models\EquipoCliente;
+use App\Models\OrdenServicio;
+use App\Models\OrdenServicioEvidencia;
+use App\Models\OrdenServicioPrueba;
+use App\Models\Refaccion;
+use App\Services\ServicioTecnico\OrdenesServicio;
+use App\Support\LogoPdf;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class OrdenServicioController extends Controller
+{
+    private const VISTAS = 'structure.servicio_tecnico.';
+
+    public function __construct(private readonly OrdenesServicio $ordenes)
+    {
+    }
+
+    /* ------------------------------- Bandejas ------------------------------- */
+
+    public function index(Request $request): View
+    {
+        $user = $request->user();
+        $base = OrdenServicio::query()->visiblesPara($user);
+
+        $conteos = (clone $base)->selectRaw('estado, count(*) n')->groupBy('estado')->pluck('n', 'estado');
+
+        $q = trim((string) $request->query('q'));
+        $ordenes = (clone $base)
+            ->with(['customer', 'equipo', 'ingeniero', 'venta.cobros'])
+            ->when($request->query('estado'), fn ($w, $e) => $w->whereIn('estado', explode(',', (string) $e)))
+            ->when($request->query('ingeniero'), fn ($w, $i) => $i === 'sin' ? $w->whereNull('ingeniero_id') : $w->where('ingeniero_id', $i))
+            ->when($request->query('saldo') === 'con', fn ($w) => $w->whereHas('venta', fn ($v) => $v->where('estado', '!=', 'cancelada')
+                ->whereRaw('total > (SELECT COALESCE(SUM(c.monto), 0) FROM cobros c WHERE c.venta_id = ventas.id)')))
+            ->when($request->query('saldo') === 'sin_venta', fn ($w) => $w->whereIn('estado', [OrdenServicio::LISTA_DEVOLUCION, OrdenServicio::ENTREGADA])
+                ->where('sin_cargos', false)->whereDoesntHave('venta'))
+            ->when($request->query('desde'), fn ($w, $d) => $w->whereDate('recibida_en', '>=', $d))
+            ->when($request->query('hasta'), fn ($w, $d) => $w->whereDate('recibida_en', '<=', $d))
+            ->when($q !== '', function ($w) use ($q) {
+                $like = '%'.$q.'%';
+                $w->where(fn ($s) => $s->where('folio', 'like', $like)->orWhere('guia_entrada', 'like', $like)
+                    ->orWhereHas('customer', fn ($c) => $c->where('nombre', 'like', $like)->orWhere('apellido', 'like', $like))
+                    ->orWhereHas('equipo', fn ($e) => $e->where('modelo', 'like', $like)->orWhere('serie', 'like', $like)
+                        ->orWhere('marca', 'like', $like)->orWhere('inventario_cliente', 'like', $like)));
+            })
+            ->latest('id')
+            ->paginate(30)->withQueryString();
+
+        return view(self::VISTAS.'index', [
+            'ordenes' => $ordenes,
+            'conteos' => $conteos,
+            'ingenieros' => $user->can('st.ver_todas') ? $this->ordenes->ingenieros() : collect(),
+        ]);
+    }
+
+    public function misOrdenes(Request $request): View
+    {
+        $mias = OrdenServicio::query()->where('ingeniero_id', $request->user()->id)
+            ->with(['customer', 'equipo'])->latest('updated_at')->get();
+
+        return view(self::VISTAS.'mis_ordenes', [
+            'grupos' => [
+                'Regresadas de validación' => $mias->filter(fn ($o) => $o->regresadaDeValidacion()),
+                'Por revisar' => $mias->where('estado', OrdenServicio::ASIGNADA),
+                'En diagnóstico' => $mias->where('estado', OrdenServicio::EN_DIAGNOSTICO),
+                'Por reparar (cliente aprobó)' => $mias->where('estado', OrdenServicio::APROBADA),
+                'En reparación' => $mias->filter(fn ($o) => in_array($o->estado, [OrdenServicio::EN_REPARACION, OrdenServicio::AMPLIACION_PENDIENTE], true) && ! $o->regresadaDeValidacion()),
+                'Esperando refacción' => $mias->where('estado', OrdenServicio::ESPERA_REFACCION),
+                'Esperando al cliente' => $mias->whereIn('estado', [OrdenServicio::DIAGNOSTICO_PUBLICADO, OrdenServicio::ESPERANDO_DECISION])->take(15),
+            ],
+        ]);
+    }
+
+    /* ------------------------------- Recepción ------------------------------ */
+
+    public function create(Request $request): View
+    {
+        // "Recibir otro equipo de este envío": mismo cliente, contacto y guía.
+        $desde = $request->integer('desde') ? OrdenServicio::with(['customer', 'contacto'])->find($request->integer('desde')) : null;
+        if ($desde && ! $desde->visiblePara($request->user())) {
+            $desde = null;
+        }
+
+        return view(self::VISTAS.'recibir', [
+            'tipos' => EquipmentType::query()->orderBy('name')->get(['id', 'name']),
+            'desde' => $desde,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $request->merge(['serie' => in_array(mb_strtoupper(trim((string) $request->input('serie'))), ['S/N', 'SN', 'N/A', '-'], true) ? null : $request->input('serie')]);
+
+        $d = $request->validate([
+            'customer_id' => ['required', 'exists:clientes,id'],
+            'contacto_id' => ['nullable', 'integer'],
+            'contacto_nombre' => ['nullable', 'string', 'max:160'],
+            'contacto_puesto' => ['nullable', 'string', 'max:120'],
+            'contacto_telefono' => ['nullable', 'string', 'max:20'],
+            'contacto_correo' => ['nullable', 'email', 'max:160'],
+            'equipo_cliente_id' => ['nullable', 'integer'],
+            'equipment_type_id' => ['nullable', 'exists:equipment_types,id'],
+            'tipo' => ['nullable', 'string', 'max:120', 'required_without_all:equipo_cliente_id,equipment_type_id'],
+            'marca' => ['nullable', 'string', 'max:120'],
+            'modelo' => ['nullable', 'string', 'max:120'],
+            'serie' => ['nullable', 'string', 'max:120'],
+            'inventario_cliente' => ['nullable', 'string', 'max:120'],
+            'llegada' => ['required', Rule::in(['instalaciones', 'paqueteria'])],
+            'paqueteria_entrada' => ['nullable', 'string', 'max:80'],
+            'guia_entrada' => ['nullable', 'string', 'max:80', 'required_if:llegada,paqueteria'],
+            'falla_reportada' => ['required', 'string', 'max:3000'],
+            'condicion_fisica' => ['required', 'string', 'max:3000'],
+            'accesorios' => ['nullable', 'array'],
+            'accesorios.*' => ['string'],
+            'accesorios_otros' => ['nullable', 'string', 'max:300'],
+            'acepta_cargo_diagnostico' => ['nullable', 'boolean'],
+            'cargo_diagnostico' => ['nullable', 'numeric', 'min:0', 'required_if:acepta_cargo_diagnostico,1'],
+            'fotos' => ['required', 'array', 'min:1', 'max:20'],
+            'fotos.*' => ['file', 'mimes:jpg,jpeg,png,webp,heic,heif', 'max:15360'],
+        ], [
+            'customer_id.required' => 'Elige el cliente.',
+            'tipo.required_without_all' => 'Indica el tipo de equipo.',
+            'guia_entrada.required_if' => 'Escribe la guía con la que llegó.',
+            'falla_reportada.required' => 'Escribe la falla que reporta el cliente.',
+            'condicion_fisica.required' => 'Describe cómo llega el equipo (golpes, rayones, piezas sueltas…).',
+            'fotos.required' => 'Toma al menos una foto del equipo como llegó.',
+            'cargo_diagnostico.required_if' => 'Indica de cuánto es el cargo de diagnóstico que aceptó.',
+        ]);
+
+        if (empty($d['equipo_cliente_id']) && blank($d['serie'] ?? null) && ! $request->boolean('sin_serie')) {
+            return back()->withInput()->withErrors(['serie' => 'Escribe el número de serie, o marca «No tiene serie visible».']);
+        }
+
+        $orden = $this->ordenes->recibir($d, $request->file('fotos', []), $request->user());
+
+        return redirect()->route('st.show', $orden)
+            ->with('status', 'Se abrió la orden '.$orden->folio.'. Ya puedes descargar el comprobante de recepción.');
+    }
+
+    /** Buscador de clientes para la recepción. */
+    public function clientes(Request $request): JsonResponse
+    {
+        $q = trim((string) $request->query('q'));
+        if (mb_strlen($q) < 2) {
+            return response()->json(['clientes' => []]);
+        }
+
+        $digitos = preg_replace('/\D+/', '', $q);
+        $lista = Customer::query()
+            ->where(function ($w) use ($q, $digitos) {
+                $w->whereRaw("CONCAT_WS(' ', nombre, apellido) LIKE ?", ['%'.$q.'%']);
+                if (strlen($digitos) >= 4) {
+                    $w->orWhere('telefono', 'like', '%'.$digitos.'%');
+                }
+            })
+            ->orderBy('nombre')->limit(15)->get(['id', 'nombre', 'apellido', 'telefono', 'gmail', 'municipio', 'estado']);
+
+        return response()->json(['clientes' => $lista->map(fn ($c) => [
+            'id' => $c->id,
+            'nombre' => trim($c->nombre.' '.$c->apellido),
+            'detalle' => collect([$c->telefono, $c->municipio, $c->estado])->filter()->implode(' · '),
+        ])]);
+    }
+
+    /** Contactos y equipos que ya tiene el cliente. */
+    public function expediente(Customer $cliente): JsonResponse
+    {
+        $equipos = EquipoCliente::query()->where('customer_id', $cliente->id)->with(['garantia', 'ordenes'])->latest('id')->get();
+
+        return response()->json([
+            'contactos' => \App\Models\ClienteContacto::query()->where('customer_id', $cliente->id)->where('activo', true)
+                ->orderBy('nombre')->get(['id', 'nombre', 'puesto', 'telefono', 'correo']),
+            'equipos' => $equipos->map(function (EquipoCliente $e) {
+                $abierta = $e->ordenes->first(fn ($o) => in_array($o->estado, OrdenesServicio::ABIERTAS, true));
+
+                return [
+                    'id' => $e->id,
+                    'nombre' => $e->nombre(),
+                    'tipo' => $e->tipo,
+                    'serie' => $e->serie,
+                    'inventario' => $e->inventario_cliente,
+                    'servicios' => $e->ordenes->count(),
+                    'abierta' => $abierta?->folio,
+                    'garantia' => $e->garantia ? ['folio' => $e->garantia->folio, 'vence' => $e->garantia->vence?->format('d/m/Y'),
+                        'vigente' => $e->garantia->vence && $e->garantia->vence->isFuture()] : null,
+                ];
+            }),
+        ]);
+    }
+
+    /* -------------------------------- Detalle ------------------------------- */
+
+    public function show(Request $request, OrdenServicio $orden): View
+    {
+        $this->visible($request, $orden);
+        app(\App\Services\ServicioTecnico\Presupuestos::class)->revisarVencimientos($orden);
+        $orden->refresh()->load(['customer', 'contacto', 'equipo.garantia', 'ingeniero', 'receptor', 'evidencias.autor',
+            'asignaciones.ingeniero', 'asignaciones.anterior', 'asignaciones.asignadaPor', 'pruebas', 'eventos.usuario',
+            'presupuestos.conceptos', 'presupuestos.decisiones.capturista', 'presupuestos.creador', 'trabajos.autor',
+            'validaciones.validador', 'validaciones.pruebas', 'validador', 'venta.cobros', 'entregadaPor']);
+
+        $user = $request->user();
+        $reparaciones = app(\App\Services\ServicioTecnico\Reparaciones::class);
+
+        return view(self::VISTAS.'show', [
+            'o' => $orden,
+            'esIngeniero' => (int) $orden->ingeniero_id === (int) $user->id || $user->isAdmin(),
+            'ingenieros' => $user->can('st.asignar') ? $this->ordenes->ingenieros() : collect(),
+            'falta' => $this->ordenes->faltaParaPublicar($orden),
+            'faltaValidar' => $reparaciones->faltaParaValidar($orden),
+            'criterios' => $orden->estado === OrdenServicio::EN_VALIDACION ? $reparaciones->criterios($orden) : collect(),
+            'puedeValidar' => $user->can('st.validar') && (int) $orden->ingeniero_id !== (int) $user->id,
+            'verCostos' => $user->can('st.ver_costos'),
+            'mismoEnvio' => $orden->delMismoEnvio(),
+            'refacciones' => Refaccion::query()->orderBy('name')->limit(500)->get(['id', 'name', 'stock', 'price']),
+            'resultados' => OrdenServicioPrueba::RESULTADOS,
+        ]);
+    }
+
+    public function comprobante(Request $request, OrdenServicio $orden)
+    {
+        $this->visible($request, $orden);
+
+        return self::pdfComprobante($orden)->stream('Recepcion-'.$orden->folio.'.pdf');
+    }
+
+    /** El mismo comprobante sirve para el portal del cliente. */
+    public static function pdfComprobante(OrdenServicio $orden)
+    {
+        $orden->load(['customer', 'contacto', 'equipo', 'receptor', 'evidencias']);
+
+        $fotos = $orden->evidencias->where('etapa', 'recepcion')->where('publica', true)
+            ->filter(fn ($e) => $e->esImagen() && in_array($e->mime, ['image/jpeg', 'image/png', 'image/webp'], true))
+            ->take(4)
+            ->map(function ($e) {
+                $ruta = Storage::disk(OrdenesServicio::DISCO)->path($e->path);
+
+                return is_file($ruta) ? 'data:'.$e->mime.';base64,'.base64_encode(file_get_contents($ruta)) : null;
+            })->filter()->values();
+
+        return Pdf::loadView(self::VISTAS.'pdf.comprobante', [
+            'o' => $orden,
+            'logo' => LogoPdf::dataUri(),
+            'fotos' => $fotos,
+            'qr' => \App\Support\CodigoQr::dataUri($orden->urlCliente()),
+        ])->setPaper('letter');
+    }
+
+    /* -------------------------------- Acciones ------------------------------ */
+
+    public function asignar(Request $request, OrdenServicio $orden): RedirectResponse
+    {
+        $this->visible($request, $orden);
+        $d = $request->validate([
+            'ingeniero_id' => ['required', 'integer'],
+            'nota' => ['nullable', 'string', 'max:500'],
+        ], ['ingeniero_id.required' => 'Elige al ingeniero.']);
+
+        $orden = $this->ordenes->asignar($orden, (int) $d['ingeniero_id'], $d['nota'] ?? null, $request->user());
+
+        return back()->with('status', 'Se asignó '.$orden->folio.' a '.$orden->ingeniero->name.'. Ya le llegó el aviso.');
+    }
+
+    public function iniciarDiagnostico(Request $request, OrdenServicio $orden): RedirectResponse
+    {
+        $this->visible($request, $orden);
+        $this->ordenes->iniciarDiagnostico($orden, $request->user());
+
+        return back()->with('status', 'Diagnóstico iniciado. El cliente ya ve que su equipo está en revisión.');
+    }
+
+    public function guardarDiagnostico(Request $request, OrdenServicio $orden): RedirectResponse
+    {
+        $this->visible($request, $orden);
+        $d = $request->validate([
+            'falla_confirmada' => ['nullable', 'string', 'max:5000'],
+            'diagnostico_cliente' => ['nullable', 'string', 'max:5000'],
+            'trabajo_sugerido' => ['nullable', 'string', 'max:5000'],
+            'notas_internas' => ['nullable', 'string', 'max:5000'],
+            'pruebas' => ['nullable', 'array', 'max:60'],
+            'pruebas.*.prueba' => ['nullable', 'string', 'max:200'],
+            'pruebas.*.resultado' => ['nullable', Rule::in(array_keys(OrdenServicioPrueba::RESULTADOS))],
+            'pruebas.*.observacion' => ['nullable', 'string', 'max:500'],
+            'refacciones' => ['nullable', 'array', 'max:60'],
+            'refacciones.*.nombre' => ['nullable', 'string', 'max:255'],
+            'refacciones.*.cantidad' => ['nullable', 'integer', 'min:1', 'max:999'],
+            'refacciones.*.refaccion_id' => ['nullable', 'integer', 'exists:refacciones,id'],
+        ]);
+
+        $orden = $this->ordenes->guardarDiagnostico($orden, $d, $request->user());
+
+        if ($request->boolean('publicar')) {
+            $this->ordenes->publicarDiagnostico($orden, $request->user());
+
+            return back()->with('status', 'Se publicó el diagnóstico. El cliente ya lo puede ver en su seguimiento.');
+        }
+
+        return back()->with('status', 'Se guardó el diagnóstico. Todavía no lo ve el cliente.');
+    }
+
+    public function publicarDiagnostico(Request $request, OrdenServicio $orden): RedirectResponse
+    {
+        $this->visible($request, $orden);
+        $this->ordenes->publicarDiagnostico($orden, $request->user());
+
+        return back()->with('status', 'Se publicó el diagnóstico. El cliente ya lo puede ver en su seguimiento.');
+    }
+
+    public function subirEvidencias(Request $request, OrdenServicio $orden): RedirectResponse
+    {
+        $this->visible($request, $orden);
+        $d = $request->validate([
+            'etapa' => ['required', Rule::in(['recepcion', 'diagnostico', 'reparacion'])],
+            'momento' => ['nullable', Rule::in(array_keys(\App\Models\OrdenServicioEvidencia::MOMENTOS)), 'required_if:etapa,reparacion'],
+            'publica' => ['nullable', 'boolean'],
+            'archivos' => ['required', 'array', 'min:1', 'max:20'],
+            'archivos.*' => ['file', 'mimes:jpg,jpeg,png,webp,heic,heif,pdf,mp4,mov', 'max:30720'],
+        ], ['archivos.required' => 'Elige al menos un archivo.']);
+
+        $user = $request->user();
+        abort_unless($d['etapa'] === 'recepcion' ? $user->can('st.recibir') : ((int) $orden->ingeniero_id === (int) $user->id || $user->isAdmin()), 403);
+
+        $n = $this->ordenes->agregarEvidencias($orden, $request->file('archivos', []), $d['etapa'], $request->boolean('publica'), $user,
+            $d['etapa'] === 'reparacion' ? $d['momento'] : null);
+
+        return redirect(route('st.show', $orden).($d['etapa'] === 'reparacion' ? '#reparacion' : ''))->with('status', 'Se agregaron '.$n.' archivo(s).');
+    }
+
+    public function evidencia(Request $request, OrdenServicioEvidencia $evidencia)
+    {
+        $this->visible($request, $evidencia->orden);
+
+        return Storage::disk(OrdenesServicio::DISCO)->response($evidencia->path, $evidencia->nombre);
+    }
+
+    public function visibilidad(Request $request, OrdenServicioEvidencia $evidencia): RedirectResponse
+    {
+        $this->visible($request, $evidencia->orden);
+        $user = $request->user();
+        abort_unless((int) $evidencia->orden->ingeniero_id === (int) $user->id || $user->can('st.asignar'), 403);
+
+        $this->ordenes->cambiarVisibilidad($evidencia, $request->boolean('publica'), $user);
+
+        return back()->with('status', $request->boolean('publica') ? 'El cliente ya ve este archivo.' : 'Este archivo ya no lo ve el cliente.');
+    }
+
+    public function eliminarEvidencia(Request $request, OrdenServicioEvidencia $evidencia): RedirectResponse
+    {
+        $this->visible($request, $evidencia->orden);
+        $user = $request->user();
+        abort_unless((int) $evidencia->user_id === (int) $user->id || $user->can('st.asignar'), 403);
+
+        $this->ordenes->eliminarEvidencia($evidencia, $user);
+
+        return back()->with('status', 'Se eliminó el archivo.');
+    }
+
+    public function cancelar(Request $request, OrdenServicio $orden): RedirectResponse
+    {
+        $this->visible($request, $orden);
+        $d = $request->validate(['motivo' => ['required', 'string', 'min:5', 'max:1000']], ['motivo.required' => 'Escribe por qué se cancela.']);
+
+        $this->ordenes->cancelar($orden, $d['motivo'], $request->user());
+
+        return back()->with('status', 'Se canceló la orden.');
+    }
+
+    private function visible(Request $request, OrdenServicio $orden): void
+    {
+        abort_unless($orden->visiblePara($request->user()), 403);
+    }
+}

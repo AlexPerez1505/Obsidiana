@@ -129,6 +129,17 @@ class Venta extends Model
         return $query->where('estado', '!=', 'cancelada');
     }
 
+    /** Orden de servicio técnico que originó esta venta (si viene de una). */
+    public function ordenServicio(): BelongsTo
+    {
+        return $this->belongsTo(OrdenServicio::class, 'orden_servicio_id');
+    }
+
+    public function esDeServicio(): bool
+    {
+        return (bool) $this->orden_servicio_id;
+    }
+
     public function cancelada(): bool
     {
         return $this->estado === 'cancelada';

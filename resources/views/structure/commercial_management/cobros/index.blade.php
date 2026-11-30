@@ -7,6 +7,9 @@
                       :subtitle="trim(($venta->customer->nombre ?? '') . ' ' . ($venta->customer->apellido ?? ''))"
                       :back="route('commercial.ventas.show', $venta)">
         <a href="{{ route('commercial.ventas.pdf', $venta) }}" target="_blank" class="erp-btn ghost sm">PDF de la venta</a>
+        @if ($venta->orden_servicio_id && $venta->ordenServicio)
+            @can('st.ver')<a href="{{ route('st.show', $venta->ordenServicio) }}" class="erp-btn ghost sm">Orden {{ $venta->ordenServicio->folio }}</a>@endcan
+        @endif
     </x-ui.page-header>
 
     @if ($errors->any())

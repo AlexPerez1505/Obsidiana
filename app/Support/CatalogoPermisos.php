@@ -237,6 +237,29 @@ class CatalogoPermisos
                 ],
             ],
 
+            'servicio_tecnico' => [
+                'titulo' => 'Servicio técnico',
+                'descripcion' => 'Órdenes ST: recepción de equipos de clientes, asignación, diagnóstico y seguimiento.',
+                'permisos' => [
+                    // Sin "ver todas" solo ve las que le asignaron o las que él recibió.
+                    'st.ver' => 'Ver órdenes de servicio técnico',
+                    'st.ver_todas' => 'Ver todas las órdenes (no solo las suyas)',
+                    'st.recibir' => 'Recibir equipos y abrir órdenes',
+                    'st.asignar' => 'Asignar y reasignar órdenes a ingenieros (coordinación)',
+                    'st.diagnosticar' => 'Diagnosticar y reparar (aparece en la lista de ingenieros)',
+                    'st.presupuestar' => 'Armar y enviar presupuestos de servicio',
+                    'st.registrar_decision' => 'Registrar la decisión del cliente cuando autoriza por otro canal',
+                    // Nunca sobre su propia reparación (lo revisa el sistema).
+                    'st.validar' => 'Validación técnica (pruebas de salida) y criterios de aceptación',
+                    'st.ver_costos' => 'Ver costos internos de los presupuestos de servicio',
+                    'st.vender' => 'Generar la venta de la orden (o cerrarla sin cargos)',
+                    'st.devolver' => 'Entregar o enviar el equipo al cliente',
+                    // Sin crédito pactado, entregar con saldo pendiente es una excepción.
+                    'st.entregar_con_saldo' => 'Autorizar entregar con saldo pendiente sin crédito',
+                    'st.cancelar' => 'Cancelar órdenes',
+                ],
+            ],
+
             'garantias' => [
                 'titulo' => 'Garantías',
                 'descripcion' => 'Pólizas por equipo, reclamaciones, costos y recuperaciones.',

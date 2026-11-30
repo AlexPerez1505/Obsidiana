@@ -34,7 +34,8 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
             Route::get('/{importacion}', [ImportacionClientesController::class, 'show'])->whereNumber('importacion')->name('.show');
             Route::post('/{importacion}/confirmar', [ImportacionClientesController::class, 'confirmar'])->whereNumber('importacion')->name('.confirmar');
             Route::get('/{importacion}/revisar.xlsx', [ImportacionClientesController::class, 'problemas'])->whereNumber('importacion')->name('.problemas');
-            Route::delete('/{importacion}', [ImportacionClientesController::class, 'destroy'])->whereNumber('importacion')->name('.destroy');
+            // Descartar una vista previa no borra clientes: es POST (los DELETE de clientes exigen clientes.eliminar).
+            Route::post('/{importacion}/descartar', [ImportacionClientesController::class, 'destroy'])->whereNumber('importacion')->name('.descartar');
         });
 
     // Va antes de {cliente} para que "similar" no se tome como un id.

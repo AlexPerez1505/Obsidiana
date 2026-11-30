@@ -248,7 +248,7 @@ class ImportacionClientesTest extends TestCase
         $imp = $this->subir();
         Storage::disk('local')->assertExists($imp->archivo_path);
 
-        $this->delete(route('commercial.clientes.importar.destroy', $imp))->assertRedirect(route('commercial.clientes.importar'));
+        $this->post(route('commercial.clientes.importar.descartar', $imp))->assertRedirect(route('commercial.clientes.importar'));
 
         $this->assertModelMissing($imp);
         Storage::disk('local')->assertMissing($imp->archivo_path);

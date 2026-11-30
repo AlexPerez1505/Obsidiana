@@ -66,9 +66,9 @@
             @endif
 
             @if ($revisada)
-                <form method="POST" action="{{ route('commercial.clientes.importar.destroy', $imp) }}"
+                <form method="POST" action="{{ route('commercial.clientes.importar.descartar', $imp) }}"
                       data-confirm="Se descarta esta vista previa y no se guarda ningún cliente." data-confirm-title="Descartar importación" data-confirm-ok="Descartar" data-confirm-danger>
-                    @csrf @method('DELETE')
+                    @csrf
                     <button type="submit" class="btn btn--ghost">Descartar</button>
                 </form>
                 <form method="POST" action="{{ route('commercial.clientes.importar.confirmar', $imp) }}" id="impConfirmar"

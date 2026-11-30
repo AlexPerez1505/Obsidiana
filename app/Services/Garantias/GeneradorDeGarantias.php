@@ -195,6 +195,8 @@ class GeneradorDeGarantias
             $seriales = ProductoSerial::with('producto')->where('venta_item_id', $item->id)->orderBy('id')->get();
 
             match ($item->tipo_item) {
+                // La garantía de un servicio va en su reporte, no como póliza por unidad.
+                'servicio' => null,
                 'producto' => $unidades->push(...$this->deProducto($item, $seriales)),
                 'paquete' => $unidades->push(...$this->dePaquete($item, $seriales)),
                 default => $unidades->push(...$this->deEquipo($item)),

@@ -152,6 +152,9 @@
         {{ trim(($venta->customer->nombre ?? '') . ' ' . ($venta->customer->apellido ?? '')) ?: 'Sin cliente' }}
         · {{ $venta->created_at?->format('d/m/Y') }}
         @if ($venta->cotizacion) · desde {{ $venta->cotizacion->folio }} @endif
+        @if ($venta->esDeServicio() && $venta->ordenServicio)
+            · servicio @can('st.ver')<a href="{{ route('st.show', $venta->ordenServicio) }}">{{ $venta->ordenServicio->folio }}</a>@else{{ $venta->ordenServicio->folio }}@endcan
+        @endif
         <span class="badge {{ $venta->estado === 'cancelada' ? 'badge--danger' : 'badge--ok' }}">{{ $venta->estadoLabel() }}</span>
         <span class="badge {{ $venta->estadoPago() === 'pagado' ? 'badge--ok' : 'badge--info' }}">{{ $venta->estadoPagoLabel() }}</span>
     </p>

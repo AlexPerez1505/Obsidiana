@@ -154,7 +154,11 @@
                     <tr class="{{ $f['atrasada'] ? 'es-atrasada' : '' }}">
                         <td>
                             <div class="cg-id">
-                                <div class="t">{{ $f['venta']->folio }}</div>
+                                <div class="t">{{ $f['venta']->folio }}
+                                    @if ($f['venta']->orden_servicio_id)
+                                        @can('st.ver')<a href="{{ route('st.show', $f['venta']->orden_servicio_id) }}" class="s" title="Orden de servicio que originó el cargo">· Servicio</a>@else<span class="s">· Servicio</span>@endcan
+                                    @endif
+                                </div>
                                 <div class="s">{{ $f['cliente'] }}</div>
                                 @if (! empty($f['productos']))
                                     <div class="s">{{ $f['productos'] }}</div>

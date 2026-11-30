@@ -235,6 +235,11 @@ class RegistroDeVentas
             throw OperacionRechazada::conflicto('Una venta cancelada no se edita.');
         }
 
+        // Sus conceptos salen del presupuesto que aprobó el cliente: se corrigen desde la orden de servicio.
+        if ($venta->esDeServicio()) {
+            throw OperacionRechazada::conflicto('Esta venta viene de la orden de servicio '.($venta->ordenServicio?->folio ?? '').': sus conceptos son los que aprobó el cliente y no se editan aquí.');
+        }
+
         if ($this->inventario->equipoYaSalio($venta)) {
             throw OperacionRechazada::conflicto('El equipo de esta venta ya salió del almacén con firma de entrega: cambiar los renglones regresaría al inventario piezas que el cliente ya tiene. Registra la devolución del equipo antes de editarla.');
         }

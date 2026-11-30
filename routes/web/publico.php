@@ -55,6 +55,25 @@ Route::prefix('consulta/garantia/{token}')->name('publico.garantia')
             ->middleware('throttle:5,60')->name('.reclamar');
     });
 
+/*
+| Seguimiento de una orden de servicio técnico. Por UUID: cada liga abre solo
+| SU orden, con lo que se marcó para compartir (nada de notas internas).
+*/
+Route::prefix('consulta/servicio/{token}')->name('publico.servicio')
+    ->where(['token' => '[0-9a-fA-F-]{36}'])
+    ->middleware('throttle:60,1')
+    ->group(function () {
+        Route::get('/', [\App\Http\Controllers\ServicioTecnico\SeguimientoPublicoController::class, 'show']);
+        Route::get('/comprobante', [\App\Http\Controllers\ServicioTecnico\SeguimientoPublicoController::class, 'comprobante'])->name('.comprobante');
+        Route::get('/evidencia/{evidencia}', [\App\Http\Controllers\ServicioTecnico\SeguimientoPublicoController::class, 'evidencia'])
+            ->whereNumber('evidencia')->name('.evidencia');
+        Route::get('/presupuesto/{presupuesto}', [\App\Http\Controllers\ServicioTecnico\SeguimientoPublicoController::class, 'presupuesto'])
+            ->whereNumber('presupuesto')->name('.presupuesto');
+        Route::post('/presupuesto/{presupuesto}/decidir', [\App\Http\Controllers\ServicioTecnico\SeguimientoPublicoController::class, 'decidir'])
+            ->whereNumber('presupuesto')->middleware('throttle:10,60')->name('.decidir');
+        Route::get('/reporte', [\App\Http\Controllers\ServicioTecnico\SeguimientoPublicoController::class, 'reporte'])->name('.reporte');
+    });
+
 Route::get('/equipo/{codigo}', FichaEquipoPublicaController::class)
     ->name('publico.equipo')
     ->where('codigo', '[A-Za-z]{2,6}-[0-9]{4,10}');
