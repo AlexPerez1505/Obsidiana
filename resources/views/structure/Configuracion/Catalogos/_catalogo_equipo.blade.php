@@ -42,48 +42,50 @@
 @endphp
 
 <div class="card catalog-card eq-card" data-live="off">
-    <div class="catalog-header">
-        <span class="catalog-header-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg>
-        </span>
-        <h2 class="page-title">Catálogo de equipo</h2>
-        <span class="catalog-count">Tipo → Subtipo → Marca → Modelo</span>
-    </div>
-
-    <p class="eq-intro">
-        Lo que se dé de alta aquí es lo que aparece en las listas del formulario de productos.
-    </p>
-
-    <div class="eq-filters">
-        <label><span class="eq-filter-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg>Tipo de equipo</span>
-            <select id="eq-filtro-tipo" aria-controls="eq-resultados"><option value="">Todos los tipos</option>
-                @foreach ($equipmentTypes as $tipo)<option value="{{ $tipo->id }}">{{ $tipo->name }}</option>@endforeach
-            </select>
-        </label>
-        <label><span class="eq-filter-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 7 8-4 8 4-8 4-8-4Z"/><path d="m4 12 8 4 8-4M4 17l8 4 8-4"/></svg>Subtipo</span>
-            <select id="eq-filtro-subtipo" aria-controls="eq-resultados"><option value="">Todos los subtipos</option>
-                @foreach ($subtypes as $sub)<option value="{{ $sub->id }}" data-tipo="{{ $sub->equipment_type_id }}">{{ $sub->name }}</option>@endforeach
-            </select>
-        </label>
-        <label><span class="eq-filter-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m20 13-7 7-9-9V4h7l9 9Z"/><circle cx="7.5" cy="7.5" r="1"/></svg>Marca</span>
-            <select id="eq-filtro-marca" aria-controls="eq-resultados"><option value="">Todas las marcas</option></select>
-        </label>
-        <label><span class="eq-filter-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>Modelo</span>
-            <select id="eq-filtro-modelo" aria-controls="eq-resultados"><option value="">Todos los modelos</option></select>
-        </label>
-        <button type="button" class="btn btn--ghost" id="eq-limpiar">Limpiar filtros</button>
+    <div class="eq-head">
+        <div>
+            <h2 class="eq-titulo">Catálogo de equipo</h2>
+            <p class="eq-intro">Lo que se dé de alta aquí es lo que aparece en las listas del formulario de productos.</p>
+        </div>
+        <ol class="eq-ruta" aria-label="Orden del catálogo">
+            <li>Tipo</li><li>Subtipo</li><li>Marca</li><li>Modelo</li>
+        </ol>
     </div>
 
     <div class="eq-search">
-        <label for="eq-buscar">Buscar en el catálogo de equipo</label>
+        <label for="eq-buscar" class="eq-sr">Buscar en el catálogo de equipo</label>
         <input type="search" id="eq-buscar" placeholder="Buscar tipo, subtipo, marca o modelo…" autocomplete="off" aria-controls="eq-resultados">
+    </div>
+
+    <div class="eq-toolbar">
+        <div class="eq-campo">
+            <label for="eq-filtro-tipo" class="eq-campo-label">Tipo de equipo</label>
+            <select id="eq-filtro-tipo" aria-controls="eq-resultados"><option value="">Todos los tipos</option>
+                @foreach ($equipmentTypes as $tipo)<option value="{{ $tipo->id }}">{{ $tipo->name }}</option>@endforeach
+            </select>
+        </div>
+        <div class="eq-campo">
+            <label for="eq-filtro-subtipo" class="eq-campo-label">Subtipo</label>
+            <select id="eq-filtro-subtipo" aria-controls="eq-resultados"><option value="">Todos los subtipos</option>
+                @foreach ($subtypes as $sub)<option value="{{ $sub->id }}" data-tipo="{{ $sub->equipment_type_id }}">{{ $sub->name }}</option>@endforeach
+            </select>
+        </div>
+        <div class="eq-campo">
+            <label for="eq-filtro-marca" class="eq-campo-label">Marca</label>
+            <select id="eq-filtro-marca" aria-controls="eq-resultados"><option value="">Todas las marcas</option></select>
+        </div>
+        <div class="eq-campo">
+            <label for="eq-filtro-modelo" class="eq-campo-label">Modelo</label>
+            <select id="eq-filtro-modelo" aria-controls="eq-resultados"><option value="">Todos los modelos</option></select>
+        </div>
+        <button type="button" class="btn btn--ghost eq-limpiar" id="eq-limpiar">Limpiar filtros</button>
     </div>
 
     <div class="eq-grid" id="eq-resultados">
         {{-- ---------- Tipos ---------- --}}
         <section class="eq-col">
             <header class="eq-col-head">
-                <h3><span class="eq-col-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg></span>Tipos de equipo</h3>
+                <h3>Tipos de equipo</h3>
                 <span class="eq-num">{{ $equipmentTypes->count() }}</span>
             </header>
 
@@ -118,7 +120,6 @@
             </div>
 
             <button type="button" class="eq-add" data-modal-abrir="modalTipoCrear">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
                 Agregar tipo
             </button>
         </section>
@@ -126,7 +127,7 @@
         {{-- ---------- Subtipos ---------- --}}
         <section class="eq-col">
             <header class="eq-col-head">
-                <h3><span class="eq-col-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 7 8-4 8 4-8 4-8-4Z"/><path d="m4 12 8 4 8-4M4 17l8 4 8-4"/></svg></span>Subtipos</h3>
+                <h3>Subtipos</h3>
                 <span class="eq-num">{{ $subtypes->count() }}</span>
             </header>
 
@@ -160,7 +161,6 @@
 
             <button type="button" class="eq-add" data-modal-abrir="modalSubtipoCrear"
                     @disabled($equipmentTypes->isEmpty())>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
                 Agregar subtipo
             </button>
         </section>
@@ -168,7 +168,7 @@
         {{-- ---------- Marcas ---------- --}}
         <section class="eq-col">
             <header class="eq-col-head">
-                <h3><span class="eq-col-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m20 13-7 7-9-9V4h7l9 9Z"/><circle cx="7.5" cy="7.5" r="1"/></svg></span>Marcas</h3>
+                <h3>Marcas</h3>
                 <span class="eq-num">{{ $brandLinks->count() }}</span>
             </header>
 
@@ -208,7 +208,6 @@
 
             <button type="button" class="eq-add" data-modal-abrir="modalMarcaCrear"
                     @disabled($subtypes->isEmpty())>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
                 Agregar marca
             </button>
         </section>
@@ -216,7 +215,7 @@
         {{-- ---------- Modelos ---------- --}}
         <section class="eq-col">
             <header class="eq-col-head">
-                <h3><span class="eq-col-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg></span>Modelos</h3>
+                <h3>Modelos</h3>
                 <span class="eq-num">{{ $equipmentModels->count() }}</span>
             </header>
 
@@ -254,7 +253,6 @@
 
             <button type="button" class="eq-add" data-modal-abrir="modalModeloCrear"
                     @disabled($subtypes->isEmpty())>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
                 Agregar modelo
             </button>
         </section>
@@ -274,9 +272,9 @@
     <input id="tipoCrearNombre" type="text" name="name" required maxlength="255" autocomplete="off"
            placeholder="Ej. Endoscopia">
     {{-- Al vender, la orden de salida pide emplayar solo lo de tipos marcados aquí. --}}
-    <label class="eq-mt" style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; font-weight:400;">
+    <label class="eq-check eq-mt">
         <input type="hidden" name="requiere_emplayado" value="0">
-        <input type="checkbox" name="requiere_emplayado" value="1" checked style="margin-top:3px;">
+        <input type="checkbox" name="requiere_emplayado" value="1" checked>
         <span>Se emplaya antes de salir. Desmárcalo para accesorios o consumibles que salen tal cual.</span>
     </label>
 </x-catalogo.modal>
@@ -284,9 +282,9 @@
 <x-catalogo.modal id="modalTipoEditar" titulo="Editar tipo de equipo" metodo="PUT" boton="Guardar cambios">
     <label for="tipoEditarNombre">Nombre</label>
     <input id="tipoEditarNombre" type="text" name="name" required maxlength="255" autocomplete="off">
-    <label class="eq-mt" style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; font-weight:400;">
+    <label class="eq-check eq-mt">
         <input type="hidden" name="requiere_emplayado" value="0">
-        <input type="checkbox" name="requiere_emplayado" value="1" style="margin-top:3px;">
+        <input type="checkbox" name="requiere_emplayado" value="1">
         <span>Se emplaya antes de salir. Desmárcalo para accesorios o consumibles que salen tal cual.</span>
     </label>
 </x-catalogo.modal>
