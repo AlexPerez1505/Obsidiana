@@ -55,6 +55,7 @@ Route::middleware(['auth', 'verified', 'approved'])->prefix('admin')->name('admi
     Route::post('/usuarios/{user}/desbanear', [UserController::class, 'unban'])->middleware('can:usuarios.aprobar')->name('users.unban');
     // Solo cuentas sin historial; lo revisa CuentasDeUsuario::rechazoAlEliminar.
     Route::delete('/usuarios/{user}', [UserController::class, 'destroy'])->middleware('can:usuarios.eliminar')->name('users.destroy');
+    Route::put('/usuarios/{user}/cuenta', [UserController::class, 'actualizarCuenta'])->middleware('can:usuarios.editar')->name('users.cuenta');
     Route::get('/usuarios/{user}/permisos', [PermissionController::class, 'userPermissions'])->middleware('can:usuarios.editar')->name('users.permissions');
     Route::post('/usuarios/{user}/permisos', [PermissionController::class, 'updateUserPermissions'])->middleware('can:usuarios.editar')->name('users.permissions.update');
     Route::get('/usuarios/{user}/documentos/{documento}', [UserController::class, 'documento'])->middleware('can:usuarios.ver')->name('users.documento');

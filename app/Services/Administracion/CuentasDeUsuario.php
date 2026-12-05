@@ -271,6 +271,74 @@ class CuentasDeUsuario
         $user->forceFill(['is_admin' => ! $user->is_admin])->save();
     }
 
+    public const NO_EDITAR_ADMIN = 'Solo un administrador puede cambiar los datos de acceso de otro administrador.';
+
+    /**
+     * Quien tiene usuarios.editar puede corregir el nombre, el correo y la
+     * contraseña de cualquiera, menos los de un administrador: eso lo hace
+     * otro administrador (si no, cualquiera con el permiso tomaría su cuenta).
+     */
+    public function rechazoAlEditarCuenta(User $user, User $quien): ?string
+    {
+        if ($user->id === $quien->id || $quien->isAdmin()) {
+            return null;
+        }
+
+        return $user->isAdmin() ? self::NO_EDITAR_ADMIN : null;
+    }
+
+    /**
+     * Cambia nombre, correo y, si viene, la contraseña.
+     *
+     * Con contraseña nueva se cierran sus otras sesiones y sus llaves de la
+     * API, para que nadie siga dentro con la anterior. Si alguien cambia la
+     * suya desde aquí, conserva la sesión con la que lo hizo.
+     *
+     * @param  array{name: string, email: string, password?: ?string}  $datos
+     * @return array<int, string>  Lo que cambió, en palabras.
+     */
+    public function actualizarCuenta(User $user, array $datos, ?string $sesionActual = null): array
+    {
+        $cambios = [];
+        $nombre = trim(preg_replace('/\s+/', ' ', $datos['name']));
+        $correo = mb_strtolower(trim($datos['email']));
+
+        if ($nombre !== $user->name) {
+            $user->name = $nombre;
+            $cambios[] = 'nombre';
+        }
+
+        if ($correo !== mb_strtolower($user->email)) {
+            $user->email = $correo;
+            $cambios[] = 'correo';
+        }
+
+        $nuevaClave = $datos['password'] ?? null;
+        if ($nuevaClave) {
+            $user->password = $nuevaClave;
+            $user->setRememberToken(Str::random(60));
+            $cambios[] = 'contraseña';
+        }
+
+        if (! $cambios) {
+            return [];
+        }
+
+        DB::transaction(function () use ($user, $nuevaClave, $sesionActual) {
+            $user->save();
+
+            if ($nuevaClave) {
+                DB::table('sessions')
+                    ->where('user_id', $user->id)
+                    ->when($sesionActual, fn ($q) => $q->where('id', '!=', $sesionActual))
+                    ->delete();
+                $user->tokens()->delete();
+            }
+        });
+
+        return $cambios;
+    }
+
     /**
      * Guarda los datos de RH que vengan. Solo toca las llaves presentes:
      * la web manda siempre el formulario completo, la API puede mandar

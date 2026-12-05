@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -190,6 +191,49 @@ class UserController extends Controller
         $this->cuentas->alternarAdmin($user);
 
         return back()->with('status', 'Rol actualizado para '.$user->name.'.');
+    }
+
+    /**
+     * Corrige el nombre, el correo y (opcional) la contraseña de una cuenta.
+     */
+    public function actualizarCuenta(User $user, Request $request): RedirectResponse
+    {
+        if ($rechazo = $this->cuentas->rechazoAlEditarCuenta($user, $request->user())) {
+            return back()->withErrors(['cuenta' => $rechazo]);
+        }
+
+        $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
+
+        $data = $request->validateWithBag('cuenta', [
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+        ], [
+            'name.required' => 'Escribe el nombre.',
+            'email.required' => 'Escribe el correo.',
+            'email.email' => 'Ese correo no es válido.',
+            'email.unique' => 'Ese correo ya lo usa otra cuenta.',
+            'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
+            'password.confirmed' => 'La confirmación no coincide con la contraseña.',
+        ]);
+
+        $propia = $user->id === $request->user()->id;
+        $cambios = $this->cuentas->actualizarCuenta($user, $data, $propia ? $request->session()->getId() : null);
+
+        if (! $cambios) {
+            return back()->with('status', 'No había nada que cambiar.');
+        }
+
+        $mensaje = 'Se actualizó '.implode(', ', array_slice($cambios, 0, -1))
+            .(count($cambios) > 1 ? ' y ' : '').end($cambios).' de '.$user->name.'.';
+
+        if (in_array('contraseña', $cambios, true)) {
+            $mensaje .= $propia
+                ? ' Se cerraron tus otras sesiones.'
+                : ' Se cerraron sus sesiones: tendrá que entrar con la nueva. Díselo en persona.';
+        }
+
+        return back()->with('status', $mensaje);
     }
 
     /**

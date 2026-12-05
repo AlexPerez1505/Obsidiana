@@ -391,6 +391,16 @@
                 @endcan
 
                 @can('usuarios.editar')
+                @if (! app(\App\Services\Administracion\CuentasDeUsuario::class)->rechazoAlEditarCuenta($user, auth()->user()))
+                <button type="button" class="btn-ghost" data-abrir-cuenta>
+                    <x-gravityui-pencil width="16" height="16" />
+                    Editar nombre, correo o contraseña
+                </button>
+                @endif
+                @endcan
+                @error('cuenta')<p class="uc-err" style="margin:0;">{{ $message }}</p>@enderror
+
+                @can('usuarios.editar')
                 <a href="{{ route('admin.users.permissions', $user) }}" class="btn-ghost">
                     <x-gravityui-star width="16" height="16" />
                     Administrar permisos
@@ -449,6 +459,97 @@
                 @endif
             </div>
         </aside>
+
+        @can('usuarios.editar')
+        @php $ec = $errors->getBag('cuenta'); @endphp
+        <dialog class="uc-modal" id="ucModal" aria-labelledby="ucTitulo" @if ($ec->any()) data-reabrir @endif>
+            <form method="POST" action="{{ route('admin.users.cuenta', $user) }}" class="uc-box" autocomplete="off">
+                @csrf
+                @method('PUT')
+                <div class="uc-head">
+                    <div>
+                        <h3 id="ucTitulo">Editar cuenta</h3>
+                        <p>Datos con los que {{ $user->id === auth()->id() ? 'entras' : 'entra' }} al sistema.</p>
+                    </div>
+                    <button type="button" class="uc-x" data-cerrar-cuenta aria-label="Cerrar">&times;</button>
+                </div>
+
+                <div class="uc-body">
+                    <label for="ucNombre">Nombre</label>
+                    <input id="ucNombre" type="text" name="name" required maxlength="255"
+                           value="{{ $ec->any() ? old('name') : $user->name }}">
+                    @if ($ec->has('name'))<p class="uc-err">{{ $ec->first('name') }}</p>@endif
+
+                    <label for="ucCorreo" class="uc-mt">Correo</label>
+                    <input id="ucCorreo" type="email" name="email" required maxlength="255" data-no-mayus
+                           value="{{ $ec->any() ? old('email') : $user->email }}">
+                    @if ($ec->has('email'))<p class="uc-err">{{ $ec->first('email') }}</p>@endif
+
+                    <div class="uc-sep">
+                        <strong>Contraseña nueva</strong>
+                        <span>Déjala en blanco para no cambiarla.</span>
+                    </div>
+                    <label for="ucClave">Contraseña</label>
+                    <input id="ucClave" type="password" name="password" minlength="8" autocomplete="new-password" data-no-mayus
+                           placeholder="Mínimo 8 caracteres">
+                    <label for="ucClave2" class="uc-mt">Repite la contraseña</label>
+                    <input id="ucClave2" type="password" name="password_confirmation" minlength="8" autocomplete="new-password" data-no-mayus>
+                    @if ($ec->has('password'))<p class="uc-err">{{ $ec->first('password') }}</p>@endif
+                    <p class="uc-nota">Al cambiarla se cierran sus sesiones abiertas{{ $user->id === auth()->id() ? ' en otros dispositivos' : '' }}.</p>
+                </div>
+
+                <div class="uc-foot">
+                    <button type="button" class="btn btn--ghost" data-cerrar-cuenta>Cancelar</button>
+                    <button type="submit" class="btn">Guardar cambios</button>
+                </div>
+            </form>
+        </dialog>
+        <style>
+            .uc-modal { padding:0; border:0; background:transparent; max-width:none; max-height:none; overflow:visible; }
+            .uc-modal::backdrop { background:rgba(2,6,23,.45); backdrop-filter:blur(3px); }
+            .uc-modal[open] { animation:ucIn .18s cubic-bezier(.2,.8,.2,1); }
+            @keyframes ucIn { from { opacity:0; transform:translateY(8px) scale(.98); } }
+            .uc-box { display:flex; flex-direction:column; width:min(460px, calc(100vw - 32px)); max-height:calc(100dvh - 32px); overflow:hidden;
+                      border:1px solid var(--border); border-radius:16px; background:var(--surface); box-shadow:0 30px 70px rgba(17,24,39,.22); }
+            :root[data-theme="dark"] .uc-box { box-shadow:0 30px 70px rgba(0,0,0,.6); }
+            .uc-head { display:flex; align-items:flex-start; gap:12px; padding:20px 22px 4px; }
+            .uc-head > div { flex:1; min-width:0; }
+            .uc-head h3 { margin:0; color:var(--text); font-size:18px; font-weight:700; letter-spacing:-.015em; }
+            .uc-head p { margin:3px 0 0; color:var(--muted); font-size:13px; }
+            .uc-x { width:32px; height:32px; padding:0; border:0; border-radius:8px; background:none; color:var(--muted); font-size:22px; line-height:1; cursor:pointer; }
+            .uc-x:hover { background:var(--surface-2); color:var(--text); }
+            .uc-body { padding:16px 22px 20px; overflow-y:auto; text-align:left; }
+            .uc-body label { display:block; margin-bottom:6px; color:var(--muted); font-size:11.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; }
+            .uc-body input { width:100%; box-sizing:border-box; height:42px; padding:0 13px; border:1px solid var(--border); border-radius:10px;
+                             background:var(--surface); color:var(--text); font:inherit; font-size:14px; outline:none; transition:border-color .15s, box-shadow .15s; }
+            .uc-body input:focus { border-color:var(--primary); box-shadow:0 0 0 3px var(--primary-soft); }
+            .uc-body .pw-wrap { width:100%; }
+            .uc-mt { margin-top:14px; }
+            .uc-sep { display:flex; flex-direction:column; gap:2px; margin:20px 0 12px; padding-top:16px; border-top:1px solid var(--border); }
+            .uc-sep strong { color:var(--text); font-size:14px; }
+            .uc-sep span, .uc-nota { color:var(--muted); font-size:12.5px; }
+            .uc-nota { margin:10px 0 0; }
+            .uc-err { margin:6px 0 0; color:var(--danger); font-size:12.5px; }
+            .uc-foot .btn { height:40px; padding:0 18px; border-radius:10px; font-weight:600; }
+            .uc-foot { display:flex; justify-content:flex-end; gap:10px; padding:14px 22px; border-top:1px solid var(--border); background:var(--surface-2); }
+            @media (max-width:560px) { .uc-foot { flex-direction:column-reverse; } .uc-foot > * { width:100%; justify-content:center; } }
+        </style>
+        <script>
+            (function () {
+                var modal = document.getElementById('ucModal');
+                if (!modal) return;
+                var abrir = function () {
+                    modal.showModal();
+                    var f = modal.querySelector('.uc-err') ? modal.querySelector('.uc-err').previousElementSibling : document.getElementById('ucNombre');
+                    if (f && f.focus) f.focus();
+                };
+                document.querySelectorAll('[data-abrir-cuenta]').forEach(function (b) { b.addEventListener('click', abrir); });
+                modal.querySelectorAll('[data-cerrar-cuenta]').forEach(function (b) { b.addEventListener('click', function () { modal.close(); }); });
+                modal.addEventListener('click', function (e) { if (e.target === modal) modal.close(); });
+                if (modal.hasAttribute('data-reabrir')) abrir();
+            })();
+        </script>
+        @endcan
 
         {{-- Main area with tabs --}}
         <div class="emp-main">
