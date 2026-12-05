@@ -579,18 +579,104 @@ class EntradasDeInventario
                 }
             });
         }
-        $buscar = $filtros['search'] ?? '';
+        $buscar = trim($filtros['search'] ?? '');
         if ($buscar !== '') {
-            $query->where(function ($q) use ($buscar) {
-                $q->where('folio', 'like', "%{$buscar}%")
-                    ->orWhere('item_name', 'like', "%{$buscar}%")
-                    ->orWhere('warehouse', 'like', "%{$buscar}%")
-                    ->orWhereHas('creator', fn ($c) => $c->where('name', 'like', "%{$buscar}%"))
-                    ->orWhereHas('seriales', fn ($s) => $s->where('no_serie', 'like', "%{$buscar}%"));
-            });
+            // Cada palabra tiene que aparecer en algún dato del movimiento o
+            // de sus piezas ("stryker clarity" = marca + modelo).
+            foreach (self::palabras($buscar) as $palabra) {
+                $query->where(fn ($q) => $this->coincideMovimiento($q, $palabra));
+            }
         }
 
         return $query;
+    }
+
+    /** Escapa % y _ para que se busquen tal cual en un LIKE. */
+    private static function escaparLike(string $texto): string
+    {
+        return str_replace(['%', '_'], ['\%', '\_'], $texto);
+    }
+
+    /** @return array<int, string> */
+    public static function palabras(string $texto): array
+    {
+        return array_slice(array_values(array_filter(preg_split('/\s+/', trim($texto)) ?: [], fn ($p) => $p !== '')), 0, 6);
+    }
+
+    /**
+     * Un movimiento coincide si la palabra está en su folio, referencia,
+     * notas, almacén, quién lo registró, el equipo (tipo, subtipo, marca,
+     * modelo, referencia) o en cualquiera de sus piezas (etiqueta MB- o
+     * serie), aunque la pieza ya se haya vendido. Las salidas encuentran sus
+     * piezas por el renglón de venta que guardan en metadata.
+     */
+    private function coincideMovimiento($q, string $palabra): void
+    {
+        $like = '%'.self::escaparLike($palabra).'%';
+        $productos = Producto::query()->where(fn ($p) => $p->where('tipo_equipo', 'like', $like)->orWhere('subtipo', 'like', $like)
+            ->orWhere('marca', 'like', $like)->orWhere('modelo', 'like', $like)->orWhere('referencia', 'like', $like))->select('id');
+        $piezas = ProductoSerial::query()->where(fn ($s) => $s->where('codigo', 'like', $like)->orWhere('no_serie', 'like', $like));
+        $ventaItems = (clone $piezas)->whereNotNull('venta_item_id')->limit(500)->pluck('venta_item_id')->map(fn ($id) => (string) $id)->all();
+
+        $q->where('folio', 'like', $like)
+            ->orWhere('reference', 'like', $like)
+            ->orWhere('item_name', 'like', $like)
+            ->orWhere('item_code', 'like', $like)
+            ->orWhere('notes', 'like', $like)
+            ->orWhere('warehouse', 'like', $like)
+            ->orWhereHas('creator', fn ($c) => $c->where('name', 'like', $like))
+            ->orWhere(fn ($m) => $m->where('item_type', InventoryMovement::ITEM_PRODUCT)->whereIn('item_id', $productos))
+            ->orWhereHas('seriales', fn ($s) => $s->where('codigo', 'like', $like)->orWhere('no_serie', 'like', $like));
+
+        if ($ventaItems) {
+            $q->orWhereIn(DB::raw("JSON_UNQUOTE(JSON_EXTRACT(metadata, '$.venta_item_id'))"), $ventaItems);
+        }
+    }
+
+    /**
+     * Piezas para el buscador rápido: por etiqueta, serie o equipo, vendidas
+     * o no. Cada una dice dónde está y lleva a su ficha.
+     *
+     * @return \Illuminate\Support\Collection<int, array>
+     */
+    public function buscarPiezas(string $texto, int $limite = 8)
+    {
+        $palabras = self::palabras($texto);
+        if (! $palabras) {
+            return collect();
+        }
+
+        $q = ProductoSerial::query()->with(['producto', 'ventaItem.venta.customer']);
+        foreach ($palabras as $palabra) {
+            $like = '%'.self::escaparLike($palabra).'%';
+            $q->where(fn ($s) => $s->where('codigo', 'like', $like)->orWhere('no_serie', 'like', $like)
+                ->orWhereHas('producto', fn ($p) => $p->where('tipo_equipo', 'like', $like)->orWhere('subtipo', 'like', $like)
+                    ->orWhere('marca', 'like', $like)->orWhere('modelo', 'like', $like)->orWhere('referencia', 'like', $like)));
+        }
+
+        // Primero lo que coincide exacto con etiqueta o serie (lo que se escanea).
+        $exacto = $palabras[0];
+        $q->orderByRaw('CASE WHEN codigo = ? OR no_serie = ? THEN 0 ELSE 1 END', [$exacto, $exacto])->latest('id');
+
+        return $q->limit($limite)->get()->map(function (ProductoSerial $pieza) {
+            $prod = $pieza->producto;
+            $venta = $pieza->ventaItem?->venta;
+            $cliente = $venta?->customer ? trim(($venta->customer->nombre ?? '').' '.($venta->customer->apellido ?? '')) : '';
+
+            return [
+                'etiqueta' => $pieza->codigo,
+                'serie' => $pieza->no_serie,
+                'equipo' => trim(collect([$prod?->tipo_equipo, $prod?->subtipo, $prod?->marca, $prod?->modelo])->filter()->implode(' ')) ?: 'Equipo',
+                'vendida' => (bool) $pieza->vendido,
+                'estado' => $pieza->vendido ? 'Vendida' : $pieza->estadoLabel(),
+                'detalle' => $pieza->vendido
+                    ? trim(($venta?->folio ?? '').($cliente ? ' · '.$cliente : ''))
+                    : null,
+                'url' => $pieza->inventory_movement_id
+                    ? route('inventory.movimientos.show', $pieza->inventory_movement_id)
+                    : ($prod ? route('inventory.productos.show', $prod) : null),
+            ];
+        });
     }
 
     /**

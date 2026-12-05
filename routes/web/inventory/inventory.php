@@ -18,6 +18,9 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth', 'verified', 'approved'])->group(function () {
     Route::get('/gestion-inventario/entrada-salida', [InventoryMovementController::class, 'index'])
         ->middleware('can:inventario.ver')->name('inventory.movimientos.index');
+    // Buscador rápido: piezas por etiqueta, serie o equipo (vendidas también).
+    Route::get('/gestion-inventario/entrada-salida/buscar', [InventoryMovementController::class, 'buscar'])
+        ->middleware(['can:inventario.ver', 'throttle:240,1'])->name('inventory.movimientos.buscar');
     // Status rápido del equipo con la pistola o la cámara.
     Route::post('/gestion-inventario/entrada-salida/estatus', [InventoryMovementController::class, 'estatus'])
         ->middleware('can:inventario.ver')->name('inventory.movimientos.estatus');

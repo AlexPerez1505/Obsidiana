@@ -7,15 +7,82 @@
 @push('head')
     <style>
         /* Evita el salto inicial mientras se carga el diseño completo del listado. */
-        .content-actions { display:flex; align-items:center; gap:10px; }
-        .f-search { flex:1 1 auto; min-width:0; }
+        /* Barra superior: buscador grande y tres botones del mismo tamaño. */
+        .mv-barra { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+        .mv-buscador { position:relative; flex:1 1 auto; min-width:0; }
+        .mv-buscador-lupa { position:absolute; left:14px; top:50%; width:18px; height:18px; color:var(--muted); transform:translateY(-50%); pointer-events:none; }
+        .mv-barra .mv-buscador input[type="search"] { width:100%; height:46px; box-sizing:border-box; padding:0 76px 0 44px; border:1px solid var(--border); border-radius:14px;
+                             background:var(--surface); color:var(--text); font:inherit; font-size:14.5px; outline:none; transition:border-color .15s, box-shadow .15s; }
+        .mv-buscador input::-webkit-search-cancel-button { display:none; }
+        .mv-barra .mv-buscador input[type="search"]:focus { border-color:var(--primary); box-shadow:0 0 0 4px var(--primary-soft); }
+        .mv-buscador-x { position:absolute; right:42px; top:50%; display:grid; place-items:center; width:28px; height:28px; padding:0; border:0; border-radius:8px;
+                         background:var(--surface-2); color:var(--muted); transform:translateY(-50%); cursor:pointer; }
+        .mv-buscador-x:hover { color:var(--text); }
+        .mv-buscador-x[hidden] { display:none; }
+        .mv-buscador-x svg { width:14px; height:14px; }
+        .mv-buscador-kbd { position:absolute; right:12px; top:50%; min-width:22px; height:22px; padding:0 6px; box-sizing:border-box; border:1px solid var(--border);
+                           border-radius:6px; background:var(--surface-2); color:var(--muted); font:600 12px/20px ui-monospace,Consolas,monospace; text-align:center; transform:translateY(-50%); }
+        .mv-buscador input:focus ~ .mv-buscador-kbd { display:none; }
+        .mv-buscador input:focus ~ .mv-buscador-x { right:12px; }
+        .mv-barra-acc { display:flex; gap:8px; flex:0 0 auto; }
+        .mv-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:46px; padding:0 16px; border:1px solid var(--border); border-radius:14px;
+                  background:var(--surface); color:var(--text); font:inherit; font-size:14px; font-weight:600; text-decoration:none; white-space:nowrap; cursor:pointer;
+                  transition:border-color .15s, background .15s, color .15s; }
+        .mv-btn:hover { border-color:var(--primary); color:var(--primary); }
+        .mv-btn:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+        .mv-btn svg { width:17px; height:17px; flex:0 0 auto; }
+        .mv-btn--primario { border-color:var(--primary); background:var(--primary); color:#fff; }
+        .mv-btn--primario:hover { background:var(--primary-strong); color:#fff; }
+        .mv-bulk-print:disabled { color:var(--muted); cursor:not-allowed; opacity:.75; }
+        .mv-bulk-print:disabled:hover { border-color:var(--border); color:var(--muted); }
+        .mv-bulk-print b { display:inline-grid; place-items:center; min-width:22px; height:22px; padding:0 6px; box-sizing:border-box; border-radius:999px;
+                           background:var(--surface-2); color:var(--muted); font-size:12px; }
+        .mv-bulk-print.is-ready { border-color:var(--primary); background:var(--primary-soft); color:var(--primary); }
+        .mv-bulk-print.is-ready b { background:var(--primary); color:#fff; }
+
+        /* Resultados mientras se escribe */
+        .mv-sug { position:absolute; z-index:60; top:calc(100% + 6px); left:0; right:0; max-height:min(440px, 70vh); overflow-y:auto; padding:6px;
+                  border:1px solid var(--border); border-radius:16px; background:var(--surface); box-shadow:0 18px 40px -12px rgba(15,23,42,.28); }
+        .mv-sug[hidden] { display:none; }
+        .mv-sug-t { margin:6px 10px 4px; color:var(--muted); font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+        .mv-sug a { display:flex; align-items:center; gap:12px; padding:9px 10px; border-radius:11px; color:var(--text); text-decoration:none; }
+        .mv-sug a:hover, .mv-sug a[aria-selected="true"] { background:var(--surface-2); }
+        .mv-sug-ico { display:grid; place-items:center; flex:0 0 auto; width:36px; height:36px; border-radius:10px; background:var(--primary-soft); color:var(--primary); }
+        .mv-sug-ico svg { width:18px; height:18px; }
+        .mv-sug-txt { flex:1; min-width:0; }
+        .mv-sug-txt b { display:flex; gap:8px; align-items:baseline; font-family:ui-monospace,Consolas,monospace; font-size:13.5px; }
+        .mv-sug-txt b i { overflow:hidden; color:var(--muted); font-style:normal; font-weight:500; text-overflow:ellipsis; white-space:nowrap; }
+        .mv-sug-txt small { display:block; overflow:hidden; color:var(--muted); font-size:12.5px; text-overflow:ellipsis; white-space:nowrap; }
+        .mv-sug mark { padding:0 1px; border-radius:3px; background:color-mix(in srgb, var(--primary) 22%, transparent); color:inherit; }
+        .mv-sug-est { flex:0 0 auto; padding:3px 9px; border-radius:999px; background:var(--green-soft); color:var(--green); font-size:11.5px; font-weight:700; }
+        .mv-sug-est.vendida { background:var(--surface-2); color:var(--muted); }
+        .mv-sug-pie { display:flex; align-items:center; gap:8px; width:100%; margin-top:4px; padding:10px; border:0; border-top:1px solid var(--border);
+                      border-radius:0 0 11px 11px; background:none; color:var(--primary); font:inherit; font-size:13px; font-weight:600; text-align:left; cursor:pointer; }
+        .mv-sug-pie:hover { background:var(--primary-soft); }
+        .mv-sug-nada { margin:0; padding:16px 12px; color:var(--muted); font-size:13px; text-align:center; }
+
+        /* Piezas de cada movimiento: etiqueta y serie siempre a la vista. */
+        .mv-piezas { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }
+        .mv-pieza { display:inline-flex; align-items:center; gap:6px; max-width:100%; padding:2px 8px; border:1px solid var(--border); border-radius:7px;
+                    background:var(--surface-2); font-family:ui-monospace,Consolas,monospace; font-size:11.5px; line-height:1.5; }
+        .mv-pieza b { color:var(--text); font-weight:700; }
+        .mv-pieza i { overflow:hidden; color:var(--muted); font-style:normal; text-overflow:ellipsis; white-space:nowrap; }
+        .mv-pieza.es-buscada { border-color:var(--primary); background:var(--primary-soft); }
+        .mv-pieza--mas { color:var(--muted); font-weight:700; cursor:help; }
+        @media (max-width:760px) {
+            .mv-barra { flex-wrap:wrap; }
+            .mv-buscador { flex-basis:100%; }
+            .mv-barra-acc { width:100%; }
+            .mv-barra-acc .mv-btn { flex:1; padding:0 10px; }
+            .mv-buscador-kbd { display:none; }
+            .mv-buscador-x { right:12px; }
+        }
+        @media (max-width:420px) { .mv-barra-acc .mv-btn span { display:none; } }
         .mv-table-wrap { overflow:hidden; }
         .mv-table { width:100%; min-width:980px; border-collapse:collapse; }
         .badge--muted { background:var(--surface-2); color:var(--muted); border-color:transparent; }
         .mv-inline-error { margin:12px 0; padding:12px 14px; border:1px solid var(--danger); border-radius:10px; color:var(--danger); background:var(--danger-soft); }
         @media (max-width:700px) {
-            .content-actions { flex-wrap:wrap; }
-            .f-search { flex-basis:100%; }
         }
     </style>
 @endpush
@@ -33,6 +100,9 @@
             $tipo = $m->tipoVista();
 
             $series = $m->seriales->pluck('no_serie')->filter()->values();
+            // Etiqueta MB- y serie de cada pieza; en una salida, las que se vendieron.
+            $piezas = ($m->movement_type === \App\Models\InventoryMovement::TYPE_ENTRY ? $m->seriales : $m->unidadesRelacionadas())
+                ->map(fn ($p) => ['etiqueta' => $p->codigo, 'serie' => $p->no_serie])->values();
             $producto = $m->producto();
             $nombreEquipo = $producto
                 ? trim(collect([$producto->subtipo, $producto->marca, $producto->modelo])->filter()->implode(' '))
@@ -50,6 +120,7 @@
                 'nombre' => $nombreEquipo ?: ($m->item_name ?: 'Sin nombre'),
                 'imagen' => $producto?->imagen_path ? asset('storage/'.$producto->imagen_path) : null,
                 'series' => $series,
+                'piezas' => $piezas,
                 // En la tabla no caben 5 series completas: se ven las dos
                 // primeras y el total; la lista completa queda en el tooltip.
                 'seriesVista' => $series->count() <= 2
@@ -58,6 +129,7 @@
             ];
         });
 
+        $buscado = mb_strtolower(trim($filters['search'] ?? ''));
         $almacenes = $opcionesAlmacenes;
         $quienes = $opcionesQuienes;
 
@@ -73,7 +145,7 @@
 
         $datos = function (array $fila) {
             return [
-                'data-buscar' => mb_strtolower($fila['modelo']->folio.' '.$fila['nombre'].' '.$fila['almacen'].' '.$fila['quien'].' '.$fila['series']->implode(' ')),
+                'data-buscar' => mb_strtolower($fila['modelo']->folio.' '.$fila['nombre'].' '.$fila['almacen'].' '.$fila['quien'].' '.$fila['piezas']->map(fn ($p) => $p['etiqueta'].' '.$p['serie'])->implode(' ')),
                 'data-tipo' => $fila['tipo'],
                 'data-almacen' => $fila['almacen'],
                 'data-condicion' => $fila['condicion'],
@@ -83,26 +155,38 @@
         };
     @endphp
 
-    <div class="content-actions">
-        <div class="f-search mv-top-search">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="text" id="fBuscar" name="search" form="filtrosMovimientos" value="{{ $filters['search'] ?? '' }}" placeholder="Buscar equipo, serie o etiqueta..." autocomplete="off">
+    <div class="mv-barra">
+        {{-- Buscador: etiqueta, serie, equipo, folio, cliente... de piezas
+             vendidas o no. Mientras escribes salen las piezas; Enter filtra la lista. --}}
+        <div class="mv-buscador" data-buscador>
+            <svg class="mv-buscador-lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="fBuscar" name="search" form="filtrosMovimientos" value="{{ $filters['search'] ?? '' }}"
+                   placeholder="Busca por etiqueta, serie, equipo, marca o folio" autocomplete="off" data-no-mayus
+                   role="combobox" aria-expanded="false" aria-controls="mvSugerencias" aria-autocomplete="list">
+            <button type="button" class="mv-buscador-x" data-buscar-limpiar aria-label="Borrar búsqueda" @if (blank($filters['search'] ?? null)) hidden @endif>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+            <kbd class="mv-buscador-kbd" title="Atajo para buscar">/</kbd>
+            <div class="mv-sug" id="mvSugerencias" role="listbox" data-sugerencias hidden></div>
         </div>
-        {{-- Status del equipo con la pistola, la cámara o tecleando la etiqueta. --}}
-        <button type="button" class="btn btn--ghost" data-scan-abrir title="También puedes disparar la pistola en cualquier momento">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
-            Escanear
-        </button>
-        <button type="button" class="mv-bulk-print" id="mvEtiquetas" disabled title="Selecciona una o varias entradas para imprimir sus etiquetas">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-            <span>Etiquetas</span><b id="mvEtqN">0</b>
-        </button>
-        @can('inventario.registrar')
-        <a href="{{ route('inventory.movimientos.create') }}" class="btn">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            Nueva entrada
-        </a>
-        @endcan
+
+        <div class="mv-barra-acc">
+            {{-- Status del equipo con la pistola, la cámara o tecleando la etiqueta. --}}
+            <button type="button" class="mv-btn" data-scan-abrir title="También puedes disparar la pistola en cualquier momento">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
+                <span>Escanear</span>
+            </button>
+            <button type="button" class="mv-btn mv-bulk-print" id="mvEtiquetas" disabled title="Marca una o varias entradas para imprimir sus etiquetas">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                <span>Etiquetas</span><b id="mvEtqN">0</b>
+            </button>
+            @can('inventario.registrar')
+            <a href="{{ route('inventory.movimientos.create') }}" class="mv-btn mv-btn--primario">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Nueva entrada</span>
+            </a>
+            @endcan
+        </div>
     </div>
 
     {{-- ===================== Métricas ===================== --}}
@@ -338,12 +422,18 @@
                                 @endif
                                 <div style="min-width:0;">
                             <div class="t">{{ $fila['nombre'] }}</div>
-                            <div class="s">
-                                {{ ucfirst($m->item_type) }} · {{ ucfirst($fila['condicion']) }}
-                                @if ($fila['series']->isNotEmpty())
-                                    <br><span title="{{ $fila['series']->implode(', ') }}">Serie: {{ $fila['seriesVista'] }}</span>
+                            <div class="s">{{ ucfirst($m->item_type) }} · {{ ucfirst($fila['condicion']) }}</div>
+                                
+                                @if ($fila['piezas']->isNotEmpty())
+                                    <div class="mv-piezas">
+                                        @foreach ($fila['piezas']->sortByDesc(fn ($p) => $buscado !== '' && str_contains(mb_strtolower($p['etiqueta'].' '.$p['serie']), $buscado))->take(2) as $p)
+                                            <span class="mv-pieza {{ $buscado !== '' && str_contains(mb_strtolower($p['etiqueta'].' '.$p['serie']), $buscado) ? 'es-buscada' : '' }}">
+                                                <b>{{ $p['etiqueta'] }}</b>@if ($p['serie'])<i>{{ $p['serie'] }}</i>@endif
+                                            </span>
+                                        @endforeach
+                                        @if ($fila['piezas']->count() > 2)<span class="mv-pieza mv-pieza--mas" title="{{ $fila['piezas']->map(fn ($p) => $p['etiqueta'].' · '.$p['serie'])->implode(', ') }}">+{{ $fila['piezas']->count() - 2 }}</span>@endif
+                                    </div>
                                 @endif
-                            </div>
                             </div>
                         </td>
                         <td style="white-space:nowrap;"><span class="mv-qty">{{ $m->quantity }} {{ $m->unit }}</span></td>
@@ -410,9 +500,17 @@
 
                 <dl>
                     <div><dt>Equipo</dt><dd>{{ $fila['nombre'] }}
-                        @if ($fila['series']->isNotEmpty())
-                            <span class="s" title="{{ $fila['series']->implode(', ') }}">Serie: {{ $fila['seriesVista'] }}</span>
-                        @endif
+                        
+                                @if ($fila['piezas']->isNotEmpty())
+                                    <div class="mv-piezas">
+                                        @foreach ($fila['piezas']->sortByDesc(fn ($p) => $buscado !== '' && str_contains(mb_strtolower($p['etiqueta'].' '.$p['serie']), $buscado))->take(2) as $p)
+                                            <span class="mv-pieza {{ $buscado !== '' && str_contains(mb_strtolower($p['etiqueta'].' '.$p['serie']), $buscado) ? 'es-buscada' : '' }}">
+                                                <b>{{ $p['etiqueta'] }}</b>@if ($p['serie'])<i>{{ $p['serie'] }}</i>@endif
+                                            </span>
+                                        @endforeach
+                                        @if ($fila['piezas']->count() > 2)<span class="mv-pieza mv-pieza--mas" title="{{ $fila['piezas']->map(fn ($p) => $p['etiqueta'].' · '.$p['serie'])->implode(', ') }}">+{{ $fila['piezas']->count() - 2 }}</span>@endif
+                                    </div>
+                                @endif
                     </dd></div>
                     <div><dt>Cantidad</dt><dd>{{ $m->quantity }} {{ $m->unit }}</dd></div>
                     <div><dt>Condición</dt><dd>{{ ucfirst($fila['condicion']) }}</dd></div>
@@ -491,11 +589,6 @@
         .mv-product-image { display:block; flex:0 0 44px; width:44px; height:44px; object-fit:cover; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); }
         .mv-product-image--empty { display:flex; align-items:center; justify-content:center; color:var(--muted); }
         .mv-product-image--empty svg { width:22px; height:22px; }
-        .mv-bulk-print { display:inline-flex; align-items:center; gap:7px; min-height:36px; padding:8px 11px; border:1px solid #294668; border-radius:10px; background:#102442; color:#91a9c7; cursor:not-allowed; font:inherit; font-size:12px; font-weight:700; opacity:.72; transition:border-color .15s,background .15s,color .15s,box-shadow .15s; }
-        .mv-bulk-print svg { width:16px; height:16px; }
-        .mv-bulk-print b { display:inline-grid; place-items:center; min-width:20px; height:20px; padding:0 5px; border-radius:999px; background:#1b385d; color:#a7bddb; font-size:11px; }
-        .mv-bulk-print.is-ready { border-color:#1683f7; background:linear-gradient(135deg,#123d70,#176fc1); color:#fff; cursor:pointer; opacity:1; box-shadow:0 5px 14px rgba(22,131,247,.2); }
-        .mv-bulk-print.is-ready b { background:#fff; color:#1263ad; }
         .mv-table .mv-select-col { width:36px; padding-left:8px; padding-right:3px; text-align:center; }
         .mv-table .mv-select-col input,
         .mv-table input.mv-etq { appearance:none; -webkit-appearance:none; display:inline-grid; place-items:center; width:14px; height:14px; margin:0; border:1.5px solid #8eadd0; border-radius:4px; background:linear-gradient(145deg,rgba(15,40,70,.9),rgba(7,22,42,.85)); color:#fff; cursor:pointer; vertical-align:middle; box-shadow:inset 0 0 0 1px rgba(255,255,255,.04),0 1px 2px rgba(0,0,0,.22); transition:background .15s,border-color .15s,box-shadow .15s,transform .15s; }
@@ -567,13 +660,7 @@
         .mv-filter-row > .flt > .flt-btn[aria-expanded="false"] + .flt-panel { display:none !important; visibility:hidden !important; }
         .mv-filter-row > .flt-toggles { grid-column:2; }
         .mv-filter-row > #fLimpiar { grid-column:3; }
-        .content-actions { align-items:center; gap:8px; }
-        .content-actions .mv-top-search { flex:1 1 auto; min-width:220px; max-width:none; margin-right:auto; }
-        .content-actions .mv-top-search input { width:100%; min-width:0; padding:9px 12px 9px 34px; }
-        @media (max-width:760px) {
-            .content-actions { flex-wrap:wrap; }
-            .content-actions .mv-top-search { flex:1 0 100%; order:-1; margin-right:0; }
-        }
+
         /* Los controles secundarios comparten una sola fila debajo del panel. */
         .f-toolbar > .flt-toggles,
         .f-toolbar > #fLimpiar { flex:0 0 auto !important; width:auto !important; }
@@ -809,9 +896,18 @@
             document.addEventListener('submit', function (e) {
                 const form = e.target.closest('[data-cancelar-salida-form]');
                 if (!form) return;
-                if (!window.confirm('¿Cancelar la salida ' + form.dataset.folio + '? Si está asociada a una venta, el sistema te indicará dónde debes cancelarla.')) {
-                    e.preventDefault();
-                }
+                if (form.dataset.confirmado) return;
+                e.preventDefault();
+                window.confirmModal({
+                    title: 'Cancelar salida ' + form.dataset.folio,
+                    message: 'Si está asociada a una venta, el sistema te indicará dónde debes cancelarla.',
+                    confirmText: 'Cancelar salida',
+                    danger: true,
+                }).then(function (ok) {
+                    if (!ok) return;
+                    form.dataset.confirmado = '1';
+                    form.submit();
+                });
             }, true);
 
             /*
@@ -915,6 +1011,89 @@
                 if (ids.length) window.open(@json(route('inventory.etiquetas.lote')) + '?' + ids.map(id => 'movimientos[]=' + id).join('&'), '_blank');
             });
             pintar();
+        })();
+    </script>
+    <script>
+        (function () {
+            const caja = document.querySelector('[data-buscador]');
+            if (!caja) return;
+            const input = caja.querySelector('#fBuscar');
+            const lista = caja.querySelector('[data-sugerencias]');
+            const limpiar = caja.querySelector('[data-buscar-limpiar]');
+            const form = document.getElementById('filtrosMovimientos');
+            const URL_BUSCAR = @json(route('inventory.movimientos.buscar'));
+            let turno = 0, temporizador = null, activo = -1;
+
+            const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            function resaltar(texto, q) {
+                let html = esc(texto);
+                q.split(/\s+/).filter(p => p.length > 1).forEach(p => {
+                    const re = new RegExp('(' + p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig');
+                    html = html.replace(re, '<mark>$1</mark>');
+                });
+                return html;
+            }
+            function abrir(si) { lista.hidden = !si; input.setAttribute('aria-expanded', si ? 'true' : 'false'); if (!si) activo = -1; }
+            function filtrarLista() { abrir(false); form.requestSubmit(); }
+
+            function pintar(piezas, q) {
+                const ico = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>';
+                let html = piezas.length ? '<p class="mv-sug-t">Piezas</p>' : '<p class="mv-sug-nada">Ninguna pieza con «' + esc(q) + '». Enter busca también en los movimientos.</p>';
+                piezas.forEach(p => {
+                    html += '<a href="' + esc(p.url || '#') + '" role="option" aria-selected="false">'
+                        + '<span class="mv-sug-ico">' + ico + '</span>'
+                        + '<span class="mv-sug-txt"><b>' + resaltar(p.etiqueta, q) + (p.serie ? '<i>' + resaltar(p.serie, q) + '</i>' : '') + '</b>'
+                        + '<small>' + resaltar(p.equipo, q) + (p.detalle ? ' · ' + esc(p.detalle) : '') + '</small></span>'
+                        + '<span class="mv-sug-est ' + (p.vendida ? 'vendida' : '') + '">' + esc(p.estado) + '</span></a>';
+                });
+                html += '<button type="button" class="mv-sug-pie" data-sug-todo>Ver todos los movimientos con «' + esc(q) + '» <span aria-hidden="true">↵</span></button>';
+                lista.innerHTML = html;
+                abrir(true);
+            }
+
+            async function consultar() {
+                const q = input.value.trim();
+                limpiar.hidden = !input.value;
+                if (q.length < 2) { abrir(false); return; }
+                const mio = ++turno;
+                try {
+                    const r = await fetch(URL_BUSCAR + '?q=' + encodeURIComponent(q), { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+                    if (!r.ok || mio !== turno) return;
+                    pintar((await r.json()).piezas || [], q);
+                } catch (e) { /* sin red: Enter sigue filtrando la lista */ }
+            }
+
+            input.addEventListener('input', function () { clearTimeout(temporizador); temporizador = setTimeout(consultar, 220); });
+            input.addEventListener('focus', function () { if (input.value.trim().length >= 2 && lista.innerHTML) abrir(true); });
+            input.addEventListener('keydown', function (e) {
+                const opciones = [...lista.querySelectorAll('a')];
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    if (lista.hidden || !opciones.length) return;
+                    e.preventDefault();
+                    activo = (activo + (e.key === 'ArrowDown' ? 1 : -1) + opciones.length) % opciones.length;
+                    opciones.forEach((o, i) => o.setAttribute('aria-selected', i === activo ? 'true' : 'false'));
+                    opciones[activo].scrollIntoView({ block: 'nearest' });
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (!lista.hidden && activo >= 0 && opciones[activo]) window.location = opciones[activo].href;
+                    else filtrarLista();
+                } else if (e.key === 'Escape') {
+                    abrir(false);
+                }
+            });
+            lista.addEventListener('click', function (e) { if (e.target.closest('[data-sug-todo]')) filtrarLista(); });
+            limpiar.addEventListener('click', function () {
+                const habia = @json(filled($filters['search'] ?? null));
+                input.value = ''; limpiar.hidden = true; abrir(false); input.focus();
+                if (habia) form.requestSubmit();
+            });
+            document.addEventListener('click', function (e) { if (!caja.contains(e.target)) abrir(false); });
+            // "/" enfoca el buscador desde cualquier parte (menos al escribir en otro campo).
+            document.addEventListener('keydown', function (e) {
+                if (e.key !== '/' || e.ctrlKey || e.metaKey) return;
+                if (e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+                e.preventDefault(); input.focus(); input.select();
+            });
         })();
     </script>
     @include('structure.gestion_Inventario.entrada_salida._escaner_estatus')

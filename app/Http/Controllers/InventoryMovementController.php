@@ -75,6 +75,16 @@ class InventoryMovementController extends Controller
         ]);
     }
 
+    /** Buscador rápido del listado: piezas que coinciden, vendidas o no. */
+    public function buscar(Request $request, EntradasDeInventario $entradas): \Illuminate\Http\JsonResponse
+    {
+        $texto = mb_substr(trim((string) $request->query('q', '')), 0, 100);
+
+        return response()->json([
+            'piezas' => mb_strlen($texto) < 2 ? [] : $entradas->buscarPiezas($texto)->values(),
+        ]);
+    }
+
     /** Gráficas de las tarjetas de métricas: últimos 6 meses por fecha del movimiento. */
     private function seriesDeTarjetas(): array
     {
