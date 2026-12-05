@@ -82,7 +82,7 @@ class SerieObligatoriaTest extends TestCase
         $this->assertMatchesRegularExpression('/<textarea[^>]*id="series_texto"[^>]*required/', $producto);
         $entrada = $this->get(route('inventory.movimientos.create'))->assertOk()->getContent();
         $this->assertStringContainsString('name="unidades[${i}][no_serie]" required', $entrada);
-        $this->assertStringContainsString('No. de serie del fabricante (obligatorio)', $entrada);
+        $this->assertStringContainsString('aria-label="Número de serie de la pieza', $entrada);
     }
 
     public function test_entrada_web_y_api_exigen_serie_en_cada_pieza(): void

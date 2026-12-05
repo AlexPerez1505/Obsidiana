@@ -11,15 +11,6 @@
           enctype="multipart/form-data" id="form-entrada" novalidate>
         @csrf
 
-        <header class="entrada-form-hero">
-            <span class="entrada-form-hero-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/><path d="M19 16v5M16.5 18.5h5"/></svg>
-            </span>
-            <div>
-                <h1>Nueva entrada</h1>
-                <p>Registra el equipo que llegó, con la evidencia de cómo llegó</p>
-            </div>
-        </header>
 
         {{-- Los pasos también sirven para saltar: se puede ir directo al
              apartado que quieras, sin pasar por "Continuar". --}}
@@ -298,138 +289,112 @@
              saber después cuál venía golpeada.
         ============================================================ --}}
         <section class="paso" data-paso="piezas" data-titulo="Piezas y evidencia">
-            <div class="entrada-paso-banner">
-                <span class="entrada-paso-banner-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="13" height="14" rx="2"/><path d="m5 15 3-3 2 2 3-4 3 4M19 9v10M16 16l3 3 3-3"/><path d="M7 8h.01"/></svg>
-                </span>
-                <div>
-                    <span class="entrada-paso-kicker">PASO 2 DE 3</span>
-                    <h2>Piezas y evidencia</h2>
-                    <p>Registra las piezas del equipo y sube la evidencia de su condición.</p>
-                </div>
-            </div>
-
-            <div class="entrada-paso-principal">
-            <x-ui.card class="entrada-paso-intro" style="margin-bottom:18px;">
-                <div class="entrada-card-title">
-                    <span class="entrada-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg></span>
-                    <x-ui.section-title style="margin:0 0 6px;">Evidencia de cada pieza *</x-ui.section-title>
-                </div>
-                <p class="campo-nota" style="margin:0 0 12px;">
-                    Abajo hay un bloque por cada una de las <b data-eco-cantidad>1</b> pieza(s) que
-                    pusiste en el paso anterior. Puedes activar la foto compartida para todas, o subir fotos
-                    individuales: son hasta 3 por pieza,
-                    de cualquier formato y tamaño y, si quieres, su video. Cada pieza recibe además su etiqueta interna
-                    con código QR, que imprimes después desde la ficha de la entrada.
-                </p>
-
-                {{-- Mucho equipo llega sin serial de fábrica. Aquí se le
-                     arma uno propio con el catálogo que ya se eligió. --}}
-                <div class="generar-series">
-                    <div class="txt">
-                        <b>Cada pieza lleva su propio número de serie.</b>
-                        <span>Escríbelo en cada una. Si no traen, sigue el consecutivo
-                            (<span data-generar-nota>con el subtipo, marca y modelo</span>).</span>
+            <div class="p2">
+                {{-- Encabezado corto con el avance: de un vistazo se sabe qué falta. --}}
+                <header class="p2-cab">
+                    <div class="p2-cab-txt">
+                        <h2>Fotos de cada pieza</h2>
+                        <p>Escribe su número de serie y sube al menos una foto de cada una.</p>
                     </div>
-                    {{-- Un solo botón: llena las piezas vacías con el consecutivo
-                         que comparten todos los equipos del mismo subtipo, marca
-                         y modelo (aunque sean otros productos). --}}
-                    <button type="button" class="btn btn--ghost" data-generar-series>
-                        <svg class="entrada-inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5 17.5 3.5 20.5 6.5 17.5 9.5z"/><path d="m16 8-5.5 5.5M9.5 13.5l-3 3M6.5 16.5 4 19l1 1 2.5-2.5M11 6H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-2"/></svg>
-                        Seguir consecutivo
-                    </button>
-                </div>
+                    <div class="p2-avance" data-paso-resumen>
+                        <span class="p2-avance-n"><b data-piezas-con-evidencia>0</b> de <b data-piezas-registradas>1</b> listas</span>
+                        <span class="p2-barra"><span data-p2-barra></span></span>
+                        <small hidden><b data-piezas-pendientes>1</b></small>
+                    </div>
+                </header>
 
                 {{-- Los errores de cada pieza vienen con su índice
                      (unidades.0.evidencias): el controlador los junta porque
                      los bloques los dibuja el script y no pueden traerlos. --}}
                 @if ($erroresPiezas->isNotEmpty())
-                    <div class="paso-faltan" style="margin:12px 0 0;">
+                    <div class="paso-faltan">
                         <b>Revisa esto:</b>
                         <ul>
                             @foreach ($erroresPiezas as $mensaje)<li>{{ $mensaje }}</li>@endforeach
                         </ul>
                     </div>
                 @endif
-            </x-ui.card>
 
-            <div class="entrada-paso-compartida-wrap">
-            <x-ui.card class="entrada-paso-compartida" style="margin-bottom:18px;" data-foto-compartida-opcion>
-                <label><input type="checkbox" name="foto_compartida" value="1" data-foto-compartida @checked(old('foto_compartida'))>
-                    Usar las mismas fotos para todas las piezas</label>
-                <p class="campo-nota">Se aplican a todo el lote, nuevo o usado. Si necesitas fotos distintas por pieza, no la actives.</p>
-                <div data-foto-compartida-panel hidden>
-                    <label class="soltar soltar--chico" data-foto-compartida-zona>
-                        <span class="t">Fotos para todas las piezas *</span>
-                        <span class="d" data-cuenta>Hasta 3 imágenes compartidas para este lote</span>
-                        <input type="file" accept="image/*,.heic,.heif,.tif,.tiff,.dng,.cr2,.cr3,.nef,.arw,.orf,.rw2,.raf" multiple>
-                    </label>
-                    <div class="miniaturas" data-foto-compartida-minis></div>
-                    @error('foto_compartida_paths')<p class="err">{{ $message }}</p>@enderror
-                </div>
-            </x-ui.card>
-            </div>
+                <div class="p2-grid">
+                    <div class="p2-main">
+                        {{-- Atajos: dos cosas que se usan seguido, a un toque. --}}
+                        <div class="p2-atajos">
+                            <label class="p2-atajo" data-foto-compartida-opcion>
+                                <span class="p2-sw"><input type="checkbox" name="foto_compartida" value="1" data-foto-compartida @checked(old('foto_compartida'))><i></i></span>
+                                <span class="p2-atajo-txt">
+                                    <b>Mismas fotos para todas</b>
+                                    <small>Si todas las piezas se ven igual</small>
+                                </span>
+                            </label>
 
-            <div class="entrada-paso-piezas-lista">
-                <div class="entrada-paso-subtitulo">
-                    <div class="entrada-card-title">
-                        <span class="entrada-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg></span>
-                        <span><strong>Piezas del equipo (<b data-eco-cantidad>1</b>)</strong><small>Registra las piezas, su número de serie y evidencia.</small></span>
-                        <button type="button" class="btn btn--primary entrada-agregar-pieza" data-agregar-pieza><span aria-hidden="true">＋</span> Agregar pieza</button>
+                            {{-- Mucho equipo llega sin serial de fábrica: llena las
+                                 piezas vacías con el consecutivo del subtipo, marca y modelo. --}}
+                            <button type="button" class="p2-atajo p2-atajo--btn" data-generar-series>
+                                <span class="p2-atajo-ico" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg>
+                                </span>
+                                <span class="p2-atajo-txt">
+                                    <b data-generar-txt>¿No traen serie? Usar consecutivo</b>
+                                    <small data-generar-nota>con el subtipo, marca y modelo</small>
+                                </span>
+                            </button>
+                        </div>
+
+                        {{-- Fotos compartidas (solo con el atajo prendido). --}}
+                        <div class="p2-compartida" data-foto-compartida-panel hidden>
+                            <label class="soltar p2-soltar" data-foto-compartida-zona>
+                                <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
+                                <span class="t">Fotos para todas las piezas</span>
+                                <span class="d" data-cuenta>Toca para tomar o elegir · hasta 3</span>
+                                <input type="file" accept="image/*,.heic,.heif,.tif,.tiff,.dng,.cr2,.cr3,.nef,.arw,.orf,.rw2,.raf" multiple>
+                            </label>
+                            <div class="miniaturas" data-foto-compartida-minis></div>
+                            @error('foto_compartida_paths')<p class="err">{{ $message }}</p>@enderror
+                        </div>
+
+                        {{-- Un bloque por pieza (lo dibuja el script). --}}
+                        <div id="piezas-rows" class="p2-piezas"></div>
+
+                        <button type="button" class="p2-agregar" data-agregar-pieza>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                            Agregar otra pieza
+                        </button>
+                        <p class="p2-nota">Cada pieza recibe su etiqueta con código QR; la imprimes después desde la ficha de la entrada.</p>
                     </div>
-                </div>
-                <div id="piezas-rows"></div>
-            </div>
-            </div>
 
-            <div class="entrada-paso-sidebar">
+                    {{-- Foto del modelo: es la del catálogo (Productos y cotizaciones), no de una pieza. --}}
+                    <aside class="p2-lado">
+                        <div class="p2-catalogo">
+                            <div class="p2-catalogo-cab">
+                                <b>Foto del modelo</b>
+                                <span class="p2-opcional">Opcional</span>
+                            </div>
+                            <p class="p2-catalogo-d">La que se ve en Productos y en las cotizaciones.</p>
 
-            <x-ui.card class="entrada-paso-catalogo" style="margin-top:18px;">
-                <div class="entrada-card-title">
-                    <span class="entrada-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-5 3 3 2-2 6 5"/></svg></span>
-                    <x-ui.section-title style="margin:0 0 6px;">Foto del producto (catálogo)</x-ui.section-title>
-                </div>
-                <p class="campo-nota" style="margin:0 0 14px;">
-                    Esta sí es del modelo, no de una pieza: es la foto que se ve en el listado de
-                    Productos y en las cotizaciones. Si el modelo ya tiene una, puedes saltarte esto.
-                </p>
+                            <div id="imagen-actual-wrap" class="p2-catalogo-foto" hidden>
+                                <img id="imagen-actual" src="" alt="Foto del modelo">
+                                <div class="p2-catalogo-acc">
+                                    <button type="button" data-catalogo-editar>Cambiar</button>
+                                    <button type="button" data-catalogo-eliminar hidden>Quitar</button>
+                                </div>
+                            </div>
 
-                <div id="imagen-actual-wrap" class="catalogo-preview" hidden>
-                    <img id="imagen-actual" src="" alt="Foto actual del producto"
-                         alt="Foto actual del producto">
-                    <div class="catalogo-preview-actions">
-                        <button type="button" class="catalogo-icon-btn" data-catalogo-editar aria-label="Cambiar foto">✎</button>
-                        <button type="button" class="catalogo-icon-btn catalogo-icon-btn--danger" data-catalogo-eliminar aria-label="Quitar foto">⌫</button>
-                    </div>
+                            {{-- Se sube en pedazos al elegirla: sin límite de tamaño y en
+                                 cualquier formato de imagen. Solo viaja su ruta. --}}
+                            <label for="imagen" class="soltar p2-soltar p2-catalogo-elegir" data-catalogo-elegir>
+                                <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-5 3 3 2-2 6 5"/></svg></span>
+                                <span class="t">Subir foto del modelo</span>
+                            </label>
+                            <input type="file" id="imagen" class="p2-oculto" accept="image/*,.heic,.heif,.tif,.tiff,.dng,.cr2,.cr3,.nef,.arw,.orf,.rw2,.raf" data-foto-catalogo>
+                            <input type="hidden" name="imagen_path" value="{{ old('imagen_path') }}" data-foto-catalogo-path>
+                            <small class="p2-catalogo-nota" data-foto-catalogo-nota>
+                                @if (old('imagen_path')) Foto ya subida. Elige otra solo si quieres cambiarla.
+                                @else Si el modelo ya tiene foto, puedes saltarte esto.
+                                @endif
+                            </small>
+                        </div>
+                    </aside>
                 </div>
-
-                {{-- Se sube en pedazos al elegirla: sin límite de tamaño y en
-                     cualquier formato de imagen. Solo viaja su ruta. --}}
-                <div class="catalogo-selector">
-                    <label for="imagen" class="catalogo-elegir">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M8 8l4-4 4 4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>
-                        <span>Elegir archivo</span>
-                    </label>
-                    <input type="file" id="imagen" accept="image/*,.heic,.heif,.tif,.tiff,.dng,.cr2,.cr3,.nef,.arw,.orf,.rw2,.raf" data-foto-catalogo>
-                    <input type="hidden" name="imagen_path" value="{{ old('imagen_path') }}" data-foto-catalogo-path>
-                    <small class="campo-nota catalogo-formatos" data-foto-catalogo-nota>
-                        @if (old('imagen_path')) Foto ya subida. Elige otra solo si quieres cambiarla.
-                        @else Cualquier formato de imagen (JPG, PNG, HEIC, WEBP, TIFF, RAW...) y de cualquier tamaño.
-                        @endif
-                    </small>
-                </div>
-            </x-ui.card>
-                <x-ui.card class="entrada-paso-resumen" data-paso-resumen>
-                    <div class="entrada-card-title">
-                        <span class="entrada-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span>
-                        <x-ui.section-title style="margin:0 0 6px;">Resumen del paso</x-ui.section-title>
-                    </div>
-                    <div class="entrada-resumen-lista">
-                        <div><span class="entrada-resumen-icon">◇</span><span>Piezas registradas</span><b data-piezas-registradas>1</b></div>
-                        <div><span class="entrada-resumen-icon">▧</span><span>Piezas con evidencia</span><b data-piezas-con-evidencia>0</b></div>
-                        <div class="pendientes"><span class="entrada-resumen-icon">!</span><span>Piezas pendientes</span><b data-piezas-pendientes>1</b></div>
-                    </div>
-                </x-ui.card>
             </div>
         </section>
 

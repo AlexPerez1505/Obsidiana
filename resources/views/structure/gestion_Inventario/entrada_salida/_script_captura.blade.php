@@ -27,8 +27,8 @@
                 form.querySelectorAll('.pieza-card').forEach(card => {
                     const n = card.querySelectorAll('[data-foto-path]').length;
                     const estado = card.querySelector('[data-estado]');
-                    estado.textContent = usaFotoCompartida() ? (hayFotoCompartida() ? 'Fotos compartidas' : 'Faltan las fotos compartidas')
-                        : (n ? `${n} foto(s)` : 'Falta su foto');
+                    estado.textContent = usaFotoCompartida() ? (hayFotoCompartida() ? '✓ Fotos compartidas' : 'Faltan las fotos')
+                        : (n ? (n === 1 ? '✓ 1 foto' : `✓ ${n} fotos`) : 'Falta su foto');
                     estado.classList.toggle('listo', usaFotoCompartida() ? hayFotoCompartida() : n > 0);
                 });
                 actualizarResumen();
@@ -139,9 +139,13 @@
                     const listas = fotos.filter(f => f.path).length;
                     const n = fotos.length;
                     zona.classList.toggle('lleno', listas > 0);
+                    zona.classList.toggle('completo', !!max && n >= max);
 
                     if (cuenta) {
-                        if (n === 0) {
+                        if (zona.classList.contains('pieza-tile')) {
+                            // Mosaico chico de la pieza: solo la cuenta.
+                            cuenta.textContent = n ? n + ' de ' + max : textoBase;
+                        } else if (n === 0) {
                             cuenta.textContent = textoBase;
                         } else if (max && n >= max) {
                             cuenta.textContent = n + ' de ' + max + ' fotos · quita una para cambiarla';
@@ -278,7 +282,7 @@
                         pathInput.value = json.video_path;
                         texto.textContent = 'Video subido correctamente.';
                         zona.classList.add('lleno');
-                        if (cuenta) cuenta.textContent = 'Video listo · toca para cambiarlo';
+                        if (cuenta) cuenta.textContent = 'Listo · cambiar';
                     }
                 }
             } catch (err) {
@@ -317,51 +321,55 @@
 
             card.innerHTML = `
                 <div class="pieza-head">
-                    <div class="pieza-toggle" aria-expanded="true">
-                        <span class="pieza-num"><span class="entrada-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg></span><span><strong>Pieza #${i + 1}</strong><small>No. de serie del fabricante (obligatorio)</small></span></span>
-                    </div>
+                    <span class="pieza-num">Pieza ${i + 1}</span>
                     <span class="pieza-estado" data-estado>Falta su foto</span>
+                    <button type="button" class="pieza-quitar" data-quitar-pieza aria-label="Quitar la pieza ${i + 1}" title="Quitar esta pieza">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+                    </button>
                 </div>
 
                 <div class="pieza-body" data-pieza-body>
-                <input type="text" class="pieza-serie" name="unidades[${i}][no_serie]" required maxlength="255" pattern=".*\\S.*"
-                       aria-label="Número de serie de la pieza #${i + 1}" placeholder="No. de serie del fabricante (obligatorio)"
-                       value="${(previa.no_serie || '').replace(/"/g, '&quot;')}">
+                    <label class="pieza-campo">
+                        <span>Número de serie</span>
+                        <input type="text" class="pieza-serie" name="unidades[${i}][no_serie]" required maxlength="255" pattern=".*\\S.*"
+                               aria-label="Número de serie de la pieza ${i + 1}" placeholder="Ej. SN-123456" autocomplete="off"
+                               value="${(previa.no_serie || '').replace(/"/g, '&quot;')}">
+                    </label>
 
-                <div class="pieza-medios">
-                    <div data-fotos-individuales>
-                        <label class="soltar soltar--chico" data-zona-fotos>
-                            <span class="ico">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                            </span>
-                            <span class="t">Agregar fotos</span>
-                            <span class="d" data-cuenta>Hasta ${MAX_FOTOS} · cualquier formato y tamaño</span>
-                            <input type="file" accept="${ACEPTA_FOTOS}" multiple>
-                        </label>
-                        <div class="miniaturas" data-minis></div>
-                    </div>
-
-                    <div>
-                        <label class="soltar soltar--chico" data-zona-video>
-                            <span class="ico">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
-                            </span>
-                            <span class="t">Agregar video</span>
-                            <span class="d" data-cuenta>Opcional · MP4, MOV o WEBM</span>
-                            <input type="file" accept="video/*" data-video-input>
-                        </label>
-
-                        <input type="hidden" name="unidades[${i}][video_path]" data-video-path
-                               value="${(previa.video_path || '').replace(/"/g, '&quot;')}">
-
-                        <div class="pieza-progreso" data-progreso hidden>
-                            <div class="barra-progreso"><span data-barra></span></div>
-                            <p class="campo-nota" style="margin:5px 0 0;" data-video-texto>Subiendo video...</p>
+                    <div class="pieza-medios">
+                        <div class="pieza-fotos" data-fotos-individuales>
+                            <div class="miniaturas" data-minis></div>
+                            <label class="soltar pieza-tile" data-zona-fotos>
+                                <span class="ico">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                                </span>
+                                <span class="t">Agregar foto</span>
+                                <span class="d" data-cuenta>Hasta ${MAX_FOTOS}</span>
+                                <input type="file" accept="${ACEPTA_FOTOS}" multiple>
+                            </label>
                         </div>
 
-                        <p class="err" data-video-error hidden></p>
+                        <div class="pieza-video">
+                            <label class="soltar pieza-tile pieza-tile--video" data-zona-video>
+                                <span class="ico">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+                                </span>
+                                <span class="t">Video</span>
+                                <span class="d" data-cuenta>Opcional</span>
+                                <input type="file" accept="video/*" data-video-input>
+                            </label>
+
+                            <input type="hidden" name="unidades[${i}][video_path]" data-video-path
+                                   value="${(previa.video_path || '').replace(/"/g, '&quot;')}">
+
+                            <div class="pieza-progreso" data-progreso hidden>
+                                <div class="barra-progreso"><span data-barra></span></div>
+                                <p class="campo-nota" style="margin:5px 0 0;" data-video-texto>Subiendo video...</p>
+                            </div>
+
+                            <p class="err" data-video-error hidden></p>
+                        </div>
                     </div>
-                </div>
                 </div>
             `;
 
@@ -374,8 +382,8 @@
                 previas: Array.isArray(previa.fotos_paths) ? previa.fotos_paths : [],
                 alCambiar: function (n, subiendo) {
                     estado.textContent = subiendo
-                        ? 'Subiendo fotos...'
-                        : (n === 0 ? 'Falta su foto' : (n === 1 ? '1 foto' : n + ' fotos'));
+                        ? 'Subiendo…'
+                        : (n === 0 ? 'Falta su foto' : (n === 1 ? '✓ 1 foto' : '✓ ' + n + ' fotos'));
                     estado.classList.toggle('listo', n > 0);
                     actualizarResumen();
                 },
@@ -407,10 +415,20 @@
             // El video que ya estaba subido no se vuelve a pedir.
             if (pathInput.value) {
                 zonaVideo.classList.add('lleno');
-                cuentaVideo.textContent = 'Video ya subido · toca para cambiarlo';
+                cuentaVideo.textContent = 'Listo · cambiar';
             }
 
             card.__fotos = fotos;
+
+            // Quitar: solo la última (así los números de las demás no cambian).
+            card.querySelector('[data-quitar-pieza]').addEventListener('click', async function () {
+                const n = parseInt(cantidadInput?.value || '1', 10) || 1;
+                if (n <= 1 || !cantidadInput) return;
+                const conAlgo = card.querySelector('.pieza-serie').value.trim() || card.querySelector('[data-foto-path]') || pathInput.value;
+                if (conAlgo && !(await window.confirmModal?.({ title: 'Quitar pieza ' + (i + 1), message: 'Se borra su serie, fotos y video.', confirmText: 'Quitar', danger: true }))) return;
+                cantidadInput.value = n - 1;
+                cantidadInput.dispatchEvent(new Event('input', { bubbles: true }));
+            });
 
             return card;
         }
@@ -452,7 +470,8 @@
         function mostrarSugerida() {
             if (!btnSugeridas || btnSugeridas.disabled) return;
 
-            btnSugeridas.textContent = sugeridoBase ? 'Seguir consecutivo desde ' + sugeridoBase : 'Seguir consecutivo';
+            const txt = btnSugeridas.querySelector('[data-generar-txt]') || btnSugeridas;
+            txt.textContent = sugeridoBase ? '¿No traen serie? Seguir desde ' + sugeridoBase : '¿No traen serie? Usar consecutivo';
         }
 
         function seriesDeLasPiezas() {
@@ -588,6 +607,7 @@
         const imagenActualWrap = document.getElementById('imagen-actual-wrap');
         const imagenActual = document.getElementById('imagen-actual');
         const buscarPorModeloUrl = @json(route('inventory.productos.buscarPorModelo'));
+        let fotoDelModelo = null; // la foto que ya tiene el modelo en el catálogo
 
         /* ==========================================================
            Precio de venta
@@ -641,6 +661,7 @@
             modeloSelect.addEventListener('change', function () {
                 aviso.style.display = 'none';
                 imagenActualWrap.hidden = true;
+                fotoDelModelo = null;
                 sugeridoBase = null;
                 mostrarSugerida();
 
@@ -689,6 +710,7 @@
                                 if (data.imagen && imagenActual.src !== data.imagen) imagenActual.src = data.imagen;
                             };
                             imagenActual.src = rutaImagen;
+                            fotoDelModelo = rutaImagen;
                             imagenActualWrap.hidden = false;
                             mensaje += ' Ya tiene foto de catálogo; sube otra solo si quieres cambiarla.';
                         } else {
@@ -806,8 +828,9 @@
                 const cuantas = Math.max(1, inputsSerie.length);
 
                 btnGenerar.disabled = true;
-                const textoPrevio = btnGenerar.textContent;
-                btnGenerar.textContent = 'Generando…';
+                const txtGenerar = btnGenerar.querySelector('[data-generar-txt]') || btnGenerar;
+                const textoPrevio = txtGenerar.textContent;
+                txtGenerar.textContent = 'Generando…';
 
                 try {
                     const r = await fetch(@json(route('inventory.productos.generarSeries')), {
@@ -843,7 +866,7 @@
                     window.showToast?.(e.message || 'No se pudieron generar las series. Intenta de nuevo.', 'err');
                 } finally {
                     btnGenerar.disabled = false;
-                    btnGenerar.textContent = textoPrevio;
+                    txtGenerar.textContent = textoPrevio;
                     cargarSiguiente();
                 }
             });
@@ -891,6 +914,11 @@
             ponerPaso('[data-piezas-registradas]', n);
             ponerPaso('[data-piezas-con-evidencia]', Math.max(0, n - sinFoto));
             ponerPaso('[data-piezas-pendientes]', sinFoto);
+            const barra = form.querySelector('[data-p2-barra]');
+            if (barra) {
+                barra.style.width = (n ? Math.round((n - sinFoto) / n * 100) : 0) + '%';
+                barra.parentElement.classList.toggle('completa', sinFoto === 0);
+            }
         }
 
         window.actualizarResumenEntrada = actualizarResumen;
@@ -906,8 +934,15 @@
         editarFotoCatalogo?.addEventListener('click', () => fotoCatalogo?.click());
         eliminarFotoCatalogo?.addEventListener('click', function () {
             if (fotoCatalogoPath) fotoCatalogoPath.value = '';
-            if (imagenActualWrap) imagenActualWrap.hidden = true;
-            if (fotoCatalogoNota) fotoCatalogoNota.textContent = 'Formatos: JPG, PNG, HEIC, WEBP, TIFF, RAW... y de cualquier tamaño.';
+            eliminarFotoCatalogo.hidden = true;
+            // Si el modelo ya tenía foto, vuelve a enseñarse esa (no se borra del catálogo).
+            if (fotoDelModelo) {
+                imagenActual.src = fotoDelModelo;
+                if (fotoCatalogoNota) fotoCatalogoNota.textContent = 'Se queda la foto que ya tenía el modelo.';
+            } else {
+                if (imagenActualWrap) imagenActualWrap.hidden = true;
+                if (fotoCatalogoNota) fotoCatalogoNota.textContent = 'Si el modelo ya tiene foto, puedes saltarte esto.';
+            }
         });
 
         fotoCatalogo?.addEventListener('change', async function () {
@@ -921,7 +956,8 @@
                 const lista = await prepararFoto(archivo);
                 const json = await subirFoto(lista, pct => { fotoCatalogoNota.textContent = 'Subiendo foto... ' + pct + '%'; });
                 fotoCatalogoPath.value = json.foto_path;
-                fotoCatalogoNota.textContent = 'Foto lista: ' + lista.name;
+                fotoCatalogoNota.textContent = 'Foto nueva lista: ' + lista.name;
+                if (eliminarFotoCatalogo) eliminarFotoCatalogo.hidden = false;
 
                 const actual = document.getElementById('imagen-actual');
                 if (actual && seVe(lista.name)) {
