@@ -103,7 +103,7 @@ class PermisosEliminarTest extends TestCase
         $user->roles()->attach($rol);
 
         $this->actingAs($admin)->get(route('configuracion.usuarios.permisos', $user))
-            ->assertOk()->assertSee('También concedido por rol');
+            ->assertOk()->assertSee('Del rol');
         $this->post(route('configuracion.usuarios.permisos.update', $user), ['permisos' => []])->assertRedirect();
         $this->assertTrue($user->fresh()->hasPermission('servicios.eliminar'));
         $this->assertSame(0, $user->permissions()->count());

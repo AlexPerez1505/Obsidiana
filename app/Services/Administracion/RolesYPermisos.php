@@ -123,6 +123,55 @@ class RolesYPermisos
     }
 
     /**
+     * Lo que sus roles activos le dan a esta cuenta, sin contar sus ajustes.
+     *
+     * @return Collection<int, string>
+     */
+    public function delRol(User $user): Collection
+    {
+        return $user->roles()->where('is_active', true)->with('permissions')->get()
+            ->flatMap(fn (Role $r) => $r->permissions->pluck('name'))
+            ->unique()->values();
+    }
+
+    /**
+     * Deja a la cuenta con exactamente estos permisos.
+     *
+     * Solo se anota lo que difiere de sus roles: un permiso que el rol no da
+     * queda como concedido (1) y uno que el rol da pero se le quitó queda como
+     * quitado (0). Lo que coincide con el rol no se guarda, así sigue los
+     * cambios futuros del rol.
+     *
+     * @return array{extras: Collection<int, string>, quitados: Collection<int, string>}
+     */
+    public function ajustarUsuario(User $user, array $deseados): array
+    {
+        $deseados = self::filtrar($deseados);
+        $delRol = $this->delRol($user);
+        $ids = Permission::whereIn('name', CatalogoPermisos::llaves())->pluck('id', 'name');
+
+        $extras = $deseados->diff($delRol)->values();
+        $quitados = $delRol->diff($deseados)->filter(fn ($p) => $ids->has($p))->values();
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($user, $ids, $extras, $quitados) {
+            $user->permissions()->sync(
+                $extras->mapWithKeys(fn ($p) => [$ids[$p] => ['concedido' => true]])->all()
+                + $quitados->mapWithKeys(fn ($p) => [$ids[$p] => ['concedido' => false]])->all()
+            );
+        });
+        $user->olvidarPermisos();
+
+        return ['extras' => $extras, 'quitados' => $quitados];
+    }
+
+    /** Borra sus ajustes: vuelve a tener justo lo que dan sus roles. */
+    public function restablecerUsuario(User $user): void
+    {
+        $user->permissions()->detach();
+        $user->olvidarPermisos();
+    }
+
+    /**
      * Solo las llaves que existen en el catálogo: una inventada no se
      * guarda.
      *
