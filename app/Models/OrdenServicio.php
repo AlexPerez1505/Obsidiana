@@ -80,7 +80,7 @@ class OrdenServicio extends Model
         'Cobranza' => [self::ENTREGADA],
     ];
 
-    /** Accesorios que se marcan con una casilla al recibir. */
+    /** Accesorios que se marcan con una casilla al recibir (todos, para leer lo guardado). */
     public const ACCESORIOS = [
         'cable_corriente' => 'Cable de corriente',
         'cable_video' => 'Cable de video',
@@ -90,6 +90,21 @@ class OrdenServicio extends Model
         'manual' => 'Manual',
         'adaptador' => 'Adaptador / fuente',
         'tapa_etc' => 'Tapa de impermeabilidad (ETC)',
+        'valvula_succion' => 'Válvula de succión',
+        'valvula_aire_agua' => 'Válvula de aire/agua',
+        'tapon_biopsia' => 'Tapón de biopsia',
+        'adaptador_limpieza' => 'Adaptador de limpieza',
+        'protector_punta' => 'Protector de punta',
+    ];
+
+    /**
+     * Qué casillas se ofrecen según el equipo: un endoscopio no trae cable
+     * de corriente, de video ni teclado, pero sí válvulas y tapón de
+     * biopsia. Lo demás se escribe en "Otros accesorios".
+     */
+    public const ACCESORIOS_POR_CLASE = [
+        'endoscopio' => ['maletin', 'valvula_succion', 'valvula_aire_agua', 'tapon_biopsia', 'tapa_etc', 'adaptador_limpieza', 'protector_punta', 'manual'],
+        'equipo' => ['cable_corriente', 'cable_video', 'teclado', 'control_remoto', 'adaptador', 'maletin', 'manual'],
     ];
 
     protected $fillable = [

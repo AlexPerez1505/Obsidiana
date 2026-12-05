@@ -38,7 +38,8 @@
             @error('customer_id')<div class="rc-err">{{ $message }}</div>@enderror
 
             <div id="rcContactoCaja" @if (! $clienteId) hidden @endif style="margin-top:16px;">
-                <label class="st-etq" for="rcContacto">Contacto autorizado (recibe los avisos y decide el presupuesto)</label>
+                <label class="st-etq" for="rcContacto">Contacto para avisos (opcional)</label>
+                <p class="st-sub" style="margin:-2px 0 8px;">La persona que da seguimiento por el cliente, por ejemplo su asistente: a ella le llegan los avisos y el enlace para aprobar el presupuesto. Si es el mismo cliente, déjalo en «Sin contacto».</p>
                 <select name="contacto_id" id="rcContacto" style="width:100%;" data-old="{{ old('contacto_id') ?: (old('contacto_nombre') ? 'nuevo' : $desde?->contacto_id) }}">
                     <option value="">Sin contacto (avisos al correo del cliente)</option>
                     <option value="nuevo">+ Nuevo contacto</option>
@@ -70,11 +71,19 @@
                         @error('tipo')<div class="rc-err">{{ $message }}</div>@enderror
                     </div>
                     <div>
-                        <label class="st-etq" for="rcMarca">Marca y modelo</label>
+                        <label class="st-etq" for="rcMarcaSel">Marca y modelo</label>
+                        {{-- Del catálogo según el tipo; «Otra» deja escribir marcas y modelos que no manejamos. --}}
                         <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
-                            <input type="text" name="marca" id="rcMarca" placeholder="Olympus" value="{{ old('marca') }}" maxlength="120">
-                            <input type="text" name="modelo" placeholder="CV-190" value="{{ old('modelo') }}" maxlength="120">
+                            <div>
+                                <select id="rcMarcaSel" style="width:100%;" hidden></select>
+                                <input type="text" name="marca" id="rcMarca" placeholder="Marca" value="{{ old('marca') }}" maxlength="120" style="width:100%;">
+                            </div>
+                            <div>
+                                <select id="rcModeloSel" style="width:100%;" hidden></select>
+                                <input type="text" name="modelo" id="rcModelo" placeholder="Modelo" value="{{ old('modelo') }}" maxlength="120" style="width:100%;">
+                            </div>
                         </div>
+                        <div class="st-sub" id="rcModeloOtro" hidden style="margin-top:4px;">Escribe la marca o el modelo tal como viene en la placa.</div>
                     </div>
                     <div>
                         <label class="st-etq" for="rcSerie">Número de serie</label>
@@ -114,10 +123,14 @@
             <textarea data-no-mayus name="condicion_fisica" id="rcCond" rows="2" maxlength="3000" style="width:100%;" placeholder="Golpes, rayones, piezas flojas, sellos… o «Sin daños visibles».">{{ old('condicion_fisica') }}</textarea>
             @error('condicion_fisica')<div class="rc-err">{{ $message }}</div>@enderror
 
-            <span class="st-etq" style="margin-top:12px; display:block;">Accesorios que llegan</span>
+            <span class="st-etq" style="margin-top:12px; display:block;">Accesorios que llegan <small id="rcAccClase" style="font-weight:500; text-transform:none;"></small></span>
+            {{-- Solo los que van con este tipo de equipo (endoscopio o equipo con cables). --}}
             <div class="rc-acc">
                 @foreach (OS::ACCESORIOS as $clave => $texto)
-                    <label class="rc-check"><input type="checkbox" name="accesorios[]" value="{{ $clave }}" @checked(in_array($clave, old('accesorios', []), true))> {{ $texto }}</label>
+                    @php($clases = collect(OS::ACCESORIOS_POR_CLASE)->filter(fn ($l) => in_array($clave, $l, true))->keys()->implode(' '))
+                    @if ($clases !== '')
+                        <label class="rc-check" data-acc-clase="{{ $clases }}"><input type="checkbox" name="accesorios[]" value="{{ $clave }}" @checked(in_array($clave, old('accesorios', []), true))> {{ $texto }}</label>
+                    @endif
                 @endforeach
             </div>
             <input type="text" name="accesorios_otros" placeholder="Otros accesorios (escríbelos)" value="{{ old('accesorios_otros') }}" maxlength="300" style="width:100%; margin-top:8px;">
@@ -168,6 +181,7 @@
         .rc-eq b { display:block; }
         .rc-check { display:flex; align-items:flex-start; gap:8px; font-size:13.5px; cursor:pointer; }
         .rc-acc { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:8px; }
+        .rc-check[hidden], #rcEquipoNuevo select[hidden], #rcEquipoNuevo input[hidden] { display:none !important; }
         .rc-err { color:var(--danger); font-size:12.5px; margin-top:4px; }
         .rc-pie { display:flex; justify-content:flex-end; gap:8px; position:sticky; bottom:0; padding:12px 0; background:var(--bg, transparent); }
         .rc-quitar-foto { position:absolute; top:4px; right:4px; width:24px; height:24px; border-radius:50%; border:0; background:rgba(0,0,0,.55); color:#fff; cursor:pointer; line-height:24px; }
@@ -232,7 +246,7 @@
                         var extra = [e.tipo, e.serie ? 'Serie ' + e.serie : 'Sin serie', e.servicios ? e.servicios + ' servicio(s)' : null].filter(Boolean).join(' · ');
                         var gar = e.garantia ? '<span class="badge ' + (e.garantia.vigente ? 'badge--ok' : 'badge--plain') + '" style="margin-top:4px;">Garantía ' + (e.garantia.vigente ? 'vigente' : 'vencida') + ' · ' + esc(e.garantia.vence || '') + '</span>' : '';
                         var abierta = e.abierta ? '<span class="badge badge--warn" style="margin-top:4px;">Ya está en el taller: ' + esc(e.abierta) + '</span>' : '';
-                        return '<button type="button" class="rc-eq" data-eq="' + e.id + '"' + (e.abierta ? ' disabled' : '') + '><b>' + esc(e.nombre) + '</b><span class="st-sub">' + esc(extra) + '</span>' + gar + abierta + '</button>';
+                        return '<button type="button" class="rc-eq" data-eq="' + e.id + '" data-clase-txt="' + esc((e.tipo || '') + ' ' + (e.nombre || '')) + '"' + (e.abierta ? ' disabled' : '') + '><b>' + esc(e.nombre) + '</b><span class="st-sub">' + esc(extra) + '</span>' + gar + abierta + '</button>';
                     }).join('') + (d.equipos.length ? '<button type="button" class="rc-eq" data-eq=""><b>+ Otro equipo</b><span class="st-sub">Que no esté en su expediente</span></button>' : '');
                     elegirEquipo($('rcEquipoId').value || (d.equipos.length ? '' : null));
                 });
@@ -249,9 +263,93 @@
             $('rcEquipoId').value = id || '';
             document.querySelectorAll('.rc-eq').forEach(function (b) { b.classList.toggle('is-on', id !== null && b.dataset.eq === String(id || '')); });
             $('rcEquipoNuevo').hidden = !!id;
+            var b = id ? document.querySelector('.rc-eq[data-eq="' + id + '"]') : null;
+            claseEquipoElegido = b ? claseDe(b.dataset.claseTxt) : null;
+            if (typeof clasificar === 'function') clasificar();
         }
         function tipoTexto() { $('rcTipoTexto').hidden = !!$('rcTipo').value; }
-        $('rcTipo').addEventListener('change', tipoTexto); tipoTexto();
+        $('rcTipo').addEventListener('change', function () { tipoTexto(); pintarMarcas(); clasificar(); });
+        $('rcTipoTexto').addEventListener('input', clasificar);
+        tipoTexto();
+
+        /* ---------- Marca y modelo del catálogo ---------- */
+        var CATALOGO = @json($catalogo);
+        var OTRA = '__otra__';
+        function opciones(sel, lista, vacio, otra) {
+            sel.innerHTML = '';
+            sel.appendChild(new Option(vacio, ''));
+            lista.forEach(function (t) { sel.appendChild(new Option(t, t)); });
+            sel.appendChild(new Option(otra, OTRA));
+        }
+        function marcasDelTipo() { return CATALOGO[$('rcTipo').value] || []; }
+        function pintarMarcas() {
+            var marcas = marcasDelTipo(), sel = $('rcMarcaSel'), actual = $('rcMarca').value.trim();
+            if (!marcas.length) { sel.hidden = true; $('rcMarca').hidden = false; pintarModelos(); return; }
+            opciones(sel, marcas.map(function (m) { return m.marca; }), 'Elige la marca', 'Otra marca…');
+            var hay = marcas.some(function (m) { return m.marca.toUpperCase() === actual.toUpperCase(); });
+            sel.value = actual === '' ? '' : (hay ? marcas.find(function (m) { return m.marca.toUpperCase() === actual.toUpperCase(); }).marca : OTRA);
+            sel.hidden = false;
+            $('rcMarca').hidden = sel.value !== OTRA;
+            pintarModelos();
+        }
+        function modelosDeMarca() {
+            var m = marcasDelTipo().find(function (x) { return x.marca === $('rcMarcaSel').value; });
+            return m ? m.modelos : [];
+        }
+        function pintarModelos() {
+            var sel = $('rcModeloSel'), modelos = $('rcMarcaSel').hidden ? [] : modelosDeMarca(), actual = $('rcModelo').value.trim();
+            if (!modelos.length) {
+                sel.hidden = true; $('rcModelo').hidden = false;
+            } else {
+                opciones(sel, modelos.map(function (m) { return m.n; }), 'Elige el modelo', 'Otro modelo…');
+                var hay = modelos.find(function (m) { return m.n.toUpperCase() === actual.toUpperCase(); });
+                sel.value = actual === '' ? '' : (hay ? hay.n : OTRA);
+                sel.hidden = false;
+                $('rcModelo').hidden = sel.value !== OTRA;
+            }
+            $('rcModeloOtro').hidden = $('rcMarca').hidden && $('rcModelo').hidden;
+            clasificar();
+        }
+        $('rcMarcaSel').addEventListener('change', function () {
+            var otra = this.value === OTRA;
+            $('rcMarca').value = otra ? '' : this.value;
+            $('rcMarca').hidden = !otra;
+            $('rcModelo').value = '';
+            pintarModelos();
+            if (otra) $('rcMarca').focus();
+        });
+        $('rcModeloSel').addEventListener('change', function () {
+            var otro = this.value === OTRA;
+            $('rcModelo').value = otro ? '' : this.value;
+            $('rcModelo').hidden = !otro;
+            $('rcModeloOtro').hidden = $('rcMarca').hidden && $('rcModelo').hidden;
+            clasificar();
+            if (otro) $('rcModelo').focus();
+        });
+
+        /* ---------- Accesorios según el equipo ---------- */
+        var claseEquipoElegido = null;
+        function claseDe(texto) {
+            texto = (texto || '').toUpperCase();
+            if (/PROCESADOR|FUENTE|TORRE|MONITOR|INSUFLADOR|BOMBA|LAVADORA|GRABADOR|C[AÁ]MARA|CONSOLA|GENERADOR|IMPRESORA|ULTRASONIDO|ELECTROCIRUG/.test(texto)) return 'equipo';
+            if (/SCOP|ENDOSCOP|BRONCO|NASOFARING|DUODENO|GASTRO|COLONO|URETERO|CISTO/.test(texto)) return 'endoscopio';
+            return texto ? 'equipo' : null;
+        }
+        function clasificar() {
+            var clase = claseEquipoElegido;
+            if (!$('rcEquipoId').value) {
+                var modelo = modelosDeMarca().find(function (m) { return m.n === $('rcModeloSel').value; });
+                var tipo = $('rcTipo').value ? $('rcTipo').selectedOptions[0].textContent : $('rcTipoTexto').value;
+                clase = (modelo && modelo.s ? claseDe(modelo.s) : null) || claseDe(tipo);
+            }
+            document.querySelectorAll('[data-acc-clase]').forEach(function (l) {
+                var ver = !clase || l.dataset.accClase.split(' ').indexOf(clase) !== -1;
+                l.hidden = !ver;
+                if (!ver) l.querySelector('input').checked = false;
+            });
+            $('rcAccClase').textContent = clase === 'endoscopio' ? '· de endoscopio' : (clase === 'equipo' ? '· de equipo' : '');
+        }
+        pintarMarcas();
         $('rcSinSerie').addEventListener('change', function () { $('rcSerie').disabled = this.checked; if (this.checked) $('rcSerie').value = ''; });
         if ($('rcSinSerie').checked) $('rcSerie').disabled = true;
 

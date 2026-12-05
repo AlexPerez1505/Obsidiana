@@ -95,8 +95,46 @@ class OrdenServicioController extends Controller
 
         return view(self::VISTAS.'recibir', [
             'tipos' => EquipmentType::query()->orderBy('name')->get(['id', 'name']),
+            'catalogo' => $this->catalogoMarcas(),
             'desde' => $desde,
         ]);
+    }
+
+    /**
+     * Marcas y modelos del catálogo por tipo de equipo, para elegirlos en la
+     * recepción en vez de escribirlos: {tipo_id: [{marca, modelos: [{n, s}]}]}.
+     * "s" es el subtipo del modelo (gastroscopio, procesador…): dice qué
+     * accesorios suelen llegar con él. Siempre queda "Otra" para marcas que
+     * no manejamos.
+     */
+    private function catalogoMarcas(): array
+    {
+        $catalogo = [];
+
+        $tipos = EquipmentType::with(['subtypes.brands:id,name', 'subtypes.equipmentModels.brand:id,name'])->get(['id']);
+
+        foreach ($tipos as $tipo) {
+            $marcas = [];
+            foreach ($tipo->subtypes as $sub) {
+                foreach ($sub->brands as $b) {
+                    $marcas[$b->name] ??= [];
+                }
+                foreach ($sub->equipmentModels as $m) {
+                    if ($m->brand) {
+                        $marcas[$m->brand->name][$m->name] = $sub->name;
+                    }
+                }
+            }
+            ksort($marcas, SORT_NATURAL | SORT_FLAG_CASE);
+
+            $catalogo[$tipo->id] = collect($marcas)->map(function ($modelos, $marca) {
+                ksort($modelos, SORT_NATURAL | SORT_FLAG_CASE);
+
+                return ['marca' => $marca, 'modelos' => collect($modelos)->map(fn ($s, $n) => ['n' => (string) $n, 's' => $s])->values()->all()];
+            })->values()->all();
+        }
+
+        return $catalogo;
     }
 
     public function store(Request $request): RedirectResponse
