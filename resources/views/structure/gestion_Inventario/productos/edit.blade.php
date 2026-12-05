@@ -25,10 +25,12 @@
         return [
             'pieza' => $s,
             'editable' => \App\Support\EdicionPropia::puedeEditarPieza($yo, $s),
-            // Vendida sin venta (borrada o cancelada): se puede regresar o eliminar.
-            'huerfana' => $huerfana = $s->ventaHuerfana(),
-            'borrable' => (! $s->vendido || $huerfana) && \App\Support\EdicionPropia::puedeEliminarPieza($yo, $s),
-            'regresable' => $huerfana && (\App\Support\EdicionPropia::puedeEditarPieza($yo, $s) || \App\Support\EdicionPropia::puedeEliminarPieza($yo, $s)),
+            // Vendida pero su venta no cuadra (borrada, cancelada, duplicada...):
+            // se puede regresar o eliminar. Un admin, de cualquier venta.
+            'problema' => $s->problemaDeVenta(),
+            'aviso' => $s->vendido ? ($s->problemaDeVenta() ?? 'Está en la venta '.$s->ventaTexto().'. Se quita de esa venta; la venta no se modifica.') : null,
+            'borrable' => (! $s->vendido || $s->liberablePor($yo)) && \App\Support\EdicionPropia::puedeEliminarPieza($yo, $s),
+            'regresable' => $s->liberablePor($yo) && (\App\Support\EdicionPropia::puedeEditarPieza($yo, $s) || \App\Support\EdicionPropia::puedeEliminarPieza($yo, $s)),
             'fotos' => $fotos->all(),
             'medios' => $medios,
             'video' => (bool) $s->video_path,
@@ -313,8 +315,8 @@
                                     </td>
                                     <td>
                                         <span class="badge {{ $s->vendido ? '' : ($fila['grupo'] === 'proceso' ? 'badge--info' : 'badge--ok') }}">{{ $s->estadoLabel() }}</span>
-                                        @if ($fila['huerfana'])
-                                            <span class="badge badge--warn" title="Su venta se eliminó o se canceló">Sin venta</span>
+                                        @if ($fila['problema'])
+                                            <span class="badge badge--warn" title="{{ $fila['problema'] }}">Venta no cuadra</span>
                                         @endif
                                     </td>
                                     <td style="white-space:nowrap;">
@@ -332,11 +334,13 @@
                                             @if ($fila['regresable'])
                                                 <button type="button" class="btn btn--ghost" style="padding:5px 10px; font-size:12.5px;"
                                                         data-pz-regresar="{{ route('inventory.productos.seriales.regresar', $s) }}"
+                                                        data-aviso="{{ $fila['aviso'] }}"
                                                         data-codigo="{{ $s->codigo ?: $s->no_serie }}">Regresar a stock</button>
                                             @endif
                                             @if ($fila['borrable'])
                                                 <button type="button" class="btn-icono" title="Eliminar pieza" aria-label="Eliminar pieza {{ $s->codigo }}"
                                                         data-pz-borrar="{{ route('inventory.productos.seriales.destroy', $s) }}"
+                                                        data-aviso="{{ $fila['aviso'] }}"
                                                         data-codigo="{{ $s->codigo }}">
                                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
                                                 </button>
@@ -677,7 +681,7 @@
                 if (regresar) {
                     const si = await window.confirmModal({
                         title: '¿Regresar a stock?',
-                        message: `La pieza ${regresar.dataset.codigo || ''} quedó como vendida, pero su venta ya no existe. Vuelve a estar disponible y sube el stock.`,
+                        message: `${regresar.dataset.aviso || ''} La pieza ${regresar.dataset.codigo || ''} vuelve a estar disponible y sube el stock.`.trim(),
                         confirmText: 'Regresar a stock',
                         danger: false,
                     });
@@ -693,7 +697,7 @@
 
                 const ok = await window.confirmModal({
                     title: '¿Eliminar la pieza?',
-                    message: `La pieza ${boton.dataset.codigo || ''} sale del inventario y baja el stock. No se puede deshacer.`,
+                    message: `${boton.dataset.aviso || ''} La pieza ${boton.dataset.codigo || ''} sale del inventario y baja el stock. No se puede deshacer.`.trim(),
                     confirmText: 'Eliminar',
                     danger: true,
                 });

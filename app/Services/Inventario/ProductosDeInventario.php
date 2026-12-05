@@ -388,9 +388,9 @@ class ProductosDeInventario
      *
      * @throws OperacionRechazada si tiene una venta vigente
      */
-    public function eliminarSerial(ProductoSerial $serial): void
+    public function eliminarSerial(ProductoSerial $serial, ?User $user = null): void
     {
-        if ($serial->vendido && ! $serial->ventaHuerfana()) {
+        if ($serial->vendido && ! $serial->liberablePor($user)) {
             throw new OperacionRechazada('serial', 'Esa unidad tiene una venta vigente, no se puede eliminar del inventario.');
         }
 
@@ -400,18 +400,20 @@ class ProductosDeInventario
     }
 
     /**
-     * Regresa a stock una unidad marcada como vendida cuya venta ya no
-     * existe o se canceló.
+     * Regresa a stock una unidad marcada como vendida cuya venta no cuadra
+     * (no existe, está cancelada, es de otro equipo, tiene piezas de más o
+     * está duplicada). Un administrador la puede sacar de cualquier venta.
+     * La venta no se modifica.
      *
-     * @throws OperacionRechazada si no está vendida o su venta sigue vigente
+     * @throws OperacionRechazada si no está vendida o su venta cuadra
      */
-    public function regresarAStock(ProductoSerial $serial): void
+    public function regresarAStock(ProductoSerial $serial, ?User $user = null): void
     {
         if (! $serial->vendido) {
             throw new OperacionRechazada('serial', 'Esa unidad ya está en stock.');
         }
 
-        if (! $serial->ventaHuerfana()) {
+        if (! $serial->liberablePor($user)) {
             throw new OperacionRechazada('serial', 'Esa unidad tiene una venta vigente: cancela la venta para regresarla.');
         }
 

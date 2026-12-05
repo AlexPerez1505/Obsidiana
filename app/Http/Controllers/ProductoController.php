@@ -146,7 +146,7 @@ class ProductoController extends Controller
     public function edit(Request $request, Producto $producto): View
     {
         $user = $request->user();
-        $seriales = $producto->seriales()->with(['entrada', 'ventaItem.venta'])->orderByDesc('id')->get();
+        $seriales = $producto->seriales()->with(['entrada', 'ventaItem.venta.customer'])->orderByDesc('id')->get();
 
         $puedeProducto = EdicionPropia::puedeEditarProducto($user, $producto);
 
@@ -249,7 +249,7 @@ class ProductoController extends Controller
         abort_unless(EdicionPropia::puedeEliminarPieza($request->user(), $serial), 403, EdicionPropia::mensaje('eliminar'));
 
         try {
-            $this->productos->eliminarSerial($serial);
+            $this->productos->eliminarSerial($serial, $request->user());
         } catch (OperacionRechazada $e) {
             return back()->withErrors([$e->campo => $e->getMessage()]);
         }
@@ -267,7 +267,7 @@ class ProductoController extends Controller
             || EdicionPropia::puedeEliminarPieza($request->user(), $serial), 403, EdicionPropia::mensaje('editar'));
 
         try {
-            $this->productos->regresarAStock($serial);
+            $this->productos->regresarAStock($serial, $request->user());
         } catch (OperacionRechazada $e) {
             return back()->withErrors([$e->campo => $e->getMessage()]);
         }

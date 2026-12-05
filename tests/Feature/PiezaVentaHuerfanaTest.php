@@ -28,12 +28,11 @@ class PiezaVentaHuerfanaTest extends TestCase
         return $producto->seriales()->firstOrFail();
     }
 
-    private function venderCon(ProductoSerial $pieza, string $estado = 'confirmada'): Venta
+    private function venderCon(ProductoSerial $pieza, string $estado = 'confirmada', ?Customer $cliente = null): Venta
     {
-        $admin = $this->usuarioApi([], true);
-        $cliente = Customer::create(['nombre' => 'PRUEBA', 'apellido' => 'CLIENTE', 'asesor_id' => $admin->id, 'activo' => true]);
-        $venta = Venta::create(['folio' => 'V-H-'.uniqid(), 'customer_id' => $cliente->id, 'estado' => $estado]);
-        $item = VentaItem::create(['venta_id' => $venta->id, 'nombre' => 'TORRE', 'cantidad' => 1, 'precio_unitario' => 10]);
+        $cliente ??= Customer::create(['nombre' => 'PRUEBA', 'apellido' => 'CLIENTE', 'activo' => true]);
+        $venta = Venta::create(['folio' => 'V-H-'.uniqid(), 'customer_id' => $cliente->id, 'estado' => $estado, 'total' => 5000]);
+        $item = VentaItem::create(['venta_id' => $venta->id, 'producto_id' => $pieza->producto_id, 'nombre' => 'TORRE', 'cantidad' => 1, 'precio_unitario' => 10]);
         $pieza->update(['vendido' => true, 'vendido_en' => now(), 'venta_item_id' => $item->id, 'estado' => 'vendido']);
         $pieza->producto->recalcularStock();
 
@@ -104,11 +103,58 @@ class PiezaVentaHuerfanaTest extends TestCase
         // El detalle de la entrada ofrece regresar o eliminar, con el modal del sistema.
         $this->actingAs($yo)->get(route('inventory.movimientos.show', $mov))
             ->assertOk()
-            ->assertSee('Sin venta')
+            ->assertSee('Venta no cuadra')
             ->assertSee('¿Regresar a stock?')
             ->assertSee('data-confirm-title="¿Eliminar la pieza?"', false);
 
         $this->actingAs($yo)->delete(route('inventory.movimientos.destroy', $mov))->assertSessionHasNoErrors();
         $this->assertDatabaseMissing('producto_seriales', ['id' => $pieza->id]);
+    }
+
+    public function test_venta_duplicada_con_el_mismo_equipo_se_puede_regresar(): void
+    {
+        $producto = Producto::create(['tipo_equipo' => 'Torre', 'marca' => 'Olympus', 'modelo' => 'CV-190', 'stock' => 0]);
+        $producto->agregarUnidades(2, ['SN-DUP-1', 'SN-DUP-2']);
+        [$a, $b] = $producto->seriales()->orderBy('id')->get()->all();
+        $cliente = Customer::create(['nombre' => 'PRUEBA', 'apellido' => 'DUPLICADA', 'activo' => true]);
+
+        $original = $this->venderCon($a, 'confirmada', $cliente);
+        $copia = $this->venderCon($b, 'confirmada', $cliente);
+
+        // La original se ve igual de duplicada que la copia; las dos se pueden liberar.
+        $this->assertStringContainsString($original->folio, (string) $b->fresh()->problemaDeVenta());
+
+        $this->actingAs($this->usuarioApi(['inventario.ver', 'inventario.editar']))
+            ->post(route('inventory.productos.seriales.regresar', $b))
+            ->assertSessionHasNoErrors();
+
+        $this->assertFalse((bool) $b->fresh()->vendido);
+        $this->assertSame(1, (int) $producto->fresh()->stock);
+        $this->assertDatabaseHas('ventas', ['id' => $copia->id]);
+    }
+
+    public function test_renglon_con_piezas_de_mas_no_cuadra(): void
+    {
+        $producto = Producto::create(['tipo_equipo' => 'Torre', 'marca' => 'Olympus', 'modelo' => 'CV-150', 'stock' => 0]);
+        $producto->agregarUnidades(2, ['SN-MAS-1', 'SN-MAS-2']);
+        [$a, $b] = $producto->seriales()->orderBy('id')->get()->all();
+        $this->venderCon($a);
+        $b->update(['vendido' => true, 'venta_item_id' => $a->fresh()->venta_item_id, 'estado' => 'vendido']);
+
+        $this->assertStringContainsString('2 piezas ligadas y solo vendió 1', (string) $b->fresh()->problemaDeVenta());
+    }
+
+    public function test_un_admin_puede_sacar_una_pieza_de_una_venta_vigente(): void
+    {
+        $pieza = $this->pieza();
+        $venta = $this->venderCon($pieza);
+        $this->assertNull($pieza->fresh()->problemaDeVenta());
+
+        $this->actingAs($this->usuarioApi([], true))
+            ->post(route('inventory.productos.seriales.regresar', $pieza))
+            ->assertSessionHasNoErrors();
+
+        $this->assertFalse((bool) $pieza->fresh()->vendido);
+        $this->assertDatabaseHas('ventas', ['id' => $venta->id, 'estado' => 'confirmada']);
     }
 }

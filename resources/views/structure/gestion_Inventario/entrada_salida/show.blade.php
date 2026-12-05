@@ -202,11 +202,16 @@
                         <span class="badge {{ $serial->vendido ? 'badge--danger' : 'badge--ok' }}">
                             {{ $serial->vendido ? 'Vendida' : $serial->estadoLabel() }}
                         </span>
-                        @if ($serial->ventaHuerfana())
-                            <span class="badge badge--warn" title="Su venta se eliminó o se canceló">Sin venta</span>
+                        @if ($serial->vendido && ($problemaVenta = $serial->problemaDeVenta()))
+                            <span class="badge badge--warn" title="{{ $problemaVenta }}">Venta no cuadra</span>
+                        @endif
+                        @if ($serial->liberablePor(auth()->user()))
+                            @php
+                                $avisoVenta = $serial->problemaDeVenta() ?? 'Está en la venta '.$serial->ventaTexto().'. Se quita de esa venta; la venta no se modifica.';
+                            @endphp
                             @if (\App\Support\EdicionPropia::puedeEditarPieza(auth()->user(), $serial) || \App\Support\EdicionPropia::puedeEliminarPieza(auth()->user(), $serial))
                                 <form method="POST" action="{{ route('inventory.productos.seriales.regresar', $serial) }}" class="mv-u-accion"
-                                      data-confirm="La pieza {{ $serial->codigo ?: $serial->no_serie }} quedó como vendida, pero su venta ya no existe. Vuelve a estar disponible y sube el stock."
+                                      data-confirm="{{ $avisoVenta }} La pieza {{ $serial->codigo ?: $serial->no_serie }} vuelve a estar disponible y sube el stock."
                                       data-confirm-title="¿Regresar a stock?" data-confirm-ok="Regresar a stock">
                                     @csrf
                                     <button type="submit" class="mv-u-ver">Regresar a stock</button>
@@ -214,7 +219,7 @@
                             @endif
                             @if (\App\Support\EdicionPropia::puedeEliminarPieza(auth()->user(), $serial))
                                 <form method="POST" action="{{ route('inventory.productos.seriales.destroy', $serial) }}" class="mv-u-accion"
-                                      data-confirm="La pieza {{ $serial->codigo ?: $serial->no_serie }} sale del inventario con sus fotos. No se puede deshacer."
+                                      data-confirm="{{ $avisoVenta }} La pieza {{ $serial->codigo ?: $serial->no_serie }} sale del inventario con sus fotos. No se puede deshacer."
                                       data-confirm-title="¿Eliminar la pieza?" data-confirm-ok="Eliminar" data-confirm-danger>
                                     @csrf
                                     @method('DELETE')

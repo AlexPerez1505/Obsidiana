@@ -176,6 +176,94 @@ class ProductoSerial extends Model
         return $venta === null || $venta->cancelada();
     }
 
+    /**
+     * Si la pieza está vendida pero su venta no cuadra, en palabras; null si
+     * cuadra (o si no está vendida). Una pieza así se puede regresar a stock
+     * o eliminar del inventario.
+     */
+    public function problemaDeVenta(): ?string
+    {
+        if (! $this->vendido) {
+            return null;
+        }
+
+        $clave = $this->venta_item_id.'|'.$this->producto_id;
+        if ($this->problemaCalculado !== null && $this->problemaCalculado[0] === $clave) {
+            return $this->problemaCalculado[1];
+        }
+
+        return ($this->problemaCalculado = [$clave, $this->calcularProblemaDeVenta()])[1];
+    }
+
+    /** @var array{0: string, 1: ?string}|null */
+    private ?array $problemaCalculado = null;
+
+    private function calcularProblemaDeVenta(): ?string
+    {
+
+        $item = $this->ventaItem;
+        $venta = $item?->venta;
+
+        if ($venta === null) {
+            return 'Su venta ya no existe.';
+        }
+
+        if ($venta->cancelada()) {
+            return "Su venta {$venta->folio} está cancelada.";
+        }
+
+        if ($item->producto_id && (int) $item->producto_id !== (int) $this->producto_id) {
+            return "La venta {$venta->folio} es de otro equipo.";
+        }
+
+        $ligadas = static::where('venta_item_id', $item->id)->count();
+        $vendidas = max(1, (int) $item->cantidad);
+        if ($ligadas > $vendidas) {
+            return "La venta {$venta->folio} tiene {$ligadas} piezas ligadas y solo vendió {$vendidas}.";
+        }
+
+        // Venta capturada dos veces: mismo cliente, mismo total y el mismo
+        // equipo, con pocos días de diferencia.
+        if ($venta->customer_id && $venta->created_at) {
+            $gemela = Venta::query()
+                ->where('id', '!=', $venta->id)
+                ->where('customer_id', $venta->customer_id)
+                ->where('estado', '!=', 'cancelada')
+                ->where('total', $venta->total)
+                ->whereBetween('created_at', [$venta->created_at->copy()->subDays(7), $venta->created_at->copy()->addDays(7)])
+                ->whereHas('items', fn ($q) => $q->where('producto_id', $this->producto_id))
+                ->orderBy('id')
+                ->first();
+
+            if ($gemela) {
+                return "La venta {$venta->folio} parece duplicada de la {$gemela->folio}.";
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * ¿Se puede sacar de su venta (regresar a stock o eliminar)? Si la
+     * venta no cuadra, sí; si cuadra, solo un administrador.
+     */
+    public function liberablePor(?User $user): bool
+    {
+        return (bool) $this->vendido && ($this->problemaDeVenta() !== null || (bool) $user?->isAdmin());
+    }
+
+    /** Folio y cliente de su venta, para el aviso: "VEN-12 · JUAN PÉREZ". */
+    public function ventaTexto(): ?string
+    {
+        $venta = $this->ventaItem?->venta;
+        if (! $venta) {
+            return null;
+        }
+        $cliente = trim(($venta->customer?->nombre ?? '').' '.($venta->customer?->apellido ?? ''));
+
+        return $venta->folio.($cliente !== '' ? ' · '.$cliente : '');
+    }
+
     /** Una pieza en hojalatería o mantenimiento todavía no se puede vender. */
     public function vendible(): bool
     {

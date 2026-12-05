@@ -96,7 +96,7 @@ class SerialController extends Controller
 
         abort_unless(EdicionPropia::puedeEliminarPieza($request->user(), $serial), 403, EdicionPropia::mensaje('eliminar'));
 
-        $this->productos->eliminarSerial($serial);
+        $this->productos->eliminarSerial($serial, $request->user());
 
         return response()->json(['message' => 'Unidad eliminada del inventario.']);
     }
