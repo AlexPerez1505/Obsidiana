@@ -78,14 +78,35 @@ class UserController extends Controller
      */
     public function updateHrProfile(Request $request): RedirectResponse
     {
+        // Nombre y correo son opcionales aquí: si no vienen (clientes viejos),
+        // la cuenta se queda como está.
+        if ($request->has('email')) {
+            $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
+        }
+
         $data = $request->validate(
             ['user_id' => ['required', 'exists:users,id']]
+            + [
+                'name' => ['sometimes', 'required', 'string', 'max:255'],
+                'email' => ['sometimes', 'required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($request->input('user_id'))],
+                'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+            ]
             + CuentasDeUsuario::REGLAS_RH
             + CuentasDeUsuario::REGLAS_ROLES
             + CuentasDeUsuario::REGLAS_DOCUMENTOS
         );
 
         $user = User::findOrFail($data['user_id']);
+        $data['name'] ??= $user->name;
+        $data['email'] ??= mb_strtolower($user->email);
+
+        // Nombre, correo y contraseña: a un administrador solo lo cambia otro.
+        $tocaCuenta = trim(preg_replace('/\s+/', ' ', $data['name'])) !== $user->name
+            || $data['email'] !== mb_strtolower($user->email)
+            || ! empty($data['password']);
+        if ($tocaCuenta && ($rechazo = $this->cuentas->rechazoAlEditarCuenta($user, $request->user()))) {
+            return back()->withInput($request->except('password', 'password_confirmation'))->withErrors(['cuenta' => $rechazo]);
+        }
 
         // La foto nueva reemplaza a la anterior; el archivo viejo se borra
         // para no llenar el disco de retratos que ya no se usan.
@@ -112,7 +133,10 @@ class UserController extends Controller
 
         // Con quién hace el cambio: sin eso, cualquiera con usuarios.editar
         // podía darse a sí mismo (u otorgar) el rol de administrador.
-        DB::transaction(function () use ($user, $rh, $data, $request) {
+        $cambiosCuenta = [];
+        DB::transaction(function () use ($user, $rh, $data, $request, &$cambiosCuenta) {
+            $propia = $user->id === $request->user()->id;
+            $cambiosCuenta = $this->cuentas->actualizarCuenta($user, $data, $propia ? $request->session()->getId() : null);
             $this->cuentas->actualizarPerfilRh($user, $rh);
             $this->cuentas->sincronizarRoles($user, $data['roles'] ?? [], $request->user());
         });
@@ -131,7 +155,11 @@ class UserController extends Controller
             }
         }
 
-        return back()->with('status', "Datos de RH actualizados para {$user->name}.");
+        $aviso = in_array('contraseña', $cambiosCuenta, true)
+            ? ' Se cambió su contraseña y se cerraron sus sesiones: díselo en persona.'
+            : '';
+
+        return back()->with('status', "Datos de RH actualizados para {$user->name}.".$aviso);
     }
 
     /**

@@ -107,4 +107,46 @@ class EditarCuentaUsuarioTest extends TestCase
             ->assertSee('Editar nombre, correo o contraseña')
             ->assertSee('id="ucModal"', false);
     }
+
+    public function test_la_ventana_datos_del_usuario_cambia_nombre_correo_y_contrasena(): void
+    {
+        $admin = $this->usuarioApi([], true);
+        $user = $this->usuarioApi([], false, ['name' => 'JENNIFER', 'email' => 'jen@prueba.test', 'position' => 'Ventas']);
+
+        $this->actingAs($admin)->from(route('admin.users.index'))
+            ->post(route('admin.users.hrProfile.update'), [
+                'user_id' => $user->id, 'name' => 'JENNIFER ORDAZ', 'email' => 'JEN.ORDAZ@prueba.test',
+                'password' => 'clave-nueva-9', 'password_confirmation' => 'clave-nueva-9', 'position' => 'Ventas',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('admin.users.index'));
+
+        $user->refresh();
+        $this->assertSame('JENNIFER ORDAZ', $user->name);
+        $this->assertSame('jen.ordaz@prueba.test', $user->email);
+        $this->assertTrue(Hash::check('clave-nueva-9', $user->password));
+        $this->assertSame('Ventas', $user->position);
+    }
+
+    public function test_la_ventana_no_deja_cambiar_la_cuenta_de_un_admin_sin_ser_admin(): void
+    {
+        $rh = $this->usuarioApi(['usuarios.ver', 'usuarios.editar']);
+        $admin = $this->usuarioApi([], true, ['name' => 'JEFE', 'email' => 'jefe2@prueba.test']);
+
+        $this->actingAs($rh)->from(route('admin.users.index'))
+            ->post(route('admin.users.hrProfile.update'), ['user_id' => $admin->id, 'name' => 'OTRO', 'email' => 'jefe2@prueba.test'])
+            ->assertSessionHasErrors('cuenta');
+
+        $this->assertSame('JEFE', $admin->refresh()->name);
+    }
+
+    public function test_la_lista_trae_los_campos_de_cuenta(): void
+    {
+        $admin = $this->usuarioApi(['usuarios.ver', 'usuarios.editar'], true);
+
+        $this->actingAs($admin)->get(route('admin.users.index'))
+            ->assertOk()
+            ->assertSee('id="rh_password"', false)
+            ->assertSee('data-email="'.$admin->email.'"', false);
+    }
 }

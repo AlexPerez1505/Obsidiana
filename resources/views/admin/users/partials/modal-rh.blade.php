@@ -32,6 +32,9 @@
                     <option value="">— Selecciona un usuario —</option>
                     @foreach ($users as $u)
                         <option value="{{ $u->id }}"
+                            data-name="{{ $u->name }}"
+                            data-email="{{ $u->email }}"
+                            data-editable="{{ app(\App\Services\Administracion\CuentasDeUsuario::class)->rechazoAlEditarCuenta($u, auth()->user()) ? '0' : '1' }}"
                             data-position="{{ $u->position }}"
                             data-cargo="{{ $u->cargo }}"
                             data-phone="{{ $u->phone }}"
@@ -59,6 +62,24 @@
                     @endforeach
                 </select>
             </x-ui.form-group>
+
+            {{-- ---------------- Cuenta ---------------- --}}
+            <div class="rh-cuenta" data-rh-cuenta>
+                <div class="rh-grid">
+                    <x-ui.form-group label="Nombre *" name="name" required />
+                    <x-ui.form-group label="Correo *" name="email" type="email" required />
+                    <x-ui.form-group label="Contraseña nueva" for="rh_password">
+                        <input id="rh_password" type="password" name="password" minlength="8" autocomplete="new-password" data-no-mayus placeholder="Déjala en blanco para no cambiarla">
+                        @error('password')<p class="err">{{ $message }}</p>@enderror
+                    </x-ui.form-group>
+                    <x-ui.form-group label="Repite la contraseña" for="rh_password2">
+                        <input id="rh_password2" type="password" name="password_confirmation" minlength="8" autocomplete="new-password" data-no-mayus>
+                    </x-ui.form-group>
+                </div>
+                <p class="campo-nota" style="margin:2px 0 0;">Al cambiar la contraseña se cierran sus sesiones abiertas; avísale la nueva en persona.</p>
+                <p class="campo-nota rh-cuenta-bloqueada" data-rh-cuenta-bloqueada hidden>Nombre, correo y contraseña de un administrador solo los cambia otro administrador.</p>
+                @error('cuenta')<p class="err">{{ $message }}</p>@enderror
+            </div>
 
             {{-- ---------------- Foto ---------------- --}}
             <div style="display:flex; align-items:center; gap:14px; margin-bottom:4px;">
@@ -175,6 +196,8 @@
 
     .rh-body { flex:1; overflow-y:auto; padding:18px 24px; }
 
+    .rh-cuenta { margin-bottom:16px; padding-bottom:16px; border-bottom:1px solid var(--border); }
+    .rh-cuenta-bloqueada { margin-top:6px !important; color:var(--danger) !important; }
     .rh-seccion { padding-top:16px; margin-top:16px; border-top:1px solid var(--border); }
     .rh-seccion--ultima { padding-bottom:4px; }
 
@@ -226,6 +249,16 @@
 
         if (e.target === modal || e.target.closest('[data-cerrar-rh]')) modal.close();
     }, true);
+
+    // Si el guardado falló, se vuelve a abrir con lo que se había escrito.
+    @if ($errors->any() && old('user_id'))
+        var selectRh = document.getElementById('hr_user_id');
+        selectRh.value = @json((string) old('user_id'));
+        rellenarDatosRhUsuario(selectRh);
+        modal.querySelector('[name="name"]').value = @json(old('name'));
+        modal.querySelector('[name="email"]').value = @json(old('email'));
+        modal.showModal();
+    @endif
 
     /* Punto de enfoque del avatar: clic sobre la vista previa marca dónde
        está la cara; el recorte circular la centra ahí. */
@@ -295,6 +328,19 @@ function rellenarDatosRhUsuario(select) {
         var el = modal.querySelector('[name="' + name + '"]');
         if (el) el.value = valor || '';
     };
+
+    set('name', d.name);
+    set('email', d.email);
+    set('password', '');
+    set('password_confirmation', '');
+    // A un administrador solo lo edita otro: los campos quedan de solo lectura.
+    var bloqueada = d.editable === '0';
+    ['name', 'email', 'password', 'password_confirmation'].forEach(function (n) {
+        var el = modal.querySelector('[name="' + n + '"]');
+        if (el) el.readOnly = bloqueada;
+    });
+    var aviso = modal.querySelector('[data-rh-cuenta-bloqueada]');
+    if (aviso) aviso.hidden = !bloqueada;
 
     set('position', d.position);
     set('cargo', d.cargo);
