@@ -79,7 +79,7 @@
             <div class="st-vacio">{{ $hayFiltros ? 'No hay órdenes con esos filtros.' : 'Todavía no hay órdenes de servicio técnico.' }}</div>
         @else
             <table class="st-tabla">
-                <thead><tr><th>Folio</th><th>Equipo</th><th>Cliente</th><th>Ingeniero</th><th>Estado</th><th>Cobro</th><th>Recibida</th></tr></thead>
+                <thead><tr><th>Folio</th><th>Equipo</th><th>Cliente</th><th>Atendió</th><th>Ingeniero</th><th>Estado</th><th>Cobro</th><th>Recibida</th></tr></thead>
                 <tbody>
                     @foreach ($ordenes as $o)
                         <tr class="st-fila" data-href="{{ route('st.show', $o) }}">
@@ -87,6 +87,7 @@
                                 @if ($o->guia_entrada)<span class="st-sub">Guía {{ $o->guia_entrada }}</span>@endif</td>
                             <td>{{ $o->equipo?->nombre() }}<span class="st-sub">{{ $o->equipo?->serie ? 'Serie '.$o->equipo->serie : 'Sin serie' }}</span></td>
                             <td>{{ $o->clienteTexto() }}</td>
+                            <td>{{ $o->receptor?->name ?? '—' }}</td>
                             <td>{{ $o->ingeniero?->name ?? '—' }}</td>
                             <td><span class="badge badge--{{ $o->estadoTono() }}">{{ $o->estadoLabel() }}</span>
                                 @if ($o->estado_entrega === 'enviado')<span class="st-sub">Enviado</span>@endif</td>

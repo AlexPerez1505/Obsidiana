@@ -91,7 +91,7 @@
                     @endcan
                 </div>
                 <div class="st-datos">
-                    <div class="st-dato"><div class="k">Recibió</div><div class="v">{{ $o->receptor?->name ?? '—' }}</div></div>
+                    <div class="st-dato"><div class="k">Atendió</div><div class="v">{{ $o->receptor?->name ?? '—' }}</div></div>
                     <div class="st-dato"><div class="k">Fecha</div><div class="v">{{ $o->recibida_en?->format('d/m/Y H:i') }}</div></div>
                     <div class="st-dato"><div class="k">Llegó</div><div class="v">{{ $o->llegada === 'paqueteria' ? 'Por paquetería'.($o->paqueteria_entrada ? ' ('.$o->paqueteria_entrada.')' : '') : 'En persona' }}</div></div>
                     @if ($o->guia_entrada)<div class="st-dato"><div class="k">Guía de entrada</div><div class="v">{{ $o->guia_entrada }}</div></div>@endif

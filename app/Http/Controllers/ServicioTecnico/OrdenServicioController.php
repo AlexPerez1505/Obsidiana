@@ -39,7 +39,7 @@ class OrdenServicioController extends Controller
 
         $q = trim((string) $request->query('q'));
         $ordenes = (clone $base)
-            ->with(['customer', 'equipo', 'ingeniero', 'venta.cobros'])
+            ->with(['customer', 'equipo', 'ingeniero', 'receptor', 'venta.cobros'])
             ->when($request->query('estado'), fn ($w, $e) => $w->whereIn('estado', explode(',', (string) $e)))
             ->when($request->query('ingeniero'), fn ($w, $i) => $i === 'sin' ? $w->whereNull('ingeniero_id') : $w->where('ingeniero_id', $i))
             ->when($request->query('saldo') === 'con', fn ($w) => $w->whereHas('venta', fn ($v) => $v->where('estado', '!=', 'cancelada')
@@ -68,7 +68,7 @@ class OrdenServicioController extends Controller
     public function misOrdenes(Request $request): View
     {
         $mias = OrdenServicio::query()->where('ingeniero_id', $request->user()->id)
-            ->with(['customer', 'equipo'])->latest('updated_at')->get();
+            ->with(['customer', 'equipo', 'receptor'])->latest('updated_at')->get();
 
         return view(self::VISTAS.'mis_ordenes', [
             'grupos' => [

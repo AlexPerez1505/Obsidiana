@@ -95,7 +95,10 @@
     </style>
 
     <div class="hs-head">
-        <h1>Historial de Servicios</h1>
+        <div>
+            <h1>Órdenes anteriores</h1>
+            <p style="margin:4px 0 0; color:var(--muted); font-size:13px;">Consulta de las órdenes del sistema viejo. Las nuevas se abren en Servicio técnico.</p>
+        </div>
         <div style="display:flex; align-items:center; gap:10px;">
             <a href="{{ route('gestion.servicios.historial.aprobaciones.index') }}" class="erp-btn ghost">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
@@ -104,10 +107,12 @@
                     <span style="background:var(--accent); color:#fff; border-radius:999px; padding:1px 8px; font-size:11px; font-weight:700;">{{ $registrados }}</span>
                 @endif
             </a>
-            <a href="{{ route('gestion.servicios.historial.nueva_orden') }}" class="erp-btn">
+            @can('st.recibir')
+            <a href="{{ route('st.create') }}" class="erp-btn">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                Nuevo servicio
+                Nueva orden de servicio
             </a>
+            @endcan
         </div>
     </div>
 

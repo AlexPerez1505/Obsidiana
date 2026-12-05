@@ -46,7 +46,7 @@
         <div class="erp-table-wrap">
             <table class="erp-table cot-table">
                 <thead>
-                    <tr><th>Folio</th><th>Cliente</th><th>Modalidad</th><th>Total</th><th>Estado</th><th>Fecha</th><th style="text-align:right;">Acciones</th></tr>
+                    <tr><th>Folio</th><th>Cliente</th><th>Asesor</th><th>Modalidad</th><th>Total</th><th>Estado</th><th>Fecha</th><th style="text-align:right;">Acciones</th></tr>
                 </thead>
                 <tbody>
                     @forelse ($cotizaciones as $cot)
@@ -66,6 +66,7 @@
                                 @endif
                             </td>
                             <td>{{ $cot->customer?->nombre }} {{ $cot->customer?->apellido }}</td>
+                            <td>{{ $cot->seller?->name ?: '—' }}</td>
                             <td style="text-transform:capitalize;">{{ $cot->modalidad }}@if($cot->modalidad === 'financiamiento') · {{ $cot->num_meses }}m @endif</td>
                             <td class="erp-strong">${{ number_format($cot->total, 2) }}</td>
                             <td><span class="erp-badge {{ $badge }}"><span class="dot"></span>{{ $cot->estadoLabel() }}</span></td>
@@ -102,7 +103,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7">
+                            <td colspan="8">
                                 <div class="empty-state">
                                     <span class="ico">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
@@ -152,6 +153,10 @@
                 </div>
 
                 <dl>
+                    <div>
+                        <dt>Asesor</dt>
+                        <dd>{{ $cot->seller?->name ?: '—' }}</dd>
+                    </div>
                     <div>
                         <dt>Total</dt>
                         <dd>${{ number_format($cot->total, 2) }}</dd>
