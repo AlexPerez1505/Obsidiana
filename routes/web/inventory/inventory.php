@@ -196,6 +196,8 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
         ->name('inventory.productos.seriales.update');
     Route::delete('/gestion-inventario/productos/seriales/{serial}', [ProductoController::class, 'eliminarSerial'])
         ->name('inventory.productos.seriales.destroy');
+    Route::post('/gestion-inventario/productos/seriales/{serial}/regresar-stock', [ProductoController::class, 'regresarSerialAStock'])
+        ->name('inventory.productos.seriales.regresar');
 
     // Fichas técnicas (nombre + PDF)
     Route::get('/gestion-inventario/fichas-tecnicas', [FichaTecnicaController::class, 'index'])

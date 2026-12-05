@@ -477,8 +477,12 @@ class EntradasDeInventario
      */
     public function motivoParaNoEliminar(InventoryMovement $movimiento): ?string
     {
-        return $movimiento->seriales()->where('vendido', true)->exists()
-            ? 'No se puede eliminar: alguna unidad de esta entrada ya se vendió.'
+        // Las vendidas sin venta (borrada o cancelada) no detienen el borrado.
+        $conVenta = $movimiento->seriales()->where('vendido', true)->with('ventaItem.venta')->get()
+            ->contains(fn ($s) => ! $s->ventaHuerfana());
+
+        return $conVenta
+            ? 'No se puede eliminar: alguna unidad de esta entrada tiene una venta vigente.'
             : null;
     }
 

@@ -146,7 +146,7 @@ class ProductoController extends Controller
     public function edit(Request $request, Producto $producto): View
     {
         $user = $request->user();
-        $seriales = $producto->seriales()->with('entrada')->orderByDesc('id')->get();
+        $seriales = $producto->seriales()->with(['entrada', 'ventaItem.venta'])->orderByDesc('id')->get();
 
         $puedeProducto = EdicionPropia::puedeEditarProducto($user, $producto);
 
@@ -242,7 +242,7 @@ class ProductoController extends Controller
 
     /**
      * Quita del inventario una unidad que nunca se llegó a vender (por
-     * ejemplo, si se dio de alta por error).
+     * ejemplo, si se dio de alta por error) o cuya venta ya no existe.
      */
     public function eliminarSerial(Request $request, ProductoSerial $serial): RedirectResponse
     {
@@ -254,7 +254,25 @@ class ProductoController extends Controller
             return back()->withErrors([$e->campo => $e->getMessage()]);
         }
 
-        return back()->with('status', 'Unidad eliminada del inventario.');
+        return back()->with('status', 'Pieza eliminada del inventario.');
+    }
+
+    /**
+     * Regresa a stock una unidad que quedó como vendida pero cuya venta ya
+     * no existe o se canceló.
+     */
+    public function regresarSerialAStock(Request $request, ProductoSerial $serial): RedirectResponse
+    {
+        abort_unless(EdicionPropia::puedeEditarPieza($request->user(), $serial)
+            || EdicionPropia::puedeEliminarPieza($request->user(), $serial), 403, EdicionPropia::mensaje('editar'));
+
+        try {
+            $this->productos->regresarAStock($serial);
+        } catch (OperacionRechazada $e) {
+            return back()->withErrors([$e->campo => $e->getMessage()]);
+        }
+
+        return back()->with('status', 'La pieza '.($serial->codigo ?: $serial->no_serie).' regresó a stock.');
     }
 
     /**

@@ -224,7 +224,7 @@ class InventoryMovementController extends Controller
 
     public function show(Request $request, InventoryMovement $movimiento, EntradasDeInventario $entradas): View
     {
-        $movimiento->load(['creator', 'seriales.procesos']);
+        $movimiento->load(['creator', 'seriales.procesos', 'seriales.ventaItem.venta']);
         $producto = $movimiento->producto();
 
         $returnTo = $request->query('return_to');

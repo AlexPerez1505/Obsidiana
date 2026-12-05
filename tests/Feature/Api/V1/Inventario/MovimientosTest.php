@@ -321,11 +321,11 @@ class MovimientosTest extends TestCase
 
         $this->conToken($user)->post('/api/v1/movimientos', $this->datosEntrada())->assertCreated();
         $movimiento = InventoryMovement::firstOrFail();
-        ProductoSerial::query()->update(['vendido' => true, 'vendido_en' => now()]);
+        ProductoSerial::query()->update(['vendido' => true, 'vendido_en' => now(), 'venta_item_id' => $this->itemDeVentaVigente()]);
 
         $this->conToken($user)->deleteJson("/api/v1/movimientos/{$movimiento->id}")
             ->assertStatus(409)
-            ->assertJsonPath('message', 'No se puede eliminar: alguna unidad de esta entrada ya se vendió.')
+            ->assertJsonPath('message', 'No se puede eliminar: alguna unidad de esta entrada tiene una venta vigente.')
             ->assertJsonPath('codigo', 'conflicto');
 
         $this->assertNotSoftDeleted($movimiento);

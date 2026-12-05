@@ -202,6 +202,26 @@
                         <span class="badge {{ $serial->vendido ? 'badge--danger' : 'badge--ok' }}">
                             {{ $serial->vendido ? 'Vendida' : $serial->estadoLabel() }}
                         </span>
+                        @if ($serial->ventaHuerfana())
+                            <span class="badge badge--warn" title="Su venta se eliminó o se canceló">Sin venta</span>
+                            @if (\App\Support\EdicionPropia::puedeEditarPieza(auth()->user(), $serial) || \App\Support\EdicionPropia::puedeEliminarPieza(auth()->user(), $serial))
+                                <form method="POST" action="{{ route('inventory.productos.seriales.regresar', $serial) }}" class="mv-u-accion"
+                                      data-confirm="La pieza {{ $serial->codigo ?: $serial->no_serie }} quedó como vendida, pero su venta ya no existe. Vuelve a estar disponible y sube el stock."
+                                      data-confirm-title="¿Regresar a stock?" data-confirm-ok="Regresar a stock">
+                                    @csrf
+                                    <button type="submit" class="mv-u-ver">Regresar a stock</button>
+                                </form>
+                            @endif
+                            @if (\App\Support\EdicionPropia::puedeEliminarPieza(auth()->user(), $serial))
+                                <form method="POST" action="{{ route('inventory.productos.seriales.destroy', $serial) }}" class="mv-u-accion"
+                                      data-confirm="La pieza {{ $serial->codigo ?: $serial->no_serie }} sale del inventario con sus fotos. No se puede deshacer."
+                                      data-confirm-title="¿Eliminar la pieza?" data-confirm-ok="Eliminar" data-confirm-danger>
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="mv-u-ver mv-u-borrar">Eliminar</button>
+                                </form>
+                            @endif
+                        @endif
                         @if ($medios->isNotEmpty())
                             <button type="button" class="mv-u-ver" data-galeria data-indice="0">
                                 Ver evidencia
@@ -404,6 +424,8 @@
                     cursor:pointer; text-align:left; }
         .mv-u-ver .muted { font-weight:500; }
         .mv-u-ver:hover { text-decoration:underline; }
+        .mv-u-accion { display:inline; margin:0; }
+        .mv-u-borrar { color:var(--danger, #dc2626); }
         .mv-u-id { display:flex; flex-direction:column; align-items:flex-start; gap:7px; min-width:0; }
         .mv-u-id strong { overflow-wrap:anywhere; }
         .mv-u-procesos { min-width:0; }

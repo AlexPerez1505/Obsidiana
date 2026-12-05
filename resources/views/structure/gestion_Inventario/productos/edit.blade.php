@@ -25,7 +25,10 @@
         return [
             'pieza' => $s,
             'editable' => \App\Support\EdicionPropia::puedeEditarPieza($yo, $s),
-            'borrable' => ! $s->vendido && \App\Support\EdicionPropia::puedeEliminarPieza($yo, $s),
+            // Vendida sin venta (borrada o cancelada): se puede regresar o eliminar.
+            'huerfana' => $huerfana = $s->ventaHuerfana(),
+            'borrable' => (! $s->vendido || $huerfana) && \App\Support\EdicionPropia::puedeEliminarPieza($yo, $s),
+            'regresable' => $huerfana && (\App\Support\EdicionPropia::puedeEditarPieza($yo, $s) || \App\Support\EdicionPropia::puedeEliminarPieza($yo, $s)),
             'fotos' => $fotos->all(),
             'medios' => $medios,
             'video' => (bool) $s->video_path,
@@ -310,6 +313,9 @@
                                     </td>
                                     <td>
                                         <span class="badge {{ $s->vendido ? '' : ($fila['grupo'] === 'proceso' ? 'badge--info' : 'badge--ok') }}">{{ $s->estadoLabel() }}</span>
+                                        @if ($fila['huerfana'])
+                                            <span class="badge badge--warn" title="Su venta se eliminó o se canceló">Sin venta</span>
+                                        @endif
                                     </td>
                                     <td style="white-space:nowrap;">
                                         {{ $s->entrada?->movement_date?->format('d/m/Y') ?? $s->created_at?->format('d/m/Y') }}
@@ -322,6 +328,11 @@
                                                         data-pz-fotos="{{ json_encode($fila['fotos']) }}"
                                                         data-url="{{ route('inventory.productos.seriales.update', $s) }}"
                                                         data-codigo="{{ $s->codigo }}">Fotos</button>
+                                            @endif
+                                            @if ($fila['regresable'])
+                                                <button type="button" class="btn btn--ghost" style="padding:5px 10px; font-size:12.5px;"
+                                                        data-pz-regresar="{{ route('inventory.productos.seriales.regresar', $s) }}"
+                                                        data-codigo="{{ $s->codigo ?: $s->no_serie }}">Regresar a stock</button>
                                             @endif
                                             @if ($fila['borrable'])
                                                 <button type="button" class="btn-icono" title="Eliminar pieza" aria-label="Eliminar pieza {{ $s->codigo }}"
@@ -426,6 +437,9 @@
     <form method="POST" action="" id="formBorrarPieza" hidden>
         @csrf
         @method('DELETE')
+    </form>
+    <form method="POST" action="" id="formRegresarPieza" hidden>
+        @csrf
     </form>
 
     @push('scripts')
@@ -659,12 +673,27 @@
 
             /* ===== Eliminar una pieza ===== */
             document.addEventListener('click', async function (e) {
+                const regresar = e.target.closest('[data-pz-regresar]');
+                if (regresar) {
+                    const si = await window.confirmModal({
+                        title: '¿Regresar a stock?',
+                        message: `La pieza ${regresar.dataset.codigo || ''} quedó como vendida, pero su venta ya no existe. Vuelve a estar disponible y sube el stock.`,
+                        confirmText: 'Regresar a stock',
+                        danger: false,
+                    });
+                    if (!si) return;
+                    const f = document.getElementById('formRegresarPieza');
+                    f.action = regresar.dataset.pzRegresar;
+                    f.submit();
+                    return;
+                }
+
                 const boton = e.target.closest('[data-pz-borrar]');
                 if (!boton) return;
 
                 const ok = await window.confirmModal({
                     title: '¿Eliminar la pieza?',
-                    message: `La pieza ${boton.dataset.codigo || ''} sale del inventario y baja el stock.`,
+                    message: `La pieza ${boton.dataset.codigo || ''} sale del inventario y baja el stock. No se puede deshacer.`,
                     confirmText: 'Eliminar',
                     danger: true,
                 });

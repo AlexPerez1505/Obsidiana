@@ -116,12 +116,12 @@ class WebSigueIgualTest extends TestCase
             ->assertSessionHas('status', 'Se agregaron 2 unidad(es) al inventario.');
 
         $pieza = $producto->seriales()->where('no_serie', 'E-1')->firstOrFail();
-        $pieza->update(['vendido' => true]);
+        $pieza->update(['vendido' => true, 'venta_item_id' => $this->itemDeVentaVigente()]);
 
         $this->actingAs($user)->from($editar)
             ->delete(route('inventory.productos.seriales.destroy', $pieza))
             ->assertRedirect($editar)
-            ->assertSessionHasErrors(['serial' => 'Esa unidad ya se vendió, no se puede eliminar del inventario.']);
+            ->assertSessionHasErrors(['serial' => 'Esa unidad tiene una venta vigente, no se puede eliminar del inventario.']);
     }
 
     public function test_fichas_desde_la_web(): void
@@ -243,14 +243,14 @@ class WebSigueIgualTest extends TestCase
         $detalle = route('inventory.movimientos.show', $movimiento);
 
         // Ya no pide PIN.
-        $movimiento->seriales()->update(['vendido' => true]);
+        $movimiento->seriales()->update(['vendido' => true, 'venta_item_id' => $this->itemDeVentaVigente()]);
 
         $this->actingAs($user)->from($detalle)
             ->delete(route('inventory.movimientos.destroy', $movimiento))
             ->assertRedirect($detalle)
-            ->assertSessionHasErrors(['movimiento' => 'No se puede eliminar: alguna unidad de esta entrada ya se vendió.']);
+            ->assertSessionHasErrors(['movimiento' => 'No se puede eliminar: alguna unidad de esta entrada tiene una venta vigente.']);
 
-        $movimiento->seriales()->update(['vendido' => false]);
+        $movimiento->seriales()->update(['vendido' => false, 'venta_item_id' => null]);
 
         $this->actingAs($user)->delete(route('inventory.movimientos.destroy', $movimiento))
             ->assertRedirect(route('inventory.movimientos.index'))

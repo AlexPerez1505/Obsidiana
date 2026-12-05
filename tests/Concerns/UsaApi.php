@@ -63,4 +63,16 @@ trait UsaApi
 
         return $this->withToken($nuevo->plainTextToken)->withHeader('Accept', 'application/json');
     }
+
+    /**
+     * El id de un renglón de una venta vigente, para marcar una pieza como
+     * vendida de verdad (sin venta, la pieza se puede regresar o eliminar).
+     */
+    protected function itemDeVentaVigente(): int
+    {
+        $cliente = \App\Models\Customer::create(['nombre' => 'PRUEBA', 'apellido' => 'VENTA', 'activo' => true]);
+        $venta = \App\Models\Venta::create(['folio' => 'V-PRUEBA-'.uniqid(), 'customer_id' => $cliente->id, 'estado' => 'confirmada']);
+
+        return \App\Models\VentaItem::create(['venta_id' => $venta->id, 'nombre' => 'PRUEBA', 'cantidad' => 1, 'precio_unitario' => 10])->id;
+    }
 }

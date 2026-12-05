@@ -383,19 +383,46 @@ class ProductosDeInventario
 
     /**
      * Quita del inventario una unidad que nunca se llegó a vender (por
-     * ejemplo, si se dio de alta por error).
+     * ejemplo, si se dio de alta por error), o una vendida cuya venta ya
+     * no existe o se canceló.
      *
-     * @throws OperacionRechazada si ya se vendió
+     * @throws OperacionRechazada si tiene una venta vigente
      */
     public function eliminarSerial(ProductoSerial $serial): void
     {
-        if ($serial->vendido) {
-            throw new OperacionRechazada('serial', 'Esa unidad ya se vendió, no se puede eliminar del inventario.');
+        if ($serial->vendido && ! $serial->ventaHuerfana()) {
+            throw new OperacionRechazada('serial', 'Esa unidad tiene una venta vigente, no se puede eliminar del inventario.');
         }
 
         $producto = $serial->producto;
         $serial->delete();
         $producto->recalcularStock();
+    }
+
+    /**
+     * Regresa a stock una unidad marcada como vendida cuya venta ya no
+     * existe o se canceló.
+     *
+     * @throws OperacionRechazada si no está vendida o su venta sigue vigente
+     */
+    public function regresarAStock(ProductoSerial $serial): void
+    {
+        if (! $serial->vendido) {
+            throw new OperacionRechazada('serial', 'Esa unidad ya está en stock.');
+        }
+
+        if (! $serial->ventaHuerfana()) {
+            throw new OperacionRechazada('serial', 'Esa unidad tiene una venta vigente: cancela la venta para regresarla.');
+        }
+
+        $serial->update([
+            'vendido' => false,
+            'vendido_en' => null,
+            'venta_item_id' => null,
+            'estado' => 'disponible',
+        ]);
+
+        $serial->producto?->recalcularStock();
     }
 
     /** El producto que ya existe para ese modelo, para autocompletar el alta. */

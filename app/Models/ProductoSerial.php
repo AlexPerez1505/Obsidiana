@@ -160,6 +160,22 @@ class ProductoSerial extends Model
         return $this->codigo ? route('publico.equipo', $this->codigo) : null;
     }
 
+    /**
+     * Vendida, pero sin una venta que lo respalde: el renglón o la venta ya
+     * no existen, o la venta se canceló. Pasa con ventas viejas borradas a
+     * mano; esa pieza se puede regresar a stock o eliminar.
+     */
+    public function ventaHuerfana(): bool
+    {
+        if (! $this->vendido) {
+            return false;
+        }
+
+        $venta = $this->ventaItem?->venta;
+
+        return $venta === null || $venta->cancelada();
+    }
+
     /** Una pieza en hojalatería o mantenimiento todavía no se puede vender. */
     public function vendible(): bool
     {

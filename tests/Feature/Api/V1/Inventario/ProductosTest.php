@@ -323,12 +323,12 @@ class ProductosTest extends TestCase
         $producto = $this->productoConPiezas(['Q-1', 'Q-2']);
         $otro = $this->productoConPiezas(['Z-1']);
         [$vendida, $libre] = $producto->seriales()->orderBy('no_serie')->get()->all();
-        $vendida->update(['vendido' => true]);
+        $vendida->update(['vendido' => true, 'venta_item_id' => $this->itemDeVentaVigente()]);
         $user = $this->usuarioApi(['inventario.eliminar']);
 
         $this->conToken($user)->deleteJson("/api/v1/productos/{$producto->id}/seriales/{$vendida->id}")
             ->assertStatus(409)
-            ->assertJsonPath('message', 'Esa unidad ya se vendió, no se puede eliminar del inventario.');
+            ->assertJsonPath('message', 'Esa unidad tiene una venta vigente, no se puede eliminar del inventario.');
 
         // La pieza tiene que ser de ese producto.
         $this->conToken($user)->deleteJson("/api/v1/productos/{$otro->id}/seriales/{$libre->id}")
