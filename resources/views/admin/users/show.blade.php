@@ -74,94 +74,143 @@
 
 @push('head')
 <style>
-    .emp-layout { display: flex; gap: 20px; align-items: flex-start; }
-    .emp-sidebar {
-        flex: 0 0 280px; position: sticky; top: 20px;
-        background: var(--surface); border: 1.5px solid #94a3b8;
-        border-radius: 16px; padding: 24px 20px; text-align: center;
-        box-shadow: 0 2px 8px rgba(0,0,0,.04);
-    }
-    .emp-sidebar-avatar-wrap { position: relative; display: inline-block; margin-bottom: 14px; }
-    .emp-sidebar-avatar {
-        width: 96px; height: 96px; border-radius: 50%;
-        display: flex; align-items: center; justify-content: center;
-        font-weight: 700; font-size: 32px; overflow: hidden;
-        border: 3px solid #94a3b8;
-    }
-    .emp-sidebar-status-dot {
-        position: absolute; bottom: 4px; right: 4px;
-        width: 18px; height: 18px; border-radius: 50%;
-        border: 3px solid var(--surface);
-    }
-    .emp-sidebar-status-dot.green { background: #22c55e; }
-    .emp-sidebar-status-dot.yellow { background: #f59e0b; }
-    .emp-sidebar-status-dot.red { background: #ef4444; }
-    .emp-sidebar-name { font-size: 17px; font-weight: 800; margin: 0 0 4px; }
-    .emp-sidebar-title {
-        font-size: 11px; font-weight: 700; letter-spacing: .06em;
-        text-transform: uppercase; color: var(--primary); margin: 0 0 10px;
-    }
-    .emp-sidebar-badge {
-        display: inline-flex; align-items: center; gap: 5px;
-        font-size: 12px; font-weight: 600; padding: 4px 10px;
-        border-radius: 20px; margin-bottom: 16px;
-    }
-    .emp-sidebar-badge.green { background: #e6ffe6; color: #15803d; }
-    .emp-sidebar-badge.yellow { background: #fef9c3; color: #a16207; }
-    .emp-sidebar-badge.red { background: #ffebeb; color: #ff4a4a; }
-    .emp-sidebar-badge .dot { width: 7px; height: 7px; border-radius: 50%; }
-    .emp-sidebar-badge.green .dot { background: #22c55e; }
-    .emp-sidebar-badge.yellow .dot { background: #f59e0b; }
-    .emp-sidebar-badge.red .dot { background: #ef4444; }
+    /* =====================================================================
+       Credencial Grupo MediBuy: tarjeta colgada de su cinta, con frente
+       (foto y datos) y reverso (QR). GSAP la anima al entrar, la inclina
+       con el mouse y la voltea. Sin GSAP o con movimiento reducido se ve
+       igual, solo que quieta.
+       ===================================================================== */
+    .emp-layout { display:flex; gap:28px; align-items:flex-start; }
+    .emp-sidebar { flex:0 0 320px; position:sticky; top:20px; display:flex; flex-direction:column; gap:16px; }
 
-    .emp-sidebar-info { text-align: left; border-top: 1px solid #94a3b8; padding-top: 16px; }
-    .emp-sidebar-info-item { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-    .emp-sidebar-info-item:last-child { margin-bottom: 0; }
-    .emp-sidebar-info-icon {
-        width: 34px; height: 34px; border-radius: 9px;
-        background: var(--primary-soft); color: var(--primary);
-        display: flex; align-items: center; justify-content: center; flex: 0 0 auto;
-        border: 1.5px solid #94a3b8;
-    }
-    .emp-sidebar-info-icon svg { width: 16px; height: 16px; }
-    .emp-sidebar-info-text { min-width: 0; }
-    .emp-sidebar-info-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0; }
-    .emp-sidebar-info-value { font-size: 13.5px; font-weight: 600; margin: 1px 0 0; word-break: break-all; }
+    .cred-escena { --mb-azul:#1b5a9e; --mb-azul-2:#2f7fd6; --mb-verde:#3f8a3a;
+                   position:relative; padding-top:54px; perspective:1400px; }
+    /* Cinta y broche */
+    .cred-cinta { position:absolute; top:0; left:50%; width:30px; height:62px; margin-left:-15px; transform-origin:top center;
+                  border-radius:0 0 6px 6px; background:linear-gradient(90deg, var(--mb-azul) 0 42%, var(--mb-verde) 42% 58%, var(--mb-azul) 58%);
+                  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); }
+    .cred-cinta::after { content:''; position:absolute; left:50%; bottom:-10px; width:18px; height:16px; margin-left:-9px;
+                         border-radius:4px; background:linear-gradient(#e5e7eb, #9ca3af); box-shadow:0 2px 4px rgba(0,0,0,.18); }
 
-    .emp-sidebar-actions { margin-top: 16px; padding-top: 16px; border-top: 1px solid #94a3b8; display: flex; flex-direction: column; gap: 8px; }
-    .emp-sidebar-actions a, .emp-sidebar-actions form button {
-        display: flex; align-items: center; justify-content: center; gap: 7px;
-        padding: 9px 14px; border-radius: 9px; font-size: 13px; font-weight: 700;
-        text-decoration: none; cursor: pointer; font-family: inherit; border: 1.5px solid #94a3b8;
-        transition: background .15s, border-color .15s, box-shadow .15s;
-    }
-    .emp-sidebar-actions .btn-primary { background: var(--primary); color: #fff; border-color: rgba(255,255,255,.35); box-shadow: 0 2px 0 rgba(0,0,0,.12); }
-    .emp-sidebar-actions .btn-primary:hover { background: var(--primary-strong); }
-    .emp-sidebar-actions .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid #94a3b8; }
-    .emp-sidebar-actions .btn-ghost:hover { background: var(--surface); }
-    .emp-sidebar-actions .btn-danger { background: #fee2e2; color: #dc2626; }
-    .emp-sidebar-actions .btn-danger:hover { background: #fecaca; }
+    .cred { position:relative; transform-style:preserve-3d; transform-origin:50% -40px; will-change:transform; }
+    .cred-cara { position:relative; overflow:hidden; border:1px solid var(--border); border-radius:22px; background:var(--surface);
+                 box-shadow:0 1px 2px rgba(17,24,39,.05), 0 22px 48px -18px rgba(17,24,39,.28);
+                 backface-visibility:hidden; -webkit-backface-visibility:hidden; }
+    :root[data-theme="dark"] .cred-cara { box-shadow:0 22px 48px -18px rgba(0,0,0,.7); }
+    .cred-reverso { position:absolute; inset:0; transform:rotateY(180deg); display:flex; flex-direction:column; }
 
-    .emp-main { flex: 1; min-width: 0; }
-    .emp-tabs {
-        display: flex; gap: 2px; border-bottom: 2px solid #94a3b8;
-        margin-bottom: 20px; overflow-x: auto;
-    }
-    .emp-tab {
-        padding: 12px 18px; font-size: 14px; font-weight: 700;
-        color: var(--muted); cursor: pointer; border: 1.5px solid transparent; border-radius: 10px 10px 0 0; background: none;
-        font-family: inherit; border-bottom: 3px solid transparent;
-        transition: color .15s, border .15s, background .15s; white-space: nowrap;
-        margin-bottom: -2px; display: flex; align-items: center; gap: 7px;
-    }
-    .emp-tab:hover { background: var(--surface-2); border-color: #94a3b8; }
-    .emp-tab:hover { color: var(--text); }
-    .emp-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
-    .emp-tab svg { width: 16px; height: 16px; }
+    /* Ranura de la cinta */
+    .cred-ranura { position:absolute; top:12px; left:50%; z-index:3; width:54px; height:9px; margin-left:-27px;
+                   border-radius:999px; background:rgba(0,0,0,.28); box-shadow:inset 0 1px 2px rgba(0,0,0,.35); }
 
-    .emp-tab-content { display: none; animation: empFade .25s ease; }
-    .emp-tab-content.active { display: block; }
-    @keyframes empFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    /* Encabezado de marca */
+    .cred-cab { position:relative; height:132px; padding:30px 20px 0; color:#fff;
+                background:
+                    radial-gradient(120% 140% at 100% 0%, rgba(255,255,255,.18), transparent 55%),
+                    repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 2px, transparent 2px 9px),
+                    linear-gradient(135deg, var(--mb-azul) 0%, var(--mb-azul-2) 100%); }
+    .cred-cab::after { content:''; position:absolute; left:0; right:0; bottom:0; height:4px;
+                       background:linear-gradient(90deg, var(--mb-verde) 0 33%, #fff 33% 36%, var(--mb-azul) 36%); opacity:.9; }
+    .cred-marca { display:flex; align-items:center; gap:10px; }
+    .cred-marca img { width:34px; height:auto; padding:3px; border-radius:9px; background:#fff; }
+    .cred-marca strong { display:block; font-size:14px; font-weight:800; letter-spacing:.14em; line-height:1.1; }
+    .cred-marca span { display:block; margin-top:2px; font-size:10px; font-weight:600; letter-spacing:.16em; opacity:.8; text-transform:uppercase; }
+
+    /* Foto */
+    .cred-foto { position:relative; z-index:2; width:118px; height:138px; margin:-46px auto 0; padding:4px;
+                 border-radius:20px; background:var(--surface); box-shadow:0 10px 24px -10px rgba(17,24,39,.35); }
+    .cred-foto > div { width:100%; height:100%; overflow:hidden; border-radius:16px; }
+    .cred-foto img { display:block; width:100%; height:100%; object-fit:cover; }
+    .cred-foto .cred-ini { display:flex; align-items:center; justify-content:center; width:100%; height:100%; font-size:38px; font-weight:800; }
+    .cred-punto { position:absolute; right:-3px; bottom:-3px; width:20px; height:20px; border:4px solid var(--surface); border-radius:50%; }
+    .cred-punto.green { background:#22c55e; } .cred-punto.yellow { background:#f59e0b; } .cred-punto.red { background:#ef4444; }
+
+    .cred-cuerpo { padding:16px 22px 0; text-align:center; }
+    .cred-nombre { margin:0; color:var(--text); font-size:19px; font-weight:800; line-height:1.2; letter-spacing:-.01em; overflow-wrap:anywhere; }
+    .cred-puesto { margin:6px 0 0; color:var(--mb-verde); font-size:11px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
+    :root[data-theme="dark"] .cred-puesto { color:#6cc463; }
+    .cred-estado { display:inline-flex; align-items:center; gap:6px; margin-top:10px; padding:3px 11px; border-radius:999px; font-size:12px; font-weight:700; }
+    .cred-estado::before { content:''; width:6px; height:6px; border-radius:50%; background:currentColor; }
+    .cred-estado.green { background:var(--green-soft); color:var(--green); }
+    .cred-estado.yellow { background:rgba(245,158,11,.14); color:#b45309; }
+    .cred-estado.red { background:var(--danger-soft); color:var(--danger); }
+
+    .cred-datos { display:grid; grid-template-columns:1fr 1fr; gap:12px 14px; margin:18px 0 0; padding:16px 0 0; border-top:1px dashed var(--border); text-align:left; }
+    .cred-datos > div { min-width:0; }
+    .cred-datos .ancho { grid-column:1 / -1; }
+    .cred-datos dt { color:var(--muted); font-size:10px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+    .cred-datos dd { margin:3px 0 0; color:var(--text); font-size:13.5px; font-weight:600; overflow-wrap:anywhere; }
+    .cred-datos dd.mono { font-family:ui-monospace,Consolas,monospace; font-size:13px; letter-spacing:.04em; }
+    .cred-datos dd.tenue { color:var(--muted); font-weight:500; }
+
+    .cred-pie { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:18px; padding:14px 22px 16px; background:var(--surface-2); border-top:1px solid var(--border); }
+    .cred-barras { display:flex; align-items:stretch; gap:1.5px; height:30px; }
+    .cred-barras i { display:block; background:var(--text); border-radius:1px; opacity:.85; }
+    .cred-id { color:var(--muted); font-family:ui-monospace,Consolas,monospace; font-size:10.5px; letter-spacing:.14em; text-align:right; }
+    .cred-id b { display:block; color:var(--text); font-size:13px; letter-spacing:.08em; }
+
+    /* Reverso */
+    .cred-rev-cab { height:44px; background:linear-gradient(135deg, var(--mb-azul), var(--mb-azul-2)); }
+    .cred-rev-cuerpo { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:20px 24px; text-align:center; }
+    .cred-qr { width:150px; height:150px; padding:10px; border:1px solid var(--border); border-radius:16px; background:#fff; }
+    .cred-qr svg, .cred-qr img { display:block; width:100%; height:100%; }
+    .cred-rev-cuerpo p { margin:0; color:var(--muted); font-size:12px; line-height:1.5; }
+    .cred-rev-cuerpo strong { color:var(--text); font-size:14px; }
+    .cred-rev-logo { width:46px; height:auto; opacity:.9; }
+    .cred-rev-pie { padding:12px 22px; border-top:1px solid var(--border); background:var(--surface-2); color:var(--muted); font-size:10.5px; letter-spacing:.06em; text-align:center; }
+
+    /* Brillo holográfico que sigue al mouse */
+    .cred-brillo { position:absolute; inset:0; z-index:4; pointer-events:none; opacity:0; border-radius:inherit; mix-blend-mode:soft-light;
+                   background:radial-gradient(420px circle at var(--bx,50%) var(--by,30%), rgba(255,255,255,.75), rgba(120,190,255,.25) 30%, transparent 60%); }
+
+    .cred-voltear { display:flex; align-items:center; justify-content:center; gap:7px; width:100%; height:36px; margin-top:12px; padding:0;
+                    border:1px solid var(--border); border-radius:10px; background:var(--surface); color:var(--muted);
+                    font:inherit; font-size:12.5px; font-weight:700; cursor:pointer; transition:color .15s, border-color .15s, background .15s; }
+    .cred-voltear:hover { color:var(--primary); border-color:var(--primary); background:var(--primary-soft); }
+    .cred-voltear:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+    .cred-voltear svg { width:15px; height:15px; }
+
+    /* Acciones de la cuenta */
+    .cred-acciones { padding:8px; border:1px solid var(--border); border-radius:18px; background:var(--surface); }
+    .cred-acciones-t { margin:6px 10px 6px; color:var(--muted); font-size:10.5px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+    .emp-sidebar-actions { display:flex; flex-direction:column; gap:2px; }
+    .emp-sidebar-actions form { margin:0; }
+    .emp-sidebar-actions > a, .emp-sidebar-actions > form > button, .emp-sidebar-actions > button {
+        display:flex; align-items:center; gap:11px; width:100%; min-height:42px; padding:0 12px; border:0; border-radius:11px;
+        background:transparent; color:var(--text); font:inherit; font-size:13.5px; font-weight:600; text-align:left; text-decoration:none; cursor:pointer;
+        transition:background .15s ease, color .15s ease, transform .15s ease; }
+    .emp-sidebar-actions > a:hover, .emp-sidebar-actions > form > button:hover, .emp-sidebar-actions > button:hover { background:var(--surface-2); }
+    .emp-sidebar-actions > a:active, .emp-sidebar-actions > form > button:active, .emp-sidebar-actions > button:active { transform:scale(.985); }
+    .emp-sidebar-actions svg { flex:0 0 auto; width:16px; height:16px; color:var(--muted); }
+    .emp-sidebar-actions .btn-primary { background:var(--primary-soft); color:var(--primary); }
+    .emp-sidebar-actions .btn-primary svg { color:var(--primary); }
+    .emp-sidebar-actions .btn-primary:hover { background:var(--primary); color:#fff; }
+    .emp-sidebar-actions .btn-primary:hover svg { color:#fff; }
+    .emp-sidebar-actions .btn-danger { color:var(--danger); }
+    .emp-sidebar-actions .btn-danger svg { color:var(--danger); }
+    .emp-sidebar-actions .btn-danger:hover { background:var(--danger-soft); }
+    .emp-sidebar-actions .acc-sep { height:1px; margin:6px 10px; background:var(--border); }
+
+    .emp-main { flex:1; min-width:0; }
+    /* Pestañas: control segmentado con una píldora que se desliza. */
+    .emp-tabs { position:relative; display:inline-flex; gap:2px; max-width:100%; margin-bottom:22px; padding:4px; overflow-x:auto;
+                border:1px solid var(--border); border-radius:14px; background:var(--surface-2); scrollbar-width:none; }
+    .emp-tabs::-webkit-scrollbar { display:none; }
+    .emp-tab-ind { position:absolute; top:4px; bottom:4px; left:4px; width:0; border-radius:10px; background:var(--surface);
+                   box-shadow:0 1px 2px rgba(17,24,39,.08), 0 4px 12px -4px rgba(17,24,39,.12); pointer-events:none; }
+    :root[data-theme="dark"] .emp-tab-ind { box-shadow:0 4px 12px -4px rgba(0,0,0,.6); }
+    .emp-tab { position:relative; z-index:1; display:flex; align-items:center; gap:8px; padding:9px 16px; border:0; border-radius:10px;
+               background:none; color:var(--muted); font:inherit; font-size:13.5px; font-weight:700; white-space:nowrap; cursor:pointer;
+               transition:color .2s ease; }
+    .emp-tab:hover { color:var(--text); }
+    .emp-tab.active { color:var(--primary); }
+    .emp-tab:focus-visible { outline:2px solid var(--primary); outline-offset:1px; }
+    .emp-tab svg { width:16px; height:16px; }
+    /* Sin JavaScript la activa conserva su fondo. */
+    .emp-tabs:not([data-tabs-listo]) .emp-tab.active { background:var(--surface); }
+
+    .emp-tab-content { display:none; }
+    .emp-tab-content.active { display:block; }
 
     /* Expediente Digital */
     .doc-upload-btn {
@@ -280,9 +329,10 @@
     .audit-action { font-size: 13.5px; font-weight: 600; margin: 0; }
     .audit-time { font-size: 12px; color: var(--muted); margin: 1px 0 0; }
 
+    .js-cred .cred-escena { visibility:hidden; }
     @media (max-width: 900px) {
-        .emp-layout { flex-direction: column; }
-        .emp-sidebar { position: static; flex: none; }
+        .emp-layout { flex-direction: column; align-items:stretch; }
+        .emp-sidebar { position: static; flex: none; width:100%; max-width:380px; margin:0 auto; }
         .shift-layout { grid-template-columns: 1fr; }
     }
 </style>
@@ -294,170 +344,221 @@
     </div>
 
     <div class="emp-layout">
-        {{-- Sidebar --}}
+        {{-- Credencial + acciones --}}
+        @php
+            $puesto = $user->position ?: ($user->is_admin ? 'Administrador' : 'Colaborador');
+            $idEmpleado = $user->payroll_number ?: str_pad((string) $user->id, 6, '0', STR_PAD_LEFT);
+            // Código de barras decorativo, siempre igual para la misma persona.
+            $semilla = md5('mb-' . $user->id . '-' . $idEmpleado);
+            $barras = [];
+            foreach (str_split($semilla) as $h) { $barras[] = 1 + (hexdec($h) % 3); }
+            $urlFicha = route('admin.users.show', $user);
+        @endphp
         <aside class="emp-sidebar">
-            <div class="emp-sidebar-avatar-wrap">
-                <div class="emp-sidebar-avatar">
-                    @if($user->avatar)
-                        <img src="{{ $user->avatarUrl() }}" alt="{{ $user->name }}" style="width:100%;height:100%;object-fit:cover;object-position:{{ $user->avatarFoco() }};">
-                    @else
-                        <span style="background:{{ $colors[0] }};color:{{ $colors[1] }};width:100%;height:100%;display:flex;align-items:center;justify-content:center;">{{ $init }}</span>
-                    @endif
+            <div class="cred-escena" data-live="off">
+                <span class="cred-cinta" aria-hidden="true"></span>
+                <div class="cred" id="credencial">
+                    {{-- Frente --}}
+                    <div class="cred-cara cred-frente">
+                        <span class="cred-ranura" aria-hidden="true"></span>
+                        <span class="cred-brillo" aria-hidden="true"></span>
+                        <div class="cred-cab">
+                            <div class="cred-marca cred-anim">
+                                <img src="{{ asset('images/medibuy-emblema.png') }}" alt="" width="34" height="39">
+                                <div>
+                                    <strong>GRUPO MEDIBUY</strong>
+                                    <span>Credencial de colaborador</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="cred-foto cred-anim">
+                            <div>
+                                @if($user->avatar)
+                                    <img src="{{ $user->avatarUrl() }}" alt="{{ $user->name }}" style="object-position:{{ $user->avatarFoco() }};">
+                                @else
+                                    <span class="cred-ini" style="background:{{ $colors[0] }};color:{{ $colors[1] }};">{{ $init }}</span>
+                                @endif
+                            </div>
+                            <span class="cred-punto {{ $si['dot'] }}" title="{{ $si['label'] }}"></span>
+                        </div>
+
+                        <div class="cred-cuerpo">
+                            <h2 class="cred-nombre cred-anim">{{ $user->name }}</h2>
+                            <p class="cred-puesto cred-anim">{{ $puesto }}</p>
+                            <span class="cred-estado {{ $si['dot'] }} cred-anim">{{ $si['label'] }}</span>
+
+                            <dl class="cred-datos">
+                                <div class="cred-anim">
+                                    <dt>No. de nómina</dt>
+                                    <dd class="mono {{ $user->payroll_number ? '' : 'tenue' }}">{{ $user->payroll_number ?: 'Sin asignar' }}</dd>
+                                </div>
+                                <div class="cred-anim">
+                                    <dt>Ingreso</dt>
+                                    <dd class="{{ $user->fecha_ingreso ? '' : 'tenue' }}">{{ $user->fecha_ingreso?->format('d/m/Y') ?: 'Sin fecha' }}</dd>
+                                </div>
+                                <div class="ancho cred-anim">
+                                    <dt>Teléfono</dt>
+                                    <dd class="mono {{ $user->phone ? '' : 'tenue' }}">{{ $user->phone ?: 'No registrado' }}</dd>
+                                </div>
+                                <div class="ancho cred-anim">
+                                    <dt>Correo</dt>
+                                    <dd>{{ $user->email }}</dd>
+                                </div>
+                            </dl>
+                        </div>
+
+                        <div class="cred-pie">
+                            <div class="cred-barras" aria-hidden="true">
+                                @foreach ($barras as $b)<i style="width:{{ $b }}px"></i>@endforeach
+                            </div>
+                            <div class="cred-id">ID<b>{{ $idEmpleado }}</b></div>
+                        </div>
+                    </div>
+
+                    {{-- Reverso --}}
+                    <div class="cred-cara cred-reverso" aria-hidden="true">
+                        <span class="cred-brillo" aria-hidden="true"></span>
+                        <div class="cred-rev-cab"></div>
+                        <div class="cred-rev-cuerpo">
+                            <img class="cred-rev-logo" src="{{ asset('images/medibuy-emblema.png') }}" alt="" width="46" height="53">
+                            <div class="cred-qr">{!! \App\Support\CodigoQr::svg($urlFicha, 150) !!}</div>
+                            <strong>{{ $user->name }}</strong>
+                            <p>Escanea para abrir su ficha en Obsidiana.<br>Esta credencial es personal e intransferible.</p>
+                        </div>
+                        <div class="cred-rev-pie">GRUPO MEDIBUY · VENTA DE EQUIPO MÉDICO</div>
+                    </div>
                 </div>
-                <span class="emp-sidebar-status-dot {{ $si['dot'] }}"></span>
-            </div>
-            <h2 class="emp-sidebar-name">{{ $user->name }}</h2>
-            <p class="emp-sidebar-title">{{ $user->position ?: ($user->is_admin ? 'Administrador' : 'Usuario') }}</p>
-            <span class="emp-sidebar-badge {{ $si['dot'] }}">
-                <span class="dot"></span>
-                {{ $si['label'] }}
-            </span>
-
-            <div class="emp-sidebar-info">
-                <div class="emp-sidebar-info-item">
-                    <div class="emp-sidebar-info-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-                    </div>
-                    <div class="emp-sidebar-info-text">
-                        <p class="emp-sidebar-info-label">Teléfono</p>
-                        <p class="emp-sidebar-info-value">{{ $user->phone ?: 'No registrado' }}</p>
-                    </div>
-                </div>
-                <div class="emp-sidebar-info-item">
-                    <div class="emp-sidebar-info-icon">
-                        <x-gravityui-credit-card />
-                    </div>
-                    <div class="emp-sidebar-info-text">
-                        <p class="emp-sidebar-info-label">Nómina</p>
-                        <p class="emp-sidebar-info-value">{{ $user->payroll_number ?: 'No asignado' }}</p>
-                    </div>
-                </div>
-                <div class="emp-sidebar-info-item">
-                    <div class="emp-sidebar-info-icon">
-                        <x-gravityui-envelope />
-                    </div>
-                    <div class="emp-sidebar-info-text">
-                        <p class="emp-sidebar-info-label">Correo</p>
-                        <p class="emp-sidebar-info-value">{{ $user->email }}</p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="emp-sidebar-actions">
-                @can('usuarios.aprobar')
-                @if ($user->isPending())
-                    <form method="POST" action="{{ route('admin.users.approve', $user) }}">
-                        @csrf
-                        <button type="submit" class="btn-primary">
-                            <x-gravityui-check width="16" height="16" />
-                            Aprobar acceso
-                        </button>
-                    </form>
-                @endif
-
-                @if ($user->isBanned())
-                    <form method="POST" action="{{ route('admin.users.unban', $user) }}">
-                        @csrf
-                        <button type="submit" class="btn-primary">
-                            <x-gravityui-arrow-rotate-left width="16" height="16" />
-                            Reactivar cuenta
-                        </button>
-                    </form>
-                @else
-                    <form method="POST" action="{{ route('admin.users.ban', $user) }}" data-confirm="¿Banear a este usuario?">
-                        @csrf
-                        <button type="submit" class="btn-danger">
-                            <x-gravityui-ban width="16" height="16" />
-                            Banear
-                        </button>
-                    </form>
-                @endif
-                @endcan
-
-                {{-- Cualquier cuenta menos la propia; sus registros conservan su nombre. --}}
-                @can('usuarios.eliminar')
-                @if ($user->id !== auth()->id())
-                    <form method="POST" action="{{ route('admin.users.destroy', $user) }}"
-                          data-confirm="Se elimina la cuenta de {{ $user->name }}: ya no podrá entrar ni aparecerá en el sistema. Lo que registró (ventas, checadas, nóminas…) se conserva con su nombre. No se puede deshacer."
-                          data-confirm-title="Eliminar usuario" data-confirm-ok="Eliminar" data-confirm-danger>
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="btn-danger">
-                            <x-gravityui-trash-bin width="16" height="16" />
-                            Eliminar
-                        </button>
-                    </form>
-                @endif
-                @endcan
-
-                @can('usuarios.editar')
-                @if (! app(\App\Services\Administracion\CuentasDeUsuario::class)->rechazoAlEditarCuenta($user, auth()->user()))
-                <button type="button" class="btn-ghost" data-abrir-cuenta>
-                    <x-gravityui-pencil width="16" height="16" />
-                    Editar nombre, correo o contraseña
+                <button type="button" class="cred-voltear" id="credVoltear" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.2"/><path d="M3 12A9 9 0 0 1 18.5 5.8"/><polyline points="18 2 18.5 5.8 14.7 6.3"/><polyline points="6 22 5.5 18.2 9.3 17.7"/></svg>
+                    <span>Ver reverso</span>
                 </button>
-                @endif
-                @endcan
-                @error('cuenta')<p class="uc-err" style="margin:0;">{{ $message }}</p>@enderror
+            </div>
 
-                @can('usuarios.editar')
-                <a href="{{ route('admin.users.permissions', $user) }}" class="btn-ghost">
-                    <x-gravityui-star width="16" height="16" />
-                    Administrar permisos
-                </a>
-                @endcan
-
-                @if(auth()->user()?->isAdmin())
-                <form method="POST" action="{{ route('admin.users.toggleAdmin', $user) }}">
-                    @csrf
-                    <button type="submit" class="btn-ghost">
-                        <x-gravityui-crown-diamond width="16" height="16" />
-                        {{ $user->is_admin ? 'Quitar admin' : 'Hacer admin' }}
-                    </button>
-                </form>
-
-                {{-- NIP de aprobación: solo lo asigna un administrador. --}}
-                <div class="nip-box" id="nip">
-                    <div class="nip-cab">
-                        <span>NIP de aprobación</span>
-                        <span class="nip-estado {{ $user->approval_pin_hash ? 'si' : '' }}">{{ $user->approval_pin_hash ? 'Asignado' : 'Sin NIP' }}</span>
-                    </div>
-                    <p class="nip-nota">Lo pide el sistema para corregir etapas de salida después de 72 h y otras acciones delicadas.</p>
-                    @error('nip')<p class="nip-err">{{ $message }}</p>@enderror
-                    <form method="POST" action="{{ route('admin.users.nip', $user) }}" class="nip-form">
-                        @csrf
-                        <input type="password" name="nip" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" placeholder="NIP (4 a 6 números)" autocomplete="new-password" required data-no-mayus>
-                        <input type="password" name="nip_confirmation" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" placeholder="Repite el NIP" autocomplete="new-password" required data-no-mayus>
-                        <button type="submit" class="btn-ghost">{{ $user->approval_pin_hash ? 'Cambiar NIP' : 'Asignar NIP' }}</button>
-                    </form>
-                    @if ($user->approval_pin_hash)
-                        <form method="POST" action="{{ route('admin.users.nip.quitar', $user) }}"
-                              data-confirm="{{ $user->name }} ya no podrá aprobar ni corregir con NIP." data-confirm-title="Quitar NIP" data-confirm-ok="Quitar">
+            <div class="cred-acciones">
+                <p class="cred-acciones-t">Cuenta</p>
+                <div class="emp-sidebar-actions">
+                    @can('usuarios.aprobar')
+                    @if ($user->isPending())
+                        <form method="POST" action="{{ route('admin.users.approve', $user) }}">
                             @csrf
-                            @method('DELETE')
-                            <button type="submit" class="nip-quitar">Quitar NIP</button>
+                            <button type="submit" class="btn-primary">
+                                <x-gravityui-check width="16" height="16" />
+                                Aprobar acceso
+                            </button>
                         </form>
                     @endif
+                    @if ($user->isBanned())
+                        <form method="POST" action="{{ route('admin.users.unban', $user) }}">
+                            @csrf
+                            <button type="submit" class="btn-primary">
+                                <x-gravityui-arrow-rotate-left width="16" height="16" />
+                                Reactivar cuenta
+                            </button>
+                        </form>
+                    @endif
+                    @endcan
+
+                    @can('usuarios.editar')
+                    @if (! app(\App\Services\Administracion\CuentasDeUsuario::class)->rechazoAlEditarCuenta($user, auth()->user()))
+                    <button type="button" class="btn-ghost" data-abrir-cuenta>
+                        <x-gravityui-pencil width="16" height="16" />
+                        Editar nombre, correo o contraseña
+                    </button>
+                    @endif
+                    @endcan
+                    @error('cuenta')<p class="uc-err" style="margin:2px 12px 6px;">{{ $message }}</p>@enderror
+
+                    @can('usuarios.editar')
+                    <a href="{{ route('admin.users.permissions', $user) }}" class="btn-ghost">
+                        <x-gravityui-star width="16" height="16" />
+                        Administrar permisos
+                    </a>
+                    @endcan
+
+                    @if(auth()->user()?->isAdmin())
+                    <form method="POST" action="{{ route('admin.users.toggleAdmin', $user) }}">
+                        @csrf
+                        <button type="submit" class="btn-ghost">
+                            <x-gravityui-crown-diamond width="16" height="16" />
+                            {{ $user->is_admin ? 'Quitar admin' : 'Hacer admin' }}
+                        </button>
+                    </form>
+                    @endif
+
+                    @can('usuarios.aprobar')
+                    @unless ($user->isBanned())
+                        <div class="acc-sep"></div>
+                        <form method="POST" action="{{ route('admin.users.ban', $user) }}" data-confirm="¿Banear a este usuario?">
+                            @csrf
+                            <button type="submit" class="btn-danger">
+                                <x-gravityui-ban width="16" height="16" />
+                                Banear
+                            </button>
+                        </form>
+                    @endunless
+                    @endcan
+
+                    {{-- Cualquier cuenta menos la propia; sus registros conservan su nombre. --}}
+                    @can('usuarios.eliminar')
+                    @if ($user->id !== auth()->id())
+                        <form method="POST" action="{{ route('admin.users.destroy', $user) }}"
+                              data-confirm="Se elimina la cuenta de {{ $user->name }}: ya no podrá entrar ni aparecerá en el sistema. Lo que registró (ventas, checadas, nóminas…) se conserva con su nombre. No se puede deshacer."
+                              data-confirm-title="Eliminar usuario" data-confirm-ok="Eliminar" data-confirm-danger>
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn-danger">
+                                <x-gravityui-trash-bin width="16" height="16" />
+                                Eliminar
+                            </button>
+                        </form>
+                    @endif
+                    @endcan
                 </div>
-                <style>
-                    .nip-box { margin-top:12px; padding:12px; border:1px solid var(--border); border-radius:12px; background:var(--surface-2); text-align:left; }
-                    .nip-cab { display:flex; justify-content:space-between; align-items:center; gap:8px; font-weight:700; font-size:13.5px; }
-                    .nip-estado { font-size:11.5px; font-weight:700; padding:2px 8px; border-radius:999px; background:var(--surface); color:var(--muted); }
-                    .nip-estado.si { background:var(--green-soft); color:var(--green); }
-                    .nip-nota { margin:6px 0 8px; font-size:12px; color:var(--muted); }
-                    .nip-err { margin:0 0 6px; font-size:12.5px; color:var(--danger); }
-                    .nip-form { display:flex; flex-direction:column; gap:6px; }
-                    .nip-form .pw-wrap { width:100%; min-width:0; }
-                    .nip-form input { width:100%; box-sizing:border-box; padding:8px 44px 8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text); letter-spacing:.2em; }
-                    /* El formulario vive dentro de .emp-sidebar-actions, que
-                       aplica estilo de botón ancho a todos sus botones. El
-                       ojo debe conservar el estilo pequeño del campo. */
-                    .nip-form .pw-toggle { width:auto; min-width:0; height:auto; margin:0; padding:6px; border:0; border-radius:6px; background:transparent; color:var(--muted); box-shadow:none; }
-                    .nip-form .pw-toggle:hover { background:var(--surface-2); color:var(--text); }
-                    .nip-quitar { margin-top:6px; padding:0; border:0; background:none; color:var(--danger); font-size:12.5px; cursor:pointer; }
-                </style>
+            </div>
+
+            @if(auth()->user()?->isAdmin())
+            {{-- NIP de aprobación: solo lo asigna un administrador. --}}
+            <div class="nip-box" id="nip">
+                <div class="nip-cab">
+                    <span>NIP de aprobación</span>
+                    <span class="nip-estado {{ $user->approval_pin_hash ? 'si' : '' }}">{{ $user->approval_pin_hash ? 'Asignado' : 'Sin NIP' }}</span>
+                </div>
+                <p class="nip-nota">Lo pide el sistema para corregir etapas de salida después de 72 h y otras acciones delicadas.</p>
+                @error('nip')<p class="nip-err">{{ $message }}</p>@enderror
+                <form method="POST" action="{{ route('admin.users.nip', $user) }}" class="nip-form">
+                    @csrf
+                    <input type="password" name="nip" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" placeholder="NIP (4 a 6 números)" autocomplete="new-password" required data-no-mayus>
+                    <input type="password" name="nip_confirmation" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" placeholder="Repite el NIP" autocomplete="new-password" required data-no-mayus>
+                    <button type="submit" class="nip-guardar">{{ $user->approval_pin_hash ? 'Cambiar NIP' : 'Asignar NIP' }}</button>
+                </form>
+                @if ($user->approval_pin_hash)
+                    <form method="POST" action="{{ route('admin.users.nip.quitar', $user) }}"
+                          data-confirm="{{ $user->name }} ya no podrá aprobar ni corregir con NIP." data-confirm-title="Quitar NIP" data-confirm-ok="Quitar">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="nip-quitar">Quitar NIP</button>
+                    </form>
                 @endif
             </div>
+            <style>
+                .nip-box { padding:16px; border:1px solid var(--border); border-radius:18px; background:var(--surface); text-align:left; }
+                .nip-cab { display:flex; justify-content:space-between; align-items:center; gap:8px; color:var(--text); font-weight:700; font-size:13.5px; }
+                .nip-estado { font-size:11.5px; font-weight:700; padding:2px 9px; border-radius:999px; background:var(--surface-2); color:var(--muted); }
+                .nip-estado.si { background:var(--green-soft); color:var(--green); }
+                .nip-nota { margin:6px 0 10px; font-size:12px; line-height:1.45; color:var(--muted); }
+                .nip-err { margin:0 0 6px; font-size:12.5px; color:var(--danger); }
+                .nip-form { display:flex; flex-direction:column; gap:8px; }
+                .nip-form .pw-wrap { width:100%; min-width:0; }
+                .nip-form input { width:100%; box-sizing:border-box; height:40px; padding:0 44px 0 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface); color:var(--text); letter-spacing:.2em; outline:none; transition:border-color .15s, box-shadow .15s; }
+                .nip-form input:focus { border-color:var(--primary); box-shadow:0 0 0 3px var(--primary-soft); }
+                .nip-form .pw-toggle { width:auto; min-width:0; height:auto; margin:0; padding:6px; border:0; border-radius:6px; background:transparent; color:var(--muted); box-shadow:none; }
+                .nip-form .pw-toggle:hover { background:var(--surface-2); color:var(--text); }
+                .nip-guardar { height:40px; border:0; border-radius:10px; background:var(--primary); color:#fff; font:inherit; font-size:13.5px; font-weight:700; cursor:pointer; transition:background .15s; }
+                .nip-guardar:hover { background:var(--primary-strong); }
+                .nip-quitar { margin-top:8px; padding:0; border:0; background:none; color:var(--danger); font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; }
+            </style>
+            @endif
         </aside>
 
         @can('usuarios.editar')
@@ -553,24 +654,25 @@
 
         {{-- Main area with tabs --}}
         <div class="emp-main">
-            <div class="emp-tabs">
-                <button class="emp-tab active" data-tab="expediente">
+            <div class="emp-tabs" role="tablist">
+                <span class="emp-tab-ind" aria-hidden="true"></span>
+                <button class="emp-tab active" data-tab="expediente" role="tab" aria-selected="true">
                     <x-gravityui-file-text />
-                    Expediente Digital
+                    Expediente digital
                 </button>
-                <button class="emp-tab" data-tab="asistencia">
+                <button class="emp-tab" data-tab="asistencia" role="tab" aria-selected="false">
                     <x-gravityui-calendar />
-                    Asistencia y Turnos
+                    Asistencia y turnos
                 </button>
-                <button class="emp-tab" data-tab="auditoria">
+                <button class="emp-tab" data-tab="auditoria" role="tab" aria-selected="false">
                     <x-gravityui-shield-check />
-                    Historial de Auditoría
+                    Historial de auditoría
                 </button>
             </div>
 
             {{-- Tab: Expediente Digital --}}
             <div class="emp-tab-content active" id="tab-expediente">
-                <button class="doc-upload-btn" onclick="alert('Funcionalidad de subida de documentos próximamente')">
+                <button type="button" class="doc-upload-btn" onclick="window.showToast && showToast('La subida de documentos llega pronto.', 'info')">
                     <x-gravityui-plus />
                     Subir Documento
                 </button>
@@ -720,14 +822,107 @@
         </div>
     @endif
 
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
     <script>
-        document.querySelectorAll('.emp-tab').forEach(tab => {
-            tab.addEventListener('click', () => {
-                document.querySelectorAll('.emp-tab').forEach(t => t.classList.remove('active'));
-                document.querySelectorAll('.emp-tab-content').forEach(c => c.classList.remove('active'));
-                tab.classList.add('active');
-                document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+    (function () {
+        var quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var raiz = document.documentElement;
+        function soltar() { raiz.classList.remove('js-cred'); }
+        if (!quieto) { raiz.classList.add('js-cred'); setTimeout(soltar, 2500); }
+        var tabs = document.querySelector('.emp-tabs');
+        var ind = tabs && tabs.querySelector('.emp-tab-ind');
+
+        // ---------- Pestañas ----------
+        function moverIndicador(tab, animar) {
+            if (!ind || !tab) return;
+            var x = tab.offsetLeft - 4, w = tab.offsetWidth;
+            if (window.gsap && animar && !quieto) gsap.to(ind, { x: x, width: w, duration: .45, ease: 'power3.out' });
+            else { ind.style.transform = 'translateX(' + x + 'px)'; ind.style.width = w + 'px'; }
+        }
+        function mostrar(tab, animar) {
+            document.querySelectorAll('.emp-tab').forEach(function (t) { t.classList.toggle('active', t === tab); t.setAttribute('aria-selected', t === tab); });
+            document.querySelectorAll('.emp-tab-content').forEach(function (c) { c.classList.remove('active'); });
+            var panel = document.getElementById('tab-' + tab.dataset.tab);
+            panel.classList.add('active');
+            moverIndicador(tab, animar);
+            if (window.gsap && animar && !quieto) {
+                var piezas = panel.querySelectorAll('.doc-upload-btn, .doc-item, .doc-empty, .shift-calendar, .shift-table-wrap, .audit-item, .proj-empty');
+                gsap.fromTo(piezas, { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: .5, ease: 'power3.out', stagger: .04, clearProps: 'opacity,visibility,transform' });
+            }
+        }
+        if (tabs) {
+            tabs.setAttribute('data-tabs-listo', '1');
+            document.querySelectorAll('.emp-tab').forEach(function (tab) {
+                tab.addEventListener('click', function () { mostrar(tab, true); });
             });
-        });
+            moverIndicador(tabs.querySelector('.emp-tab.active'), false);
+            window.addEventListener('resize', function () { moverIndicador(tabs.querySelector('.emp-tab.active'), false); });
+        }
+
+        // ---------- Credencial ----------
+        var cred = document.getElementById('credencial');
+        var btn = document.getElementById('credVoltear');
+        var volteada = false;
+
+        function voltear() {
+            volteada = !volteada;
+            btn.setAttribute('aria-pressed', volteada);
+            btn.querySelector('span').textContent = volteada ? 'Ver frente' : 'Ver reverso';
+            cred.querySelector('.cred-frente').setAttribute('aria-hidden', volteada);
+            cred.querySelector('.cred-reverso').setAttribute('aria-hidden', !volteada);
+            if (window.gsap && !quieto) {
+                gsap.to(cred, { rotationY: volteada ? 180 : 0, duration: .9, ease: 'back.out(1.4)' });
+                gsap.fromTo(cred, { y: 0 }, { y: -10, duration: .3, yoyo: true, repeat: 1, ease: 'power2.out' });
+            } else {
+                cred.style.transform = volteada ? 'rotateY(180deg)' : '';
+            }
+        }
+        if (cred && btn) btn.addEventListener('click', voltear);
+
+        function animar() {
+            if (!cred || !window.gsap || quieto) { soltar(); return; }
+            soltar();
+            var cinta = document.querySelector('.cred-cinta');
+            gsap.set(cred, { transformPerspective: 1400 });
+
+            // Entrada: la cinta baja, la credencial cae y se balancea hasta quedar quieta.
+            var tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+            tl.from(cinta, { scaleY: 0, duration: .45, ease: 'power2.out' })
+              .from(cred, { y: -90, rotation: -9, autoAlpha: 0, duration: 1.3, ease: 'elastic.out(1, .45)' }, '-=.15')
+              .from(cred.querySelectorAll('.cred-frente .cred-anim'), { autoAlpha: 0, y: 12, duration: .5, stagger: .05 }, '-=1')
+              .from(cred.querySelectorAll('.cred-barras i'), { scaleY: 0, transformOrigin: '50% 100%', duration: .35, stagger: .008 }, '-=.6')
+              .from('.cred-voltear, .cred-acciones, .nip-box', { autoAlpha: 0, y: 16, duration: .5, stagger: .08, clearProps: 'opacity,visibility,transform' }, '-=.7')
+              .from('.emp-tabs, .emp-tab-content.active > *', { autoAlpha: 0, y: 16, duration: .55, stagger: .06, clearProps: 'opacity,visibility,transform' }, '<');
+
+            // Inclinación 3D y brillo siguiendo el mouse.
+            var escena = cred.parentElement;
+            var rx = gsap.quickTo(cred, 'rotationX', { duration: .6, ease: 'power3.out' });
+            var ry = gsap.quickTo(cred, 'rotationY', { duration: .6, ease: 'power3.out' });
+            var brillos = cred.querySelectorAll('.cred-brillo');
+            escena.addEventListener('pointermove', function (e) {
+                if (e.pointerType === 'touch') return;
+                var r = cred.getBoundingClientRect();
+                var px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+                if (px < 0 || px > 1 || py < 0 || py > 1) return;
+                rx((.5 - py) * 12);
+                ry((volteada ? 180 : 0) + (px - .5) * 16);
+                brillos.forEach(function (b) {
+                    b.style.setProperty('--bx', (px * 100) + '%');
+                    b.style.setProperty('--by', (py * 100) + '%');
+                });
+                gsap.to(brillos, { opacity: .9, duration: .3, overwrite: 'auto' });
+            });
+            escena.addEventListener('pointerleave', function () {
+                rx(0); ry(volteada ? 180 : 0);
+                gsap.to(brillos, { opacity: 0, duration: .5, overwrite: 'auto' });
+            });
+        }
+
+        if (window.gsap) animar();
+        else {
+            var s = document.querySelector('script[src*="gsap"]');
+            if (s) s.addEventListener('load', animar);
+        }
+    })();
     </script>
 @endsection
