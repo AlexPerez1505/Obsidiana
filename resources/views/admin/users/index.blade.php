@@ -15,8 +15,8 @@
         $conectados = $users->filter(fn ($u) => ($activeCounts[$u->id] ?? 0) > 0);
 
         /*
-        | Cada fila se arma una sola vez: los mismos datos alimentan la tabla,
-        | las tarjetas y los data-* que lee el filtro.
+        | Cada fila se arma una sola vez: los mismos datos alimentan la
+        | credencial y los data-* que lee el filtro.
         */
         $filas = $users->map(function ($u) use ($activeCounts) {
             $partes = array_values(array_filter(explode(' ', trim($u->name))));
@@ -216,116 +216,66 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 3H2l8 9.46V19l4 2v-8.54"/><line x1="16" y1="5" x2="22" y2="11"/><line x1="22" y1="5" x2="16" y2="11"/></svg>
         </button>
 
-        <x-ui.view-switch key="usuarios" />
     </div>
 
     <div class="flt-chips" id="fChips" hidden></div>
 
-    {{-- ===================== Vista lista ===================== --}}
-    <div class="card" data-view-list style="overflow-x:auto; padding:0;">
-        <table class="us-table">
-            <thead>
-                <tr>
-                    <th>Usuario</th>
-                    <th>Puesto</th>
-                    <th>Rol</th>
-                    <th>Contacto</th>
-                    <th>Estado</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($filas as $fila)
-                    <tr class="f-row" @foreach ($datos($fila) as $attr => $valor) {{ $attr }}="{{ $valor }}" @endforeach>
-                        <td>
-                            <div class="cell-id">
-                                <span class="us-avatar">
-                                    @if ($fila['modelo']->avatar)
-                                        <img src="{{ $fila['modelo']->avatarUrl() }}" alt="" style="object-position:{{ $fila['modelo']->avatarFoco() }};">
-                                    @else
-                                        <span class="avatar {{ $fila['tinte'] }}">{{ $fila['iniciales'] }}</span>
-                                    @endif
-                                    @if ($fila['sesiones'] > 0)
-                                        <span class="us-online" title="Conectado ahora"></span>
-                                    @endif
-                                </span>
-                                <div style="min-width:0;">
-                                    <div class="t">{{ $fila['modelo']->name }}</div>
-                                    <div class="s">{{ $fila['modelo']->email }}</div>
-                                </div>
-                            </div>
-                        </td>
-                        <td>{{ $fila['puesto'] }}</td>
-                        <td>
-                            @forelse ($fila['roles'] as $etiqueta)
-                                <span class="badge">{{ $etiqueta }}</span>
-                            @empty
-                                <span class="s" style="color:var(--muted);">Sin rol</span>
-                            @endforelse
-                        </td>
-                        <td>{{ $fila['contacto'] }}</td>
-                        <td>
-                            <span class="badge {{ $fila['estado'] === 'approved' ? 'badge--ok' : ($fila['estado'] === 'banned' ? 'badge--danger' : '') }}">
-                                {{ $fila['estadoTexto'] }}
-                            </span>
-                        </td>
-                        <td style="text-align:right; white-space:nowrap;">{{ $acciones($fila) }}</td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="6">
-                            <div class="empty-state">
-                                <span class="ico">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-                                </span>
-                                <h3>Aún no hay usuarios</h3>
-                                <p>Las cuentas aparecen aquí cuando alguien se registra.</p>
-                            </div>
-                        </td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-
-    {{-- ===================== Vista tarjetas ===================== --}}
-    <div class="data-cards" data-view-cards style="display:none;">
+    {{-- ===================== Credenciales ===================== --}}
+    <div class="us-creds">
         @forelse ($filas as $fila)
-            <article class="data-card f-row" @foreach ($datos($fila) as $attr => $valor) {{ $attr }}="{{ $valor }}" @endforeach>
-                <div class="data-card-top">
-                    <span class="us-avatar">
-                        @if ($fila['modelo']->avatar)
-                            <img src="{{ $fila['modelo']->avatarUrl() }}" alt="" style="object-position:{{ $fila['modelo']->avatarFoco() }};">
-                        @else
-                            <span class="avatar {{ $fila['tinte'] }}">{{ $fila['iniciales'] }}</span>
-                        @endif
+            @php $u = $fila['modelo']; $idCred = $u->payroll_number ?: str_pad((string) $u->id, 6, '0', STR_PAD_LEFT); @endphp
+            <article class="us-cred f-row" @foreach ($datos($fila) as $attr => $valor) {{ $attr }}="{{ $valor }}" @endforeach>
+                <span class="us-cinta" aria-hidden="true"></span>
+                <div class="us-cara">
+                    <div class="us-cab">
+                        <span class="us-ranura" aria-hidden="true"></span>
+                        <img src="{{ asset('images/medibuy-emblema.png') }}" alt="" width="26" height="30" loading="lazy">
+                        <span>GRUPO MEDIBUY</span>
+                    </div>
+
+                    <div class="us-foto">
+                        <div>
+                            @if ($u->avatar)
+                                <img src="{{ $u->avatarUrl() }}" alt="" loading="lazy" style="object-position:{{ $u->avatarFoco() }};">
+                            @else
+                                <span class="avatar {{ $fila['tinte'] }}">{{ $fila['iniciales'] }}</span>
+                            @endif
+                        </div>
                         @if ($fila['sesiones'] > 0)
                             <span class="us-online" title="Conectado ahora"></span>
                         @endif
-                    </span>
-                    <div style="min-width:0; flex:1;">
-                        <div class="t">{{ $fila['modelo']->name }}</div>
-                        <div class="s">{{ $fila['puesto'] }}</div>
                     </div>
-                    <span class="badge {{ $fila['estado'] === 'approved' ? 'badge--ok' : ($fila['estado'] === 'banned' ? 'badge--danger' : '') }}">
-                        {{ $fila['estadoTexto'] }}
-                    </span>
+
+                    <div class="us-cuerpo">
+                        <h3 class="us-nombre"><a href="{{ route('admin.users.show', $u) }}">{{ $u->name }}</a></h3>
+                        <p class="us-puesto">{{ $fila['puesto'] }}</p>
+                        <div class="us-chips">
+                            <span class="us-estado {{ $fila['estado'] }}">{{ $fila['estadoTexto'] }}</span>
+                            @forelse ($fila['roles'] as $etiqueta)
+                                <span class="us-rol">{{ $etiqueta }}</span>
+                            @empty
+                                <span class="us-rol tenue">Sin rol</span>
+                            @endforelse
+                        </div>
+
+                        <dl class="us-datos">
+                            <div><dt>Nómina</dt><dd class="mono {{ $u->payroll_number ? '' : 'tenue' }}">{{ $u->payroll_number ?: 'Sin asignar' }}</dd></div>
+                            <div><dt>Teléfono</dt><dd class="mono {{ $u->phone ? '' : 'tenue' }}">{{ $u->phone ?: '—' }}</dd></div>
+                            <div class="ancho"><dt>Correo</dt><dd>{{ $u->email }}</dd></div>
+                        </dl>
+                    </div>
+
+                    <div class="us-pie">
+                        <div class="us-barras" aria-hidden="true">
+                            @foreach (str_split(substr(md5('mb-'.$u->id.'-'.$idCred), 0, 22)) as $h)<i style="width:{{ 1 + hexdec($h) % 3 }}px"></i>@endforeach
+                        </div>
+                        <span class="us-id">ID <b>{{ $idCred }}</b></span>
+                        {{ $acciones($fila) }}
+                    </div>
                 </div>
-
-                <dl>
-                    <div><dt>Correo</dt><dd>{{ $fila['modelo']->email }}</dd></div>
-                    <div><dt>Teléfono</dt><dd>{{ $fila['modelo']->phone ?: '—' }}</dd></div>
-                    <div><dt>Nómina</dt><dd>{{ $fila['modelo']->payroll_number ?: '—' }}</dd></div>
-                    <div>
-                        <dt>Rol</dt>
-                        <dd>{{ $fila['roles']->isNotEmpty() ? $fila['roles']->implode(', ') : 'Sin rol' }}</dd>
-                    </div>
-                </dl>
-
-                <div class="data-card-foot">{{ $acciones($fila) }}</div>
             </article>
         @empty
-            <div class="card">
+            <div class="card" style="grid-column:1 / -1;">
                 <div class="empty-state">
                     <span class="ico">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
@@ -353,16 +303,93 @@
     @include('admin.users.partials.modal-rh')
 
     <style>
-        /* Solo lo propio de esta pantalla: lo demás vive en los partials. */
-        .us-table { width:100%; border-collapse:collapse; }
-        .us-table td .badge + .badge { margin-left:4px; }
+        /* Cada usuario es una credencial Grupo MediBuy, como en su ficha. */
+        .us-creds { --mb-azul:#1b5a9e; --mb-azul-2:#2f7fd6; --mb-verde:#3f8a3a;
+                    display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap:30px 20px; padding-top:6px; }
+        .us-creds.f-oculto { display:none; }
 
-        /* El punto de "conectado" cuelga del avatar, sea foto o iniciales. */
-        .us-avatar { position:relative; flex:0 0 auto; display:inline-flex; }
-        .us-avatar img { width:34px; height:34px; border-radius:50%; object-fit:cover; display:block; }
-        .us-online { position:absolute; right:-1px; bottom:-1px; width:10px; height:10px; border-radius:50%;
-                     background:var(--green); border:2px solid var(--surface); }
+        .us-cred { position:relative; padding-top:22px; transform-origin:50% 0; transition:transform .35s cubic-bezier(.2,.8,.2,1); }
+        .us-cred:hover { transform:translateY(-4px) rotate(-.6deg); }
+        /* Con el menú abierto no se mueve: el menú es fijo y se desacomodaría. */
+        .us-cred:has(.row-menu-pop:not([hidden])) { transform:none !important; z-index:5; }
+        .us-cinta { position:absolute; top:0; left:50%; width:20px; height:30px; margin-left:-10px; border-radius:0 0 4px 4px;
+                    background:linear-gradient(90deg, var(--mb-azul) 0 40%, var(--mb-verde) 40% 60%, var(--mb-azul) 60%); }
+        .us-cara { position:relative; height:100%; display:flex; flex-direction:column; border:1px solid var(--border); border-radius:18px; background:var(--surface);
+                   box-shadow:0 1px 2px rgba(17,24,39,.04), 0 14px 30px -18px rgba(17,24,39,.3); transition:box-shadow .35s ease, border-color .35s ease; }
+        .us-cred:hover .us-cara { border-color:color-mix(in srgb, var(--mb-azul-2) 35%, var(--border)); box-shadow:0 22px 40px -20px rgba(27,90,158,.45); }
+        :root[data-theme="dark"] .us-cara { box-shadow:0 14px 30px -18px rgba(0,0,0,.7); }
+
+        .us-cab { position:relative; display:flex; align-items:center; gap:8px; height:78px; padding:20px 14px 0; border-radius:17px 17px 0 0; color:#fff;
+                  font-size:11px; font-weight:800; letter-spacing:.14em; align-items:flex-start;
+                  background:radial-gradient(120% 140% at 100% 0%, rgba(255,255,255,.18), transparent 55%),
+                             repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 2px, transparent 2px 9px),
+                             linear-gradient(135deg, var(--mb-azul), var(--mb-azul-2)); }
+        .us-cab::after { content:''; position:absolute; left:0; right:0; bottom:0; height:3px; background:linear-gradient(90deg, var(--mb-verde) 0 33%, #fff 33% 36%, var(--mb-azul) 36%); }
+        .us-cab img { width:26px; height:auto; padding:2px; border-radius:7px; background:#fff; }
+        .us-cab > span:last-child { line-height:30px; }
+        .us-ranura { position:absolute; top:8px; left:50%; width:38px; height:6px; margin-left:-19px; border-radius:999px; background:rgba(0,0,0,.28); }
+
+        .us-foto { position:relative; z-index:1; width:84px; height:98px; margin:-34px auto 0; padding:3px; border-radius:16px; background:var(--surface);
+                   box-shadow:0 8px 18px -10px rgba(17,24,39,.4); }
+        .us-foto > div { width:100%; height:100%; overflow:hidden; border-radius:13px; }
+        .us-foto img { display:block; width:100%; height:100%; object-fit:cover; }
+        .us-foto .avatar { display:flex; align-items:center; justify-content:center; width:100%; height:100%; border-radius:0; font-size:26px; font-weight:800; }
+        .us-online { position:absolute; right:-3px; bottom:-3px; width:16px; height:16px; border:3px solid var(--surface); border-radius:50%; background:#22c55e; }
+
+        .us-cuerpo { flex:1; padding:12px 16px 0; text-align:center; }
+        .us-nombre { margin:0; font-size:14.5px; font-weight:800; line-height:1.25; letter-spacing:-.005em; overflow-wrap:anywhere; }
+        .us-nombre a { color:var(--text); text-decoration:none; }
+        /* Toda la credencial abre la ficha; el menú queda por encima. */
+        .us-nombre a::after { content:''; position:absolute; inset:0; border-radius:18px; }
+        .us-nombre a:focus-visible { outline:none; }
+        .us-nombre a:focus-visible::after { outline:2px solid var(--primary); outline-offset:3px; }
+        .us-puesto { margin:5px 0 0; color:var(--mb-verde); font-size:10.5px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }
+        :root[data-theme="dark"] .us-puesto { color:#6cc463; }
+        .us-chips { display:flex; flex-wrap:wrap; justify-content:center; gap:5px; margin-top:10px; }
+        .us-estado, .us-rol { display:inline-flex; align-items:center; gap:5px; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:700; }
+        .us-estado::before { content:''; width:5px; height:5px; border-radius:50%; background:currentColor; }
+        .us-estado.approved { background:var(--green-soft); color:var(--green); }
+        .us-estado.pending { background:rgba(245,158,11,.14); color:#b45309; }
+        .us-estado.banned { background:var(--danger-soft); color:var(--danger); }
+        .us-rol { background:var(--surface-2); color:var(--muted); }
+        .us-rol.tenue { font-weight:600; }
+
+        .us-datos { display:grid; grid-template-columns:1fr 1fr; gap:8px 10px; margin:12px 0 0; padding:12px 0 0; border-top:1px dashed var(--border); text-align:left; }
+        .us-datos > div { min-width:0; }
+        .us-datos .ancho { grid-column:1 / -1; }
+        .us-datos dt { color:var(--muted); font-size:9.5px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+        .us-datos dd { margin:2px 0 0; overflow:hidden; color:var(--text); font-size:12.5px; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
+        .us-datos dd.mono { font-family:ui-monospace,Consolas,monospace; font-size:12px; }
+        .us-datos dd.tenue { color:var(--muted); font-weight:500; }
+
+        .us-pie { position:relative; z-index:2; display:flex; align-items:center; gap:10px; margin-top:12px; padding:9px 8px 9px 16px;
+                  border-top:1px solid var(--border); border-radius:0 0 17px 17px; background:var(--surface-2); }
+        .us-barras { display:flex; align-items:stretch; gap:1.5px; height:22px; }
+        .us-barras i { display:block; border-radius:1px; background:var(--text); opacity:.8; }
+        .us-id { flex:1; color:var(--muted); font-family:ui-monospace,Consolas,monospace; font-size:10px; letter-spacing:.1em; text-align:right; }
+        .us-id b { color:var(--text); font-size:11.5px; }
+        .us-pie .row-menu-btn { width:32px; height:32px; border:0; border-radius:9px; background:transparent; color:var(--muted); }
+        .us-pie .row-menu-btn:hover, .us-pie .row-menu-btn[aria-expanded="true"] { background:var(--primary-soft); color:var(--primary); }
+        .us-pie .row-menu-btn svg { transform:rotate(90deg); }
+
+        @media (prefers-reduced-motion: reduce) { .us-cred, .us-cara { transition:none; } .us-cred:hover { transform:none; } }
     </style>
+
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+    <script>
+    (function () {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        function entrar() {
+            var creds = document.querySelectorAll('.us-cred');
+            if (!window.gsap || !creds.length) return;
+            // Caen colgadas de su cinta, una tras otra; al terminar no queda ningún estilo puesto.
+            gsap.from(creds, { y: -28, rotation: function (i) { return i % 2 ? 3 : -3; }, autoAlpha: 0, transformOrigin: '50% 0',
+                duration: .9, ease: 'elastic.out(1, .55)', stagger: { each: .05, from: 'start' }, clearProps: 'all' });
+        }
+        var s = document.currentScript.previousElementSibling;
+        if (window.gsap) entrar(); else if (s) s.addEventListener('load', entrar);
+    })();
+    </script>
 
     @include('partials.tabla-filtrable.estilos')
 
