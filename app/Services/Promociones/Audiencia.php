@@ -19,6 +19,7 @@ class Audiencia
         'nuevos' => 'Clientes nuevos',
         'frecuentes' => 'Clientes frecuentes',
         'inactivos' => 'Clientes inactivos',
+        'categorias' => 'Por categoría',
         'productos' => 'Compraron ciertos productos',
         'monto' => 'Por monto de compra',
     ];
@@ -72,12 +73,12 @@ class Audiencia
         $q = Customer::query()->where('activo', true)->orderBy('id');
 
         if (($f['modo'] ?? 'segmento') === 'manual') {
-            return $q->whereIn('id', array_map('intval', (array) ($f['clientes'] ?? [])) ?: [0]);
+            $q->whereIn('id', array_map('intval', (array) ($f['clientes'] ?? [])) ?: [0]);
         }
 
         $vigentes = fn ($v) => $v->where('estado', '!=', 'cancelada');
 
-        switch ($f['segmento'] ?? 'todos') {
+        if (($f['modo'] ?? 'segmento') !== 'manual') switch ($f['segmento'] ?? 'todos') {
             case 'nuevos':
                 $q->where('created_at', '>=', now()->subDays(max(1, (int) ($f['dias'] ?? 30))));
                 break;
@@ -123,6 +124,10 @@ class Audiencia
                 break;
         }
 
+        if ($categorias = array_map('intval', (array) ($f['categorias'] ?? []))) {
+            $q->whereIn('categoria_id', $categorias);
+        }
+
         return $q;
     }
 
@@ -138,6 +143,7 @@ class Audiencia
             'frecuentes' => 'Clientes con '.((int) ($f['min_compras'] ?? 3)).' compras o más',
             'inactivos' => 'Clientes sin comprar en '.((int) ($f['dias'] ?? 180)).' días',
             'productos' => 'Compraron alguno de '.count((array) ($f['productos'] ?? [])).' producto(s)',
+            'categorias' => 'Clientes de '.count((array) ($f['categorias'] ?? [])).' categoría(s)',
             'monto' => 'Compras acumuladas desde $'.number_format((float) ($f['monto_min'] ?? 0), 0)
                 .(filled($f['monto_max'] ?? null) ? ' hasta $'.number_format((float) $f['monto_max'], 0) : ''),
             default => self::SEGMENTOS['todos'],
