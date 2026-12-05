@@ -108,6 +108,20 @@ class OrdenSalidaController extends Controller
     }
 
     /**
+     * Hoja de cotejo: lo vendido junto a lo que sale del almacén, partida
+     * por partida, con lo que no cuadra dicho en palabras, para que quien da
+     * la salida revise el equipo físico antes de firmar.
+     */
+    public function cotejo(OrdenSalida $orden, \App\Services\Almacen\CotejoDeSalida $cotejo)
+    {
+        return \Barryvdh\DomPDF\Facade\Pdf::loadView('structure.gestion_Inventario.ordenes_salida.cotejo_pdf', [
+            'orden' => $orden,
+            'cotejo' => $cotejo->armar($orden),
+            'cotejo_por' => auth()->user()->name,
+        ])->setPaper('letter')->stream("Cotejo {$orden->folio}.pdf");
+    }
+
+    /**
      * Marca o desmarca un paso de una partida (preparado / emplayado),
      * cambia si se emplaya o no, o guarda una observación.
      */

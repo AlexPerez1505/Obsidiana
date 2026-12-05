@@ -79,6 +79,7 @@
                         <td style="color:var(--muted);">{{ $o->venta?->seller?->name ?? '—' }}</td>
                         <td style="text-align:right; white-space:nowrap;">
                             <a href="{{ route('inventory.salidas.pdf', $o) }}" target="_blank" class="btn btn--ghost" style="padding:6px 10px;" title="Hoja de salida en PDF">PDF</a>
+                            <a href="{{ route('inventory.salidas.cotejo', $o) }}" target="_blank" class="btn btn--ghost" style="padding:6px 10px;" title="Cotejo: lo vendido contra lo que sale">Cotejo</a>
                             <a href="{{ route('inventory.salidas.show', $o) }}" class="btn btn--ghost" style="padding:6px 12px;">
                                 {{ $o->cerrada() ? 'Ver' : 'Preparar' }}
                             </a>

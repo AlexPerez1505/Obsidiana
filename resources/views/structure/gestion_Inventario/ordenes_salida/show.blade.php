@@ -40,6 +40,10 @@
                         <a href="{{ route('commercial.ventas.show', $venta) }}" class="btn btn--ghost">Ver venta {{ $venta->folio }}</a>
                     @endcan
                 @endif
+                <a href="{{ route('inventory.salidas.cotejo', $orden) }}" target="_blank" class="btn btn--ghost" title="Lo vendido contra lo que sale, para revisar antes de firmar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                    Cotejo venta vs salida
+                </a>
                 <a href="{{ route('inventory.salidas.pdf', $orden) }}" target="_blank" class="btn {{ $orden->estado === \App\Models\OrdenSalida::ENTREGADA ? '' : 'btn--ghost' }}">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                     {{ $orden->estado === \App\Models\OrdenSalida::ENTREGADA ? 'PDF de la salida' : 'Imprimir hoja de salida' }}

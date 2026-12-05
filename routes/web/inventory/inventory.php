@@ -57,6 +57,8 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
         Route::get('/', [OrdenSalidaController::class, 'index'])->name('index');
         Route::get('/{orden}', [OrdenSalidaController::class, 'show'])->name('show');
         Route::get('/{orden}/pdf', [OrdenSalidaController::class, 'pdf'])->name('pdf');
+        // Cotejo: lo vendido contra lo que sale, para revisar antes de firmar.
+        Route::get('/{orden}/cotejo', [OrdenSalidaController::class, 'cotejo'])->name('cotejo');
         // Quitar evidencia: quien la subió o quien prepara salidas (lo revisa el controlador).
         Route::delete('/{orden}/evidencias/{evidencia}', [OrdenSalidaController::class, 'borrarEvidencia'])->middleware('can:salidas.eliminar')->name('evidencias.destroy');
 
