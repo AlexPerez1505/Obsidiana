@@ -4,6 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\PiezaProceso;
 use App\Models\ProductoSerial;
+use App\Models\User;
+use App\Notifications\ProcesoAsignado;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use App\Services\Almacen\ColasDeProcesos;
 use App\Services\Inventario\FotoPorPedazos;
 use App\Services\RutaDeProcesos;
@@ -46,6 +50,8 @@ class ProcesoController extends Controller
             'pasos' => $pasos,
             'listas' => $listas,
             'resumen' => $this->colas->resumen($pasos, $listas),
+            // A quién se le puede asignar una pieza (solo lo ve un admin).
+            'personas' => auth()->user()?->isAdmin() ? $this->personasAsignables() : collect(),
             'serieSalieron' => $this->serieSalieron(),
             // Total real de piezas que ya salieron (la lista de abajo solo enseña las 12 más recientes).
             'totalSalieron' => \App\Models\ProductoSerial::query()
@@ -54,6 +60,54 @@ class ProcesoController extends Controller
                 ->whereHas('procesos', fn ($q) => $q->where('estado', 'terminado'))
                 ->count(),
         ]);
+    }
+
+    /**
+     * Un administrador le pasa la pieza a alguien: queda como responsable
+     * del paso y le llega el aviso. No cambia si está en cola o en curso.
+     */
+    public function asignar(Request $request, PiezaProceso $paso): RedirectResponse
+    {
+        abort_unless($request->user()?->isAdmin(), 403);
+        abort_if($paso->resuelto(), 422, 'Ese proceso ya se cerró.');
+
+        $data = $request->validate([
+            'user_id' => ['required', 'integer', Rule::exists('users', 'id')->where('status', User::STATUS_APPROVED)],
+        ], ['user_id.exists' => 'Esa persona no tiene una cuenta activa.']);
+
+        $persona = User::findOrFail($data['user_id']);
+        $antes = $paso->responsable_id;
+        $paso->update(['responsable_id' => $persona->id]);
+
+        if ($antes !== $persona->id && $persona->id !== $request->user()->id) {
+            $aviso = new ProcesoAsignado($paso->fresh(['pieza.producto']), $request->user());
+            \Illuminate\Support\defer(function () use ($persona, $aviso) {
+                try {
+                    $persona->notify($aviso);
+                } catch (\Throwable $e) {
+                    Log::warning('[Procesos] No salió el aviso de asignación', ['user_id' => $persona->id, 'error' => $e->getMessage()]);
+                }
+            });
+        }
+
+        return back()->with('status', "{$paso->pieza->codigo}: {$paso->nombre()} asignada a {$persona->name}.");
+    }
+
+    /** Cuentas activas; primero las que pueden trabajar procesos. */
+    private function personasAsignables()
+    {
+        return User::query()
+            ->where('status', User::STATUS_APPROVED)
+            ->get()
+            ->map(fn (User $u) => [
+                'id' => $u->id,
+                'nombre' => $u->name,
+                'puesto' => $u->position ?: ($u->isAdmin() ? 'Administrador' : 'Colaborador'),
+                'foto' => $u->avatar ? $u->avatarUrl() : null,
+                'trabaja' => $u->isAdmin() || $u->can('procesos.trabajar'),
+            ])
+            ->sortBy(fn ($p) => ($p['trabaja'] ? '0' : '1').mb_strtolower($p['nombre']))
+            ->values();
     }
 
     /**

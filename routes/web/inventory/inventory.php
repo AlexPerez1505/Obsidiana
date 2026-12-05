@@ -100,6 +100,9 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
         ->middleware('can:procesos.trabajar')->name('inventory.procesos.avance');
     Route::post('/gestion-inventario/procesos/foto-chunk', [ProcesoController::class, 'subirFotoChunk'])
         ->middleware('can:procesos.trabajar')->name('inventory.procesos.fotoChunk');
+    // Solo un administrador (lo revisa el controlador).
+    Route::post('/gestion-inventario/procesos/{paso}/asignar', [ProcesoController::class, 'asignar'])
+        ->middleware('can:procesos.ver')->name('inventory.procesos.asignar');
     Route::post('/gestion-inventario/procesos/{paso}/omitir', [ProcesoController::class, 'omitir'])
         ->middleware('can:procesos.descartar')->name('inventory.procesos.omitir');
     Route::post('/gestion-inventario/procesos/pieza/{pieza}/agregar', [ProcesoController::class, 'agregar'])
