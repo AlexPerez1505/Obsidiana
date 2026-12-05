@@ -24,7 +24,7 @@ class ProductoSerial extends Model
         'recibido' => 'Recibido',
         'en_revision' => 'En revisión',
         'hojalateria' => 'Hojalatería',
-        'mantenimiento' => 'Mantenimiento',
+        'mantenimiento' => 'Ingeniería',
         'limpieza' => 'Limpieza',
         'disponible' => 'Disponible',
         'vendido' => 'Vendido',

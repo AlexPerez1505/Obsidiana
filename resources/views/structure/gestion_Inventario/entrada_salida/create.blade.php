@@ -215,7 +215,7 @@
                 <x-ui.section-title style="margin:0 0 6px;">Checklist de recepción</x-ui.section-title>
                 <p class="campo-nota" style="margin:0 0 6px;">
                     Marca cada punto. Lo que salga en <b>No</b> abre un espacio para anotar el detalle,
-                    y es lo que después justifica mandarlo a hojalatería o mantenimiento.
+                    y es lo que después justifica mandarlo a ingeniería u hojalatería.
                 </p>
                 <p class="campo-nota" style="margin:0 0 4px;">
                     <b data-chk-cuenta>0</b> de <b data-chk-total>0</b> respondidos
@@ -260,7 +260,7 @@
                 <x-ui.section-title style="margin:0 0 6px;">¿Por qué procesos tiene que pasar?</x-ui.section-title>
                 <p class="campo-nota" style="margin:0 0 4px;">
                     Se marcan solos según lo que salió mal arriba, pero mándalo tú si sabes que hace falta.
-                    Un carro puede necesitar solo hojalatería, y una torre solo mantenimiento.
+                    Un carro puede necesitar solo hojalatería, y una torre solo ingeniería.
                 </p>
                 <p class="campo-nota" style="margin:0 0 14px;">
                     <b data-ruta-resumen>Sin procesos: entra directo a stock.</b>

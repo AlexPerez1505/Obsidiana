@@ -22,19 +22,22 @@ class PiezaProceso extends Model
      * Los procesos por los que puede pasar una pieza.
      *
      * El orden de este arreglo es el orden natural en que se hacen: primero
-     * se endereza y se pinta, luego se repara lo eléctrico, y al final se
-     * limpia. Se usa como orden por omisión al armar la ruta.
+     * ingeniería revisa y repara lo eléctrico, luego se endereza y se pinta,
+     * y al final se limpia. Se usa como orden por omisión al armar la ruta.
+     *
+     * La clave 'mantenimiento' se conserva (está guardada en la BD); en
+     * pantalla el área se llama Ingeniería.
      */
     public const PROCESOS = [
+        'mantenimiento' => 'Ingeniería',
         'hojalateria' => 'Hojalatería',
-        'mantenimiento' => 'Mantenimiento',
         'limpieza' => 'Limpieza',
     ];
 
     /** Cómo se pinta cada proceso en las pantallas. */
     public const COLORES = [
-        'hojalateria' => 'ambar',
         'mantenimiento' => 'azul',
+        'hojalateria' => 'ambar',
         'limpieza' => 'verde',
     ];
 

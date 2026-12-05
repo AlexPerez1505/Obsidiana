@@ -178,7 +178,7 @@ class CatalogoPermisos
 
             'procesos' => [
                 'titulo' => 'Procesos',
-                'descripcion' => 'Hojalatería, mantenimiento y limpieza.',
+                'descripcion' => 'Ingeniería, hojalatería y limpieza.',
                 'permisos' => [
                     'procesos.ver' => 'Ver las colas de trabajo',
                     'procesos.trabajar' => 'Tomar piezas y cerrar procesos',
