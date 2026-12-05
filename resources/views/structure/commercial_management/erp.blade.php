@@ -86,11 +86,12 @@
 
     /* Menú de acciones (tres puntos) */
     .erp-menu { position:relative; display:inline-block; }
-    .erp-kebab { width:34px; height:34px; border-radius:10px; border:1px solid var(--border); background:var(--surface);
+    .erp-kebab { width:36px; height:32px; padding:0; border-radius:9px; border:1px solid transparent; background:transparent;
                  color:var(--muted); cursor:pointer; display:inline-flex; align-items:center; justify-content:center;
-                 transition:background .15s ease, color .15s ease, border-color .15s ease; }
-    .erp-kebab { transition:background .15s ease, color .15s ease, border-color .15s ease, transform .12s var(--erp-ease); }
-    .erp-kebab:hover, .erp-kebab.active { background:var(--surface-2); color:var(--text); border-color:var(--primary); }
+                 transition:background .15s ease, color .15s ease, border-color .15s ease, transform .12s var(--erp-ease); }
+    .erp-kebab:hover { background:var(--surface-2); color:var(--text); border-color:var(--border); }
+    .erp-kebab.active { background:var(--primary-soft); color:var(--primary); border-color:transparent; }
+    .erp-kebab:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
     .erp-kebab:active { transform:scale(.94); }
     .erp-kebab svg { width:18px; height:18px; }
     .erp-menu-panel { position:fixed; top:0; left:0; min-width:196px; background:var(--surface); border:1px solid var(--border);

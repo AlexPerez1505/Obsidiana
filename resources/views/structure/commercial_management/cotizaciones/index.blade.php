@@ -204,25 +204,7 @@
     @include('structure.commercial_management._eliminar_doc')
 
     <style>
-        .cot-table tbody td:nth-child(1)::before,
-        .cot-table tbody td:nth-child(2)::before,
-        .cot-table tbody td:nth-child(3)::before,
-        .cot-table tbody td:nth-child(4)::before,
-        .cot-table tbody td:nth-child(5)::before,
-        .cot-table tbody td:nth-child(6)::before { display:inline-block; width:17px; margin-right:6px; color:#8fb3d9; font-size:12px; line-height:1; text-align:center; vertical-align:-1px; }
-        .cot-table tbody td:nth-child(1)::before { content:'▣'; color:#5aa9f7; }
-        .cot-table tbody td:nth-child(2)::before { content:'♙'; }
-        .cot-table tbody td:nth-child(3)::before { content:'◈'; color:#f3a43b; }
-        .cot-table tbody td:nth-child(4)::before { content:'$'; color:#8bd6b0; font-weight:700; }
-        .cot-table tbody td:nth-child(5)::before { content:'✓'; color:#4fd28a; font-weight:700; }
-        .cot-table tbody td:nth-child(6)::before { content:'◷'; }
         .content-actions .erp-btn { transition:transform .2s ease, box-shadow .2s ease; }
         .content-actions .erp-btn:hover { transform:translateY(-2px); box-shadow:0 10px 20px rgba(22,131,247,.28); }
-        :root[data-theme="light"] .cot-table tbody td:nth-child(1)::before,
-        :root[data-theme="light"] .cot-table tbody td:nth-child(2)::before,
-        :root[data-theme="light"] .cot-table tbody td:nth-child(3)::before,
-        :root[data-theme="light"] .cot-table tbody td:nth-child(4)::before,
-        :root[data-theme="light"] .cot-table tbody td:nth-child(5)::before,
-        :root[data-theme="light"] .cot-table tbody td:nth-child(6)::before { color:#5d7d9f; }
     </style>
 @endsection
