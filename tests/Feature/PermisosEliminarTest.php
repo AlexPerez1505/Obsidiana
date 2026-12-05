@@ -42,7 +42,8 @@ class PermisosEliminarTest extends TestCase
 
         $this->actingAs($admin)->get(route('configuracion.roles.index'))
             ->assertOk()->assertSee('Permisos por cuenta');
-        $this->get($pagina)->assertOk()->assertSee('inventario.catalogo_eliminar')
+        $this->get($pagina)->assertRedirect(route('admin.users.show', $destino).'?permisos=1');
+        $this->get(route('admin.users.show', $destino))->assertOk()->assertSee('inventario.catalogo_eliminar')
             ->assertSee('servicios.eliminar')->assertSee('name="permisos[]"', false);
         $this->from($pagina)->post($guardar, [
             'permisos' => ['inventario.ver', 'inventario.catalogo_eliminar', 'permiso.inventado'],
@@ -102,7 +103,7 @@ class PermisosEliminarTest extends TestCase
         $rol->permissions()->attach(Permission::where('name', 'servicios.eliminar')->firstOrFail());
         $user->roles()->attach($rol);
 
-        $this->actingAs($admin)->get(route('configuracion.usuarios.permisos', $user))
+        $this->actingAs($admin)->get(route('admin.users.show', $user))
             ->assertOk()->assertSee('Del rol');
         $this->post(route('configuracion.usuarios.permisos.update', $user), ['permisos' => []])->assertRedirect();
         $this->assertTrue($user->fresh()->hasPermission('servicios.eliminar'));

@@ -76,7 +76,12 @@ class PermisosPorUsuarioTest extends TestCase
         $this->guardar(['clientes.ver', 'cotizaciones.ver']);
 
         $this->actingAs($this->admin)->get(route('configuracion.usuarios.permisos', $this->user))
+            ->assertRedirect(route('admin.users.show', $this->user).'?permisos=1');
+
+        $this->get(route('admin.users.show', $this->user))
             ->assertOk()
+            ->assertSee('id="pmModal"', false)
+            ->assertSee('data-abrir-permisos', false)
             ->assertSee('Ventas prueba')
             ->assertSee('Quitado')
             ->assertSee('Extra')

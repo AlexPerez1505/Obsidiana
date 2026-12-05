@@ -89,21 +89,13 @@ class PermissionController extends Controller
     /**
      * Muestra la pantalla para asignar permisos a un usuario.
      */
-    public function userPermissions(User $user, RolesYPermisos $roles): View
+    /** Los permisos se editan en una ventana dentro de su ficha: aquí solo se abre. */
+    public function userPermissions(User $user): RedirectResponse
     {
         Gate::authorize('roles.gestionar');
         abort_if($user->isAdmin(), 403, RolesYPermisos::MENSAJE_INTOCABLE);
 
-        return view('admin.users.permissions', [
-            'user' => $user,
-            'grupos' => CatalogoPermisos::grupos(),
-            'rolesActivos' => $user->roles()->where('is_active', true)->pluck('label'),
-            // Lo que da el rol, lo que se le dio aparte y lo que se le quitó.
-            'heredados' => $roles->delRol($user)->all(),
-            'extras' => $user->permissions()->wherePivot('concedido', true)->pluck('name')->all(),
-            'quitados' => $user->permissions()->wherePivot('concedido', false)->pluck('name')->all(),
-            'efectivos' => $user->permisosEfectivos()->all(),
-        ]);
+        return redirect()->to(route('admin.users.show', $user).'?permisos=1');
     }
 
     /**

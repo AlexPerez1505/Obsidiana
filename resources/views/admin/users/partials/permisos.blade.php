@@ -1,17 +1,23 @@
-@extends('layouts.dashboard')
-@section('title', 'Permisos de '.$user->name)
-@section('page-title', 'Permisos')
-@section('page-sub', $user->name)
-
+{{--
+    Ventana de permisos de una cuenta (se abre desde su ficha).
+    Prende o apaga cada permiso: lo que el rol da y se apaga queda como
+    quitado; lo que se prende sin venir del rol, como extra.
+    Recibe: $user.
+--}}
 @php
+    $pmSvc = app(\App\Services\Administracion\RolesYPermisos::class);
+    $grupos = \App\Support\CatalogoPermisos::grupos();
+    $rolesActivos = $user->roles()->where('is_active', true)->pluck('label');
+    $heredados = $pmSvc->delRol($user)->all();
+    $extras = $user->permissions()->wherePivot('concedido', true)->pluck('name')->all();
+    $quitados = $user->permissions()->wherePivot('concedido', false)->pluck('name')->all();
+    $efectivos = $user->permisosEfectivos()->all();
     $partes = array_values(array_filter(explode(' ', trim($user->name))));
     $iniciales = mb_strtoupper(mb_substr($partes[0] ?? 'U', 0, 1).mb_substr($partes[1] ?? '', 0, 1));
     $total = count(\App\Support\CatalogoPermisos::llaves());
 @endphp
 
-@section('content')
-    <a class="link" href="{{ route('admin.users.show', $user) }}">← Volver a {{ $user->name }}</a>
-
+<dialog class="pm-modal" id="pmModal" aria-labelledby="pmTitulo">
     <form method="POST" action="{{ route('configuracion.usuarios.permisos.update', $user) }}" class="pm" id="pmForm" data-live="off">
         @csrf
         <input type="hidden" name="modo" value="efectivos">
@@ -26,7 +32,7 @@
                 @endif
             </span>
             <div class="pm-quien">
-                <h2>{{ $user->name }}</h2>
+                <h2 id="pmTitulo">Permisos de {{ $user->name }}</h2>
                 <p>
                     @forelse ($rolesActivos as $rol)
                         <span class="pm-rol">{{ $rol }}</span>
@@ -40,7 +46,10 @@
                 <div class="es-extra"><b data-cuenta="extras">{{ count($extras) }}</b><span>extras</span></div>
                 <div class="es-quitado"><b data-cuenta="quitados">{{ count($quitados) }}</b><span>quitados</span></div>
             </div>
+            <button type="button" class="pm-x" data-cerrar-permisos aria-label="Cerrar">&times;</button>
         </header>
+
+        <div class="pm-cuerpo">
 
         <p class="pm-ayuda">
             Prende o apaga cada permiso. Si apagas uno que viene de su rol queda <span class="pm-tag es-quitado">Quitado</span>;
@@ -93,11 +102,13 @@
             <p class="pm-vacio" id="pmVacio" hidden>Ningún permiso coincide con la búsqueda.</p>
         </div>
 
+        </div>
+
         {{-- Barra de guardado --}}
         <div class="pm-pie">
             <span class="pm-estado" id="pmEstado">Sin cambios</span>
             @if (count($extras) || count($quitados))
-                <button type="submit" form="pmReset" class="pm-btn pm-btn--texto">Volver a lo del rol</button>
+                <button type="button" class="pm-btn pm-btn--texto" id="pmRestablecer">Volver a lo del rol</button>
             @endif
             <button type="button" class="pm-btn pm-btn--ghost" id="pmDeshacer" disabled>Deshacer</button>
             <button type="submit" class="pm-btn pm-btn--primario" id="pmGuardar" disabled>Guardar cambios</button>
@@ -106,21 +117,30 @@
 
     @if (count($extras) || count($quitados))
         <form method="POST" action="{{ route('configuracion.usuarios.permisos.update', $user) }}" id="pmReset" hidden
-              data-confirm="Se borran sus extras y quitados: tendrá solo lo que dan sus roles."
-              data-confirm-title="Volver a lo del rol" data-confirm-ok="Restablecer">
+>
             @csrf
             <input type="hidden" name="restablecer" value="1">
         </form>
     @endif
+</dialog>
 
     <style>
-        .pm { max-width:920px; margin:14px auto 0; padding-bottom:8px; }
-        .pm-cab { display:flex; align-items:center; gap:16px; flex-wrap:wrap; padding:20px; border:1px solid var(--border); border-radius:18px; background:var(--surface); }
+        .pm-modal { padding:0; border:0; background:transparent; max-width:none; max-height:none; overflow:visible; }
+        .pm-modal::backdrop { background:rgba(2,6,23,.45); backdrop-filter:blur(3px); }
+        .pm-modal[open] { animation:pmIn .2s cubic-bezier(.2,.8,.2,1); }
+        @keyframes pmIn { from { opacity:0; transform:translateY(10px) scale(.98); } }
+        .pm { display:flex; flex-direction:column; width:min(820px, calc(100vw - 24px)); height:min(860px, calc(100dvh - 24px)); overflow:hidden;
+              border:1px solid var(--border); border-radius:20px; background:var(--surface); box-shadow:0 30px 70px rgba(17,24,39,.25); text-align:left; }
+        :root[data-theme="dark"] .pm { box-shadow:0 30px 70px rgba(0,0,0,.65); }
+        .pm-cab { position:relative; display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:18px 56px 16px 20px; border-bottom:1px solid var(--border); }
+        .pm-x { position:absolute; top:12px; right:12px; width:34px; height:34px; padding:0; border:0; border-radius:9px; background:none; color:var(--muted); font-size:24px; line-height:1; cursor:pointer; }
+        .pm-x:hover { background:var(--surface-2); color:var(--text); }
+        .pm-cuerpo { flex:1; min-height:0; overflow-y:auto; padding:0 20px 16px; overscroll-behavior:contain; }
         .pm-avatar { flex:0 0 auto; display:flex; align-items:center; justify-content:center; width:54px; height:54px; overflow:hidden; border-radius:16px;
                      background:var(--primary-soft); color:var(--primary); font-size:18px; font-weight:800; }
         .pm-avatar img { width:100%; height:100%; object-fit:cover; }
         .pm-quien { flex:1; min-width:200px; }
-        .pm-quien h2 { margin:0; color:var(--text); font-size:18px; font-weight:800; letter-spacing:-.01em; }
+        .pm-quien h2 { margin:0; color:var(--text); font-size:17px; font-weight:800; letter-spacing:-.01em; }
         .pm-quien p { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 0; }
         .pm-rol { padding:2px 10px; border-radius:999px; background:var(--surface-2); color:var(--text); font-size:12px; font-weight:700; }
         .pm-sinrol { color:var(--muted); font-size:12.5px; }
@@ -133,7 +153,7 @@
 
         .pm-ayuda { margin:14px 4px 0; color:var(--muted); font-size:13px; line-height:1.6; }
 
-        .pm-barra { position:sticky; top:0; z-index:5; display:flex; gap:10px; flex-wrap:wrap; margin:16px 0 12px; padding:8px 0; background:var(--bg); }
+        .pm-barra { position:sticky; top:0; z-index:5; display:flex; gap:10px; flex-wrap:wrap; margin:0 0 12px; padding:12px 0 8px; background:var(--surface); }
         .pm-buscar { flex:1; min-width:200px; position:relative; }
         .pm-buscar svg { position:absolute; left:13px; top:50%; width:16px; height:16px; color:var(--muted); transform:translateY(-50%); }
         .pm-buscar input { width:100%; height:40px; box-sizing:border-box; padding:0 12px 0 38px; border:1px solid var(--border); border-radius:11px;
@@ -188,10 +208,7 @@
 
         .pm-vacio { padding:30px; border:1px dashed var(--border); border-radius:16px; color:var(--muted); text-align:center; }
 
-        .pm-pie { position:sticky; bottom:16px; z-index:40; display:flex; align-items:center; gap:8px; margin-top:16px;
-                  padding:10px 10px 10px 18px; border:1px solid var(--border); border-radius:16px; background:var(--surface);
-                  box-shadow:0 18px 40px -16px rgba(17,24,39,.35); }
-        :root[data-theme="dark"] .pm-pie { box-shadow:0 18px 40px -16px rgba(0,0,0,.7); }
+        .pm-pie { display:flex; align-items:center; gap:8px; padding:12px 14px 12px 20px; border-top:1px solid var(--border); background:var(--surface-2); }
         .pm-estado { flex:1; color:var(--muted); font-size:13px; font-weight:600; }
         .pm-estado.hay { color:var(--primary); }
         .pm-btn { height:38px; padding:0 16px; border-radius:10px; font:inherit; font-size:13.5px; font-weight:700; cursor:pointer; transition:background .15s, opacity .15s; }
@@ -205,6 +222,7 @@
 
         @media (max-width:640px) {
             .pm-resumen { width:100%; } .pm-resumen > div { flex:1; }
+            .pm { width:100vw; height:100dvh; border-radius:0; }
             .pm-item label { padding-left:10px; }
             .pm-llave { display:none; }
             .pm-pie { flex-wrap:wrap; } .pm-estado { flex-basis:100%; }
@@ -315,16 +333,44 @@
             pintarTodo();
         });
 
-        // Avisa antes de salir con cambios sin guardar.
-        var enviando = false;
-        form.addEventListener('submit', function () { enviando = true; });
-        window.addEventListener('beforeunload', function (e) {
-            if (!enviando && !guardar.disabled) { e.preventDefault(); e.returnValue = ''; }
+        // ---------- Ventana ----------
+        var modal = document.getElementById('pmModal');
+        function abrirVentana() { if (!modal.open) modal.showModal(); }
+        // La ventana de confirmar del sistema vive fuera del <dialog> y quedaría
+        // detrás; mientras pregunta se mete dentro y al responder regresa.
+        function preguntar(opts) {
+            var ov = document.getElementById('cmOverlay');
+            if (!window.confirmModal || !ov) return Promise.resolve(true);
+            var casa = ov.parentNode, sig = ov.nextSibling;
+            modal.appendChild(ov);
+            return window.confirmModal(opts).then(function (ok) {
+                casa.insertBefore(ov, sig);
+                return ok;
+            });
+        }
+        function cerrarVentana() {
+            if (guardar.disabled) { modal.close(); return; }
+            preguntar({ title: 'Cambios sin guardar', message: 'Si cierras se pierden los cambios de permisos.', confirmText: 'Cerrar sin guardar', danger: true }).then(function (ok) {
+                if (!ok) return;
+                deshacer.click();
+                modal.close();
+            });
+        }
+        document.querySelectorAll('[data-abrir-permisos]').forEach(function (b) {
+            b.addEventListener('click', function (e) { e.preventDefault(); abrirVentana(); });
         });
+        modal.querySelectorAll('[data-cerrar-permisos]').forEach(function (b) { b.addEventListener('click', cerrarVentana); });
+        modal.addEventListener('click', function (e) { if (e.target === modal) cerrarVentana(); });
+        modal.addEventListener('cancel', function (e) { e.preventDefault(); cerrarVentana(); });
+        var restablecer = document.getElementById('pmRestablecer');
+        if (restablecer) restablecer.addEventListener('click', function () {
+            preguntar({ title: 'Volver a lo del rol', message: 'Se borran sus extras y quitados: tendrá solo lo que dan sus roles.', confirmText: 'Restablecer', danger: true })
+                .then(function (ok) { if (ok) document.getElementById('pmReset').submit(); });
+        });
+        if (/[?&]permisos=1/.test(location.search) || location.hash === '#permisos') abrirVentana();
 
         pintarTodo();
         // Empiezan cerrados, menos los módulos donde esta cuenta tiene ajustes.
         form.querySelectorAll('[data-modulo]').forEach(function (m) { abrir(m, !!m.querySelector('.pm-item.ajustado')); });
     })();
     </script>
-@endsection

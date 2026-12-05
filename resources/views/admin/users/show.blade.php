@@ -469,12 +469,12 @@
                     @endcan
                     @error('cuenta')<p class="uc-err" style="margin:2px 12px 6px;">{{ $message }}</p>@enderror
 
-                    @can('usuarios.editar')
-                    <a href="{{ route('admin.users.permissions', $user) }}" class="btn-ghost">
+                    @if (auth()->user()->can('roles.gestionar') && ! $user->isAdmin())
+                    <button type="button" class="btn-ghost" data-abrir-permisos>
                         <x-gravityui-star width="16" height="16" />
                         Administrar permisos
-                    </a>
-                    @endcan
+                    </button>
+                    @endif
 
                     @if(auth()->user()?->isAdmin())
                     <form method="POST" action="{{ route('admin.users.toggleAdmin', $user) }}">
@@ -815,6 +815,10 @@
             </div>
         </div>
     </div>
+
+    @if (auth()->user()->can('roles.gestionar') && ! $user->isAdmin())
+        @include('admin.users.partials.permisos')
+    @endif
 
     @if(session('status'))
         <div style="position:fixed;bottom:20px;right:20px;background:var(--primary);color:#fff;padding:12px 20px;border-radius:10px;font-weight:600;font-size:14px;box-shadow:0 4px 20px rgba(0,0,0,.15);z-index:100;">
