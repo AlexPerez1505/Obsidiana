@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Cobro;
 use App\Models\Venta;
 use App\Services\CalculadoraCotizacion;
 use App\Services\Ventas\VentaRapida;
@@ -64,8 +65,24 @@ class VentaRapidaController extends Controller
             'cliente' => $this->ventaRapida->nombreCliente($venta),
             'total' => (float) $venta->total,
             'metodo' => $cobro->metodoLabel(),
-            'ver' => route('commercial.ventas.show', $venta),
-            'recibo' => route('commercial.ventas.cobros.recibo', [$venta, $cobro]),
+            // Solo lo que esta persona puede abrir; el recibo de lo que ella
+            // misma cobró siempre lo puede descargar.
+            'ver' => $request->user()->can('ventas.ver') ? route('commercial.ventas.show', $venta) : null,
+            'recibo' => route('commercial.ventas.rapida.recibo', $cobro),
         ]);
+    }
+
+    /**
+     * El recibo de una venta rápida: lo descarga quien la cobró, aunque no
+     * tenga permiso de ver la cobranza, o quien sí lo tiene.
+     */
+    public function recibo(Request $request, Cobro $cobro)
+    {
+        abort_unless(
+            (int) $cobro->registrado_por === (int) $request->user()->id || $request->user()->can('cobranza.ver'),
+            403
+        );
+
+        return CobroController::pdfRecibo($cobro);
     }
 }

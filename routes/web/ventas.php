@@ -74,6 +74,7 @@ Route::middleware(['auth', 'verified', 'approved'])
             Route::get('/', [VentaRapidaController::class, 'index'])->name('index');
             Route::post('/pieza', [VentaRapidaController::class, 'pieza'])->name('pieza');
             Route::post('/', [VentaRapidaController::class, 'store'])->name('store');
+            Route::get('/{cobro}/recibo', [VentaRapidaController::class, 'recibo'])->whereNumber('cobro')->name('recibo');
         });
 
         Route::get('/{venta}', [VentaController::class, 'show'])->middleware('can:ventas.ver')->name('show');

@@ -125,16 +125,36 @@
         }
         .vr [hidden], .vr-foot[hidden] { display: none !important; }
 
-        /* ---------- Listo ---------- */
-        .vr-listo { text-align: center; padding: 28px 16px; }
-        .vr-listo .ok { width: 72px; height: 72px; border-radius: 50%; margin: 0 auto 14px; display: flex;
-                        align-items: center; justify-content: center; background: var(--green-soft, rgba(22,163,74,.12)); }
-        .vr-listo .ok svg { width: 38px; height: 38px; stroke: var(--green); }
-        .vr-listo h2 { margin: 0 0 4px; font-size: 22px; }
-        .vr-listo .tot { font-size: 30px; font-weight: 800; margin: 8px 0 2px; font-variant-numeric: tabular-nums; }
-        .vr-listo .muted { margin-bottom: 20px; }
-        .vr-listo .acciones { display: grid; gap: 9px; }
-        .vr-listo .acciones .btn { padding: 13px; font-size: 15px; font-weight: 700; border-radius: 11px; text-decoration: none; }
+        /* ---------- Listo (modal) ---------- */
+        .vr-ok-overlay { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center;
+                         padding: 16px; background: rgba(15, 23, 42, .45); backdrop-filter: blur(3px);
+                         opacity: 0; transition: opacity .18s ease; }
+        .vr-ok-overlay.show { opacity: 1; }
+        .vr-ok-overlay[hidden] { display: none !important; }
+        .vr-ok { width: 100%; max-width: 380px; background: var(--surface); color: var(--text);
+                 border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 24px 60px rgba(15,23,42,.22);
+                 padding: 26px 22px 20px; text-align: center; transform: translateY(8px) scale(.98); transition: transform .2s ease; }
+        .vr-ok-overlay.show .vr-ok { transform: none; }
+        .vr-ok-ico { width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center;
+                     background: var(--green-soft, rgba(22,163,74,.12)); }
+        .vr-ok-ico svg { width: 28px; height: 28px; stroke: var(--green, #16a34a); }
+        .vr-ok h2 { margin: 0; font-size: 17px; font-weight: 700; }
+        .vr-ok-folio { display: inline-block; margin-top: 6px; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+                       background: var(--surface-2); color: var(--muted); font-variant-numeric: tabular-nums; }
+        .vr-ok-total { font-size: 34px; font-weight: 800; letter-spacing: -.5px; margin: 14px 0 12px; font-variant-numeric: tabular-nums; }
+        .vr-ok-datos { margin: 0 0 18px; padding: 0; list-style: none; border-top: 1px solid var(--border); text-align: left; }
+        .vr-ok-datos li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 2px; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+        .vr-ok-datos span { color: var(--muted); }
+        .vr-ok-datos b { font-weight: 600; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .vr-ok-nueva { width: 100%; padding: 13px; border: 0; border-radius: 12px; background: var(--primary); color: #fff;
+                       font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+        .vr-ok-nueva:hover { filter: brightness(1.06); }
+        .vr-ok-mas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+        .vr-ok-mas.uno { grid-template-columns: 1fr; }
+        .vr-ok-mas button { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 11px; border-radius: 12px;
+                            border: 1px solid var(--border); background: transparent; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+        .vr-ok-mas button:hover { background: var(--surface-2); }
+        .vr-ok-mas svg { width: 17px; height: 17px; }
 
         @media (max-width: 480px) {
             .vr-op { grid-template-columns: 1fr; }
@@ -144,7 +164,8 @@
 @endpush
 
 @section('content')
-    <div class="vr" data-vr>
+    {{-- Punto de venta: la actualización en vivo no lo toca (borraba lo que dibuja el JS). --}}
+    <div class="vr" data-vr data-live="off">
         {{-- ===================== Escáner ===================== --}}
         <x-ui.card>
             <div class="vr-btns" data-btns>
@@ -259,22 +280,7 @@
             </div>
         </x-ui.card>
 
-        {{-- ===================== Listo ===================== --}}
-        <x-ui.card data-listo hidden>
-            <div class="vr-listo">
-                <div class="ok">
-                    <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 12 10 18 20 6"/></svg>
-                </div>
-                <h2>Venta <span data-l-folio></span></h2>
-                <div class="tot" data-l-total></div>
-                <div class="muted">Cobrada en <span data-l-metodo></span> · <span data-l-cliente>Público en general</span></div>
-                <div class="acciones">
-                    <button type="button" class="btn" data-otra>Otra venta</button>
-                    <a class="btn btn--ghost" data-l-recibo href="#" target="_blank" rel="noopener">Recibo (PDF)</a>
-                    <a class="btn btn--ghost" data-l-ver href="#">Ver la venta</a>
-                </div>
-            </div>
-        </x-ui.card>
+
     </div>
 
     {{-- ===================== Pie fijo: cobrar ===================== --}}
@@ -289,6 +295,34 @@
                 <span>Cobrar <small data-desglose></small></span>
                 <span class="tot" data-total>$0.00</span>
             </button>
+        </div>
+    </div>
+
+    {{-- ===================== Listo: venta cobrada ===================== --}}
+    <div class="vr-ok-overlay" data-listo data-live="off" hidden>
+        <div class="vr-ok" role="dialog" aria-modal="true" aria-labelledby="vr-ok-titulo">
+            <div class="vr-ok-ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 12 10 18 20 6"/></svg>
+            </div>
+            <h2 id="vr-ok-titulo">Venta cobrada</h2>
+            <span class="vr-ok-folio" data-l-folio></span>
+            <div class="vr-ok-total" data-l-total></div>
+            <ul class="vr-ok-datos">
+                <li><span>Método</span><b data-l-metodo></b></li>
+                <li><span>Cliente</span><b data-l-cliente>Público en general</b></li>
+                <li><span>Piezas</span><b data-l-piezas></b></li>
+            </ul>
+            <button type="button" class="vr-ok-nueva" data-otra>Nueva venta</button>
+            <div class="vr-ok-mas" data-l-mas>
+                <button type="button" data-l-recibo>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6M9 15l3 3 3-3"/></svg>
+                    Recibo PDF
+                </button>
+                <button type="button" data-l-ver>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    Ver venta
+                </button>
+            </div>
         </div>
     </div>
 
@@ -710,7 +744,7 @@
                         throw new Error(msg);
                     }
 
-                    mostrarListo(data);
+                    mostrarListo(data, piezas);
                 } catch (e) {
                     avisar('mal', e.message || 'No se pudo registrar la venta.');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -721,33 +755,56 @@
                 }
             });
 
-            function mostrarListo(data) {
+            let ultimaVenta = null;
+
+            function mostrarListo(data, piezas) {
                 cerrarCamara();
+                ultimaVenta = data;
                 $('[data-l-folio]').textContent = data.folio;
                 $('[data-l-total]').textContent = fmt(data.total);
-                $('[data-l-metodo]').textContent = (data.metodo || '').toLowerCase();
+                $('[data-l-metodo]').textContent = data.metodo || '';
                 $('[data-l-cliente]').textContent = data.cliente || 'Público en general';
-                $('[data-l-recibo]').href = data.recibo;
-                $('[data-l-ver]').href = data.ver;
+                $('[data-l-piezas]').textContent = piezas + (piezas === 1 ? ' pieza' : ' piezas');
+                $('[data-l-ver]').hidden = !data.ver;
+                $('[data-l-mas]').classList.toggle('uno', !data.ver);
 
-                document.querySelectorAll('[data-vr] > .card:not([data-listo])').forEach(c => c.hidden = true);
                 foot.hidden = true;
                 listo.hidden = false;
+                requestAnimationFrame(() => listo.classList.add('show'));
+                setTimeout(() => $('[data-otra]').focus(), 60);
                 vibrar([40, 60, 40]);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
             }
 
-            $('[data-otra]').addEventListener('click', function () {
+            function nuevaVenta() {
+                ultimaVenta = null;
                 lineas.clear();
                 quitarCliente();
                 $('[data-nota]').value = '';
                 $('[data-ref]').value = '';
-                document.querySelectorAll('[data-vr] > .card').forEach(c => c.hidden = false);
+                listo.classList.remove('show');
                 listo.hidden = true;
                 foot.hidden = false;
                 ocultarAviso();
                 pintar();
                 window.scrollTo({ top: 0, behavior: 'smooth' });
+                setTimeout(() => manual?.focus(), 50);
+            }
+
+            $('[data-otra]').addEventListener('click', nuevaVenta);
+
+            $('[data-l-recibo]').addEventListener('click', function () {
+                if (!ultimaVenta?.recibo) return;
+                // Si el navegador bloquea la ventana nueva, se abre aquí mismo.
+                const w = window.open(ultimaVenta.recibo, '_blank');
+                if (w) w.opener = null; else window.location.href = ultimaVenta.recibo;
+            });
+
+            $('[data-l-ver]').addEventListener('click', function () {
+                if (ultimaVenta?.ver) window.location.href = ultimaVenta.ver;
+            });
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && !listo.hidden) nuevaVenta();
             });
 
             /* ---------- Avisos ---------- */
