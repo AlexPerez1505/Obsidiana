@@ -594,7 +594,8 @@
                             <span class="pv-precio {{ $producto->precio === null ? 'is-sin' : '' }}">{{ $precio }}</span>
                         @endif
                         @php
-                            $enStock = $producto->disponibles();
+                            // Ya viene cargado con el listado: no hace otra consulta.
+                            $enStock = $producto->serialesDisponibles->count();
                             $vendidos = (int) ($producto->vendidos_count ?? 0);
                         @endphp
                         <span class="pv-conteo">
