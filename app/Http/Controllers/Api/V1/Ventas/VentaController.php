@@ -235,9 +235,9 @@ class VentaController extends Controller
     /**
      * Eliminar una venta.
      *
-     * Solo si no tiene ningún cobro y su equipo no ha salido (si no, 409:
-     * hay que cancelarla). Regresa el stock, cancela la orden de salida y,
-     * si venía de una cotización, la borra también.
+     * Ya no borra: solo un administrador la anula y queda cancelada con su
+     * historial; sus salidas quedan "Canceladas" y el stock regresa (409 si
+     * no es admin, si ya estaba cancelada o si el equipo ya salió).
      */
     public function destroy(Request $request, Venta $venta): JsonResponse
     {

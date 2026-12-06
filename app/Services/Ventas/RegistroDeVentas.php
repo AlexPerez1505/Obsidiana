@@ -396,7 +396,7 @@ class RegistroDeVentas
         $foto = $this->avisos->preparar($venta, $user, 'cancelada', $motivo);
 
         DB::transaction(function () use ($venta, $motivo, $cobrado) {
-            $this->inventario->liberarSerialesDe($venta);
+            $this->inventario->liberarSerialesDe($venta, "Devolución por cancelación de {$venta->folio}");
 
             $venta->estado = 'cancelada';
             $venta->save();
@@ -431,91 +431,39 @@ class RegistroDeVentas
     }
 
     /**
-     * Eliminar del todo solo se permite cuando la venta no tiene ningún
-     * cobro: si ya entró dinero, se cancela (y el historial se queda).
+     * "Eliminar" una venta ya no la borra: solo un administrador lo puede
+     * hacer y la venta queda cancelada, con su historial completo, sus
+     * salidas marcadas "Canceladas" y el equipo de vuelta en stock. Antes se
+     * borraba físicamente y sus salidas quedaban huérfanas, con un folio
+     * que luego se reusaba.
      *
      * @return string El mensaje para el usuario.
      */
     public function eliminar(Venta $venta, ?User $quien = null): string
     {
-        if ($venta->cobros()->exists()) {
-            throw OperacionRechazada::conflicto('Esta venta ya tiene cobros registrados: no se puede eliminar, solo cancelar.');
+        if (! $quien?->isAdmin()) {
+            throw OperacionRechazada::conflicto('Solo un administrador puede anular una venta. Para cancelarla usa "Cancelar venta".');
         }
 
-        if ($this->inventario->equipoYaSalio($venta)) {
-            throw OperacionRechazada::conflicto('El equipo de esta venta ya salió del almacén con firma de entrega: no se puede borrar. Registra la devolución física del equipo.');
-        }
+        $this->asegurarCancelable($venta);
 
-        $folio = $venta->folio;
-        $cotizacionId = $venta->cotizacion_id;
-        $foto = $this->avisos->preparar($venta, $quien, 'eliminada');
+        $foto = $this->avisos->preparar($venta, $quien, 'cancelada', 'Anulada por administrador');
 
-        // Si la venta viene de una cotización, se borra junto con ella: ya no
-        // tiene sentido dejar la cotización suelta cuando su venta se cancela.
-        DB::transaction(function () use ($venta, $cotizacionId) {
-            $this->inventario->liberarSerialesDe($venta);
-            $this->ordenes->cancelarDe($venta);
-            $venta->delete();
+        DB::transaction(function () use ($venta) {
+            $this->inventario->liberarSerialesDe($venta, "Devolución por cancelación de {$venta->folio}");
 
-            if ($cotizacionId) {
-                Cotizacion::whereKey($cotizacionId)->delete();
-            }
+            $venta->estado = 'cancelada';
+            $venta->save();
+
+            $venta->ordenSalida?->update(['estado' => OrdenSalida::CANCELADA]);
+            $venta->ordenSalida?->items()->update(['asignado_a' => null]);
+
+            VentaBitacora::registrar($venta, 'venta_cancelada', 'Venta anulada por un administrador (antes "eliminar"). Se conserva su historial.', []);
         });
 
         $avisados = $this->avisos->enviar($foto);
 
-        return "Venta {$folio} eliminada. El equipo volvió al inventario."
-            .($avisados > 0 ? " Se avisó a {$avisados} persona(s) que ya no va." : '')
-            .($foto['datos']['hay_que_regresar'] ? ' Si el equipo ya estaba apartado, hay que regresarlo a su lugar en el almacén.' : '');
-    }
-
-    /**
-     * Borrado definitivo para limpiar datos de prueba: quita la venta con
-     * TODO su historial (cobros, pagos, facturas, garantías, orden de
-     * salida, fichas y bitácora), sin importar si ya recibió dinero. Las
-     * piezas vendidas regresan a disponible. Solo administradores o quien
-     * traiga ventas.eliminar_definitivo llega aquí por la ruta.
-     */
-    public function eliminarDefinitivo(Venta $venta, ?User $quien = null): string
-    {
-        $folio = $venta->folio;
-        $cotizacionId = $venta->cotizacion_id;
-        $foto = $this->avisos->preparar($venta, $quien, 'eliminada');
-
-        DB::transaction(function () use ($venta, $cotizacionId) {
-            $this->inventario->liberarSerialesDe($venta);
-
-            $cobros = $venta->cobros()->pluck('id');
-            DB::table('cobro_aplicaciones')->whereIn('cobro_id', $cobros)->delete();
-            DB::table('cobro_evidencias')->whereIn('cobro_id', $cobros)->delete();
-            $venta->cobros()->delete();
-            $venta->pagos()->delete();
-
-            $facturas = DB::table('facturas')->where('venta_id', $venta->id)->pluck('id');
-            DB::table('factura_items')->whereIn('factura_id', $facturas)->delete();
-            DB::table('facturas')->whereIn('id', $facturas)->delete();
-
-            $garantias = DB::table('garantias')->where('venta_id', $venta->id)->pluck('id');
-            foreach (['garantia_archivos', 'garantia_costos', 'garantia_eventos', 'garantia_reclamaciones', 'garantia_sustituciones'] as $tabla) {
-                DB::table($tabla)->whereIn('garantia_id', $garantias)->delete();
-            }
-            DB::table('garantia_documentos')->where('venta_id', $venta->id)->delete();
-            DB::table('garantias')->whereIn('id', $garantias)->delete();
-
-            $venta->ordenSalida()->delete();
-            $venta->fichas()->detach();
-            $venta->bitacora()->delete();
-            $venta->items()->delete();
-            $venta->delete();
-
-            if ($cotizacionId) {
-                Cotizacion::whereKey($cotizacionId)->delete();
-            }
-        });
-
-        $avisados = $this->avisos->enviar($foto);
-
-        return "Venta {$folio} eliminada con todo su historial."
+        return "Venta {$venta->folio} cancelada. Se conserva su historial y el equipo volvió al inventario."
             .($avisados > 0 ? " Se avisó a {$avisados} persona(s) que ya no va." : '');
     }
 

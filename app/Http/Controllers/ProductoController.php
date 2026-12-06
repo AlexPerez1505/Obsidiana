@@ -488,7 +488,7 @@ class ProductoController extends Controller
                 'nombre' => $p->nombreVisible(),
                 'sub' => trim(($p->modelo ?: '').($p->marca ? ' · '.$p->marca : ''), ' ·'),
                 'tipo' => $p->tipo_equipo ? \Illuminate\Support\Str::title(mb_strtolower($p->tipo_equipo)) : null,
-                'stock' => (int) $p->stock,
+                'stock' => $p->disponibles(),
                 'img' => $p->imagen_path ? asset('storage/'.$p->imagen_path) : null,
                 'url' => route('inventory.productos.show', ['producto' => $p, 'return_to' => $request->query('volver')]),
             ])->values(),

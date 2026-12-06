@@ -230,6 +230,17 @@ class Producto extends Model
      * El texto de no_serie se conserva como caché de búsqueda (el listado y
      * la búsqueda en cotizaciones filtran por ese campo directamente).
      */
+    /**
+     * Piezas que se pueden vender ahora: la fuente única de disponibilidad
+     * (el campo stock es una copia que recalcularStock() mantiene al día).
+     */
+    public function disponibles(): int
+    {
+        return $this->relationLoaded('serialesDisponibles')
+            ? $this->serialesDisponibles->count()
+            : $this->serialesDisponibles()->count();
+    }
+
     public function recalcularStock(): void
     {
         $this->stock = $this->serialesDisponibles()->count();

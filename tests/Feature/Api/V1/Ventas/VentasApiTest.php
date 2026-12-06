@@ -245,23 +245,22 @@ class VentasApiTest extends TestCase
             ->assertStatus(409)->assertJsonPath('message', 'Esta venta ya estaba cancelada.');
     }
 
-    public function test_eliminar_solo_sin_cobros(): void
+    public function test_eliminar_ya_no_borra_solo_un_admin_anula(): void
     {
         $yo = $this->usuarioApi(['ventas.eliminar']);
-        $conCobro = $this->ventaFinanciada($yo);
-        $this->cobrar($conCobro, 100);
-
-        $this->conToken($yo)->deleteJson("/api/v1/ventas/{$conCobro->id}")
-            ->assertStatus(409)
-            ->assertJsonPath('message', 'Esta venta ya tiene cobros registrados: no se puede eliminar, solo cancelar.');
-
         $producto = $this->productoConUnidades(1);
-        $limpia = $this->ventaDe($yo, ['customer_id' => $this->cliente()->id, 'items' => [$this->renglonProducto($producto, 1)]]);
+        $venta = $this->ventaDe($yo, ['customer_id' => $this->cliente()->id, 'items' => [$this->renglonProducto($producto, 1)]]);
 
-        $this->conToken($yo)->deleteJson("/api/v1/ventas/{$limpia->id}")
-            ->assertOk()->assertJsonPath('message', "Venta {$limpia->folio} eliminada.");
+        $this->conToken($yo)->deleteJson("/api/v1/ventas/{$venta->id}")
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'Solo un administrador puede anular una venta. Para cancelarla usa "Cancelar venta".');
 
-        $this->assertModelMissing($limpia);
+        $admin = $this->usuarioApi(['ventas.eliminar', 'ventas.ver_todas'], true);
+        $this->conToken($admin)->deleteJson("/api/v1/ventas/{$venta->id}")->assertOk();
+
+        // Queda cancelada con su historial, no se borra.
+        $this->assertModelExists($venta);
+        $this->assertSame('cancelada', $venta->refresh()->estado);
         $this->assertSame(1, $producto->refresh()->stock);
     }
 

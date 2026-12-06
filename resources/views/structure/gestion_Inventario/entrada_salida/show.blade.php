@@ -54,7 +54,15 @@
                 <h1 class="mv-hero-title">{{ $movimiento->item_name }}</h1>
                 <p class="mv-hero-sub">Movimiento {{ $movimiento->folio }} · {{ $movimiento->quantity }} {{ $movimiento->unit }}</p>
 
-                @if ($movimiento->ventaPendienteDeEntrega())
+                @if ($movimiento->salidaCancelada())
+                    <span class="mv-aviso">
+                        {{ data_get($movimiento->metadata, 'salida_cancelada_motivo', 'Salida cancelada') }}
+                        @if ($cuando = data_get($movimiento->metadata, 'salida_cancelada_en'))
+                            · {{ \Illuminate\Support\Carbon::parse($cuando)->format('d/m/Y H:i') }}
+                        @endif
+                        . Se conserva en el historial y el stock regresó.
+                    </span>
+                @elseif ($movimiento->ventaPendienteDeEntrega())
                     <span class="mv-aviso">
                         Ya se descontó del stock, pero el equipo sigue en el almacén:
                         sale cuando se firme su orden de salida.

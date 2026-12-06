@@ -238,21 +238,12 @@ class Venta extends Model
 
     public static function siguienteFolio(): string
     {
-        $anio = now()->year;
-
-        // El número más alto usado, no cuántas hay: si se borra una venta,
-        // contar repetía el folio de la última y ya no se podía vender.
-        // También cuenta los folios escritos en salidas de ventas borradas.
-        $maximo = 0;
-        $folios = static::where('folio', 'like', "VEN-{$anio}-%")->pluck('folio')
-            ->merge(InventoryMovement::withTrashed()->where('reference', 'like', "%VEN-{$anio}-%")->pluck('reference'));
-        foreach ($folios as $f) {
-            if (preg_match('/VEN-'.$anio.'-(\d+)/', (string) $f, $m)) {
-                $maximo = max($maximo, (int) $m[1]);
-            }
-        }
-
-        return sprintf('VEN-%d-%04d', $anio, $maximo + 1);
+        // Nunca se reusa: también cuenta los folios que quedaron escritos en
+        // salidas de ventas que ya se borraron.
+        return \App\Support\Folios::siguiente('VEN', fn (string $like) => max(
+            \App\Support\Folios::maximo(static::query(), 'folio', $like),
+            \App\Support\Folios::maximo(\App\Models\InventoryMovement::withTrashed(), 'reference', $like),
+        ));
     }
 
     public function estadoLabel(): string
@@ -289,6 +280,17 @@ class Venta extends Model
                     ? Congress::find($doc->congreso_id)?->nombre
                     : null;
             }
+        });
+
+        /*
+        | Red de seguridad: si una venta se llega a borrar por cualquier
+        | camino (p. ej. al eliminar un cliente), sus salidas no quedan
+        | huérfanas: se marcan "Canceladas" y sus piezas regresan a stock
+        | dentro de la misma transacción del borrado.
+        */
+        static::deleting(function (Venta $venta) {
+            app(\App\Services\InventarioDeVentas::class)
+                ->liberarSerialesDe($venta, "Devolución por borrado de {$venta->folio}");
         });
     }
 }

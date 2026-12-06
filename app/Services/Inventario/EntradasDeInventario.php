@@ -709,15 +709,40 @@ class EntradasDeInventario
      * salida: así se llega a esa hoja (checklist y firmas) sin tener que
      * buscarla por folio.
      */
+    /** La orden de salida de esta salida, por el id de su venta (no por folio). */
     public function ordenDeSalida(InventoryMovement $movimiento): ?OrdenSalida
     {
-        return $movimiento->movement_type === InventoryMovement::TYPE_EXIT && $movimiento->reference
-            ? OrdenSalida::whereHas('venta', fn ($q) => $q->where('folio', $movimiento->reference))
-                ->with('venta')
-                ->first()
-            : null;
+        $venta = $this->ventaDeSalida($movimiento);
+
+        return $venta ? OrdenSalida::where('venta_id', $venta->id)->with('venta')->first() : null;
     }
 
+    /**
+     * La venta de una salida, ligada por id: venta_id o, en salidas de
+     * antes, el renglón de venta que guardó. Nunca por el folio en texto:
+     * los folios de ventas borradas se reusaron.
+     */
+    public function ventaDeSalida(InventoryMovement $movimiento): ?Venta
+    {
+        if ($movimiento->movement_type !== InventoryMovement::TYPE_EXIT) {
+            return null;
+        }
+
+        if ($movimiento->venta_id) {
+            return Venta::with('customer')->find($movimiento->venta_id);
+        }
+
+        $ventaItemId = data_get($movimiento->metadata, 'venta_item_id');
+
+        return $ventaItemId ? VentaItem::with('venta.customer')->find($ventaItemId)?->venta : null;
+    }
+
+    /**
+     * Cancela una salida sin borrarla y regresa su stock.
+     *
+     * Se puede si no tiene venta (nunca la tuvo o ya no existe) o si su
+     * venta está cancelada. Con una venta activa se cancela desde Ventas.
+     */
     public function cancelarSalida(InventoryMovement $movimiento, ?User $quien = null): void
     {
         if ($movimiento->movement_type !== InventoryMovement::TYPE_EXIT) {
@@ -728,19 +753,9 @@ class EntradasDeInventario
             throw new OperacionRechazada('movimiento', 'Esta salida ya está cancelada.');
         }
 
-        if ($movimiento->entregado_en !== null) {
-            throw new OperacionRechazada('movimiento', 'No se puede cancelar una salida ya entregada físicamente.');
-        }
+        $venta = $this->ventaDeSalida($movimiento);
 
-        $ventaItemId = data_get($movimiento->metadata, 'venta_item_id');
-        $item = $ventaItemId ? VentaItem::with(['venta.customer'])->find($ventaItemId) : null;
-        $venta = $item?->venta;
-
-        if (! $venta && $movimiento->reference) {
-            $venta = Venta::with('customer')->where('folio', $movimiento->reference)->first();
-        }
-
-        if ($venta) {
+        if ($venta && ! $venta->cancelada()) {
             $cliente = trim(($venta->customer?->nombre ?? '').' '.($venta->customer?->apellido ?? ''))
                 ?: 'cliente no identificado';
             throw new OperacionRechazada(
@@ -749,22 +764,11 @@ class EntradasDeInventario
             );
         }
 
-        $orden = $movimiento->reference
-            ? OrdenSalida::whereHas('venta', fn ($q) => $q->where('folio', $movimiento->reference))->first()
-            : null;
+        $motivo = $venta
+            ? "Cancelada: la venta {$venta->folio} está cancelada"
+            : 'Cancelada: su venta ya no existe';
 
-        if ($orden) {
-            throw new OperacionRechazada(
-                'movimiento',
-                "No se puede cancelar {$movimiento->folio}: está asociada a la orden de salida {$orden->folio}."
-            );
-        }
-
-        $metadata = $movimiento->metadata ?? [];
-        $metadata['salida_cancelada'] = true;
-        $metadata['salida_cancelada_en'] = now()->toIso8601String();
-        $metadata['salida_cancelada_por'] = $quien?->id;
-        $movimiento->update(['metadata' => $metadata]);
+        DB::transaction(fn () => $movimiento->marcarCancelada($motivo, $quien?->id, $venta === null));
     }
 
     /**

@@ -83,16 +83,20 @@ class EliminarConNipTest extends TestCase
 
     public function test_venta_reciente_sin_nip_y_vieja_con_nip(): void
     {
+        // "Eliminar" una venta ahora la anula (queda cancelada) y solo lo
+        // hace un administrador; el NIP sigue pidiéndose pasadas 72 horas.
+        $this->vendedor->forceFill(['is_admin' => true])->save();
+
         $nueva = $this->venta();
         $this->delete(route('commercial.ventas.destroy', $nueva))->assertSessionHasNoErrors();
-        $this->assertModelMissing($nueva);
+        $this->assertSame('cancelada', $nueva->refresh()->estado);
 
         $vieja = $this->venta();
         $this->envejecer($vieja, 80);
         $this->delete(route('commercial.ventas.destroy', $vieja))->assertSessionHasErrors('nip');
-        $this->assertModelExists($vieja);
+        $this->assertNotSame('cancelada', $vieja->refresh()->estado);
         $this->delete(route('commercial.ventas.destroy', $vieja), ['nip' => '4321'])->assertSessionHasNoErrors();
-        $this->assertModelMissing($vieja);
+        $this->assertSame('cancelada', $vieja->refresh()->estado);
     }
 
     public function test_la_api_aplica_la_misma_regla(): void

@@ -149,7 +149,10 @@ class VentaStockTest extends TestCase
 
         $producto->refresh();
         $this->assertSame(1, $producto->stock);
-        $this->assertSame(0, InventoryMovement::count());
+        // La salida ya no se borra: queda en el historial como cancelada.
+        $this->assertSame(1, InventoryMovement::count());
+        $this->assertTrue(InventoryMovement::first()->salidaCancelada());
+        $this->assertSame('cancelada', $venta->refresh()->estado);
     }
 
     /**

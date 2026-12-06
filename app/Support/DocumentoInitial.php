@@ -56,7 +56,7 @@ class DocumentoInitial
                 'contenido' => $i->tipo_item === 'paquete' && $i->paquete_id
                     ? (\App\Models\Paquete::with(['productos', 'equipos'])->find($i->paquete_id)?->contenido() ?? [])
                     : [],
-            ])->values() : [],
+            ] + static::disponibilidad($doc, $i))->values() : [],
             'pagos' => $doc ? $doc->pagos->map(fn ($p) => [
                 'nombre' => $p->nombre,
                 'fecha' => optional($p->fecha)->toDateString(),
@@ -65,6 +65,46 @@ class DocumentoInitial
                 'bloqueado' => (bool) $p->bloqueado,
             ])->values() : [],
             'fichas' => $doc ? $doc->fichas->map(fn ($f) => ['id' => $f->id, 'titulo' => $f->titulo])->values() : [],
+        ];
+    }
+
+    /**
+     * Cuántas piezas hay y cuáles, para un renglón de producto. Sale del
+     * conteo de piezas (la misma fuente con la que se vende). Antes el
+     * renglón no lo traía y el formulario mostraba "0 disp.".
+     *
+     * Al editar una venta, sus propias piezas también cuentan: se liberan
+     * al guardar y vienen ya marcadas.
+     */
+    private static function disponibilidad(Model $doc, $item): array
+    {
+        if ($item->tipo_item !== 'producto' || ! $item->producto_id) {
+            return [];
+        }
+
+        $propias = $doc instanceof \App\Models\Venta
+            ? \App\Models\ProductoSerial::with('congress')->where('venta_item_id', $item->id)->orderBy('id')->get()
+            : collect();
+
+        $libres = \App\Models\ProductoSerial::with('congress')
+            ->where('producto_id', $item->producto_id)
+            ->where('vendido', false)
+            ->whereNotIn('estado', \App\Models\ProductoSerial::NO_VENDIBLES)
+            ->orderBy('id')
+            ->get();
+
+        $piezas = $propias->merge($libres)->map(fn ($s) => [
+            'id' => $s->id,
+            'codigo' => $s->codigo,
+            'no_serie' => $s->no_serie,
+            'condicion' => $s->condicion,
+            'congreso' => $s->congress?->nombre,
+        ])->values();
+
+        return [
+            'stock' => $piezas->count(),
+            'piezas' => $piezas,
+            'seriales' => $propias->pluck('id')->values(),
         ];
     }
 }

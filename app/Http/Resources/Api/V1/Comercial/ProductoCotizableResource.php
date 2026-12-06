@@ -29,7 +29,7 @@ class ProductoCotizableResource extends JsonResource
             'imagen_url' => $this->imagen_path ? asset('storage/'.$this->imagen_path) : null,
             // Ya excluye lo vendido y lo que sigue en hojalatería o
             // mantenimiento: solo cuenta lo que de verdad se puede entregar.
-            'stock' => (int) $this->stock,
+            'stock' => $this->disponibles(),
             'piezas' => $this->serialesDisponibles->map(fn ($s) => [
                 'id' => $s->id,
                 'codigo' => $s->codigo,

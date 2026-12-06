@@ -134,6 +134,7 @@ class VentaPaqueteStockTest extends TestCase
         $productoB->refresh();
         $this->assertSame(2, $productoA->stock, 'El producto A debe recuperar su stock completo.');
         $this->assertSame(2, $productoB->stock, 'El producto B debe recuperar su stock completo.');
-        $this->assertSame(0, InventoryMovement::count(), 'Las salidas del paquete deben borrarse al cancelar.');
+        // Las salidas ya no se borran: quedan en el historial como canceladas.
+        $this->assertTrue(InventoryMovement::all()->every->salidaCancelada(), 'Las salidas del paquete deben quedar canceladas.');
     }
 }

@@ -46,9 +46,18 @@ class InventarioDeVentas
      * Cuando se edita o cancela una venta, las unidades que había vendido
      * regresan al inventario disponible: el serial deja de estar "vendido"
      * y su stock se vuelve a contar.
+     *
+     * Con $motivoCancelacion (venta cancelada o borrada) sus salidas no se
+     * borran: quedan "Canceladas" con el motivo, para que el historial del
+     * producto diga qué pasó. Sin él (al editar la venta) las salidas
+     * viejas se retiran porque se vuelven a registrar.
      */
-    public function liberarSerialesDe(Venta $venta): void
+    public function liberarSerialesDe(Venta $venta, ?string $motivoCancelacion = null): void
     {
+        if ($motivoCancelacion !== null) {
+            $this->cancelarSalidasDe($venta, $motivoCancelacion);
+        }
+
         $itemIds = $venta->items()->pluck('id');
 
         if ($itemIds->isEmpty()) {
@@ -69,11 +78,34 @@ class InventarioDeVentas
 
         Producto::whereIn('id', $productoIds)->get()->each->recalcularStock();
 
-        // La salida que se había registrado para esos renglones ya no
-        // corresponde: se retira de la bitácora junto con el renglón.
+        if ($motivoCancelacion !== null) {
+            return;
+        }
+
+        // Al editar, la salida que se había registrado para esos renglones
+        // ya no corresponde: se retira y se vuelve a registrar.
         InventoryMovement::where('movement_type', InventoryMovement::TYPE_EXIT)
             ->whereIn('metadata->venta_item_id', $itemIds->all())
             ->delete();
+    }
+
+    /**
+     * Marca canceladas (sin borrar) las salidas de una venta y regresa sus
+     * piezas a disponible: "Devolución por cancelación de VEN-…".
+     */
+    public function cancelarSalidasDe(Venta $venta, string $motivo): void
+    {
+        $itemIds = $venta->items()->pluck('id')->all();
+
+        InventoryMovement::where('movement_type', InventoryMovement::TYPE_EXIT)
+            ->where(function ($q) use ($venta, $itemIds) {
+                $q->where('venta_id', $venta->id);
+                if ($itemIds) {
+                    $q->orWhereIn('metadata->venta_item_id', $itemIds);
+                }
+            })
+            ->get()
+            ->each(fn (InventoryMovement $m) => $m->marcarCancelada($motivo, auth()->id()));
     }
 
     /**
@@ -214,6 +246,7 @@ class InventarioDeVentas
             'stock_before' => $stockAntes,
             'stock_after' => $producto->stock,
             'reference' => $item->venta->folio ?? null,
+            'venta_id' => $item->venta_id,
             'movement_date' => now(),
             'metadata' => ['venta_item_id' => $item->id],
             'created_by' => auth()->id(),

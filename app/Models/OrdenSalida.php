@@ -136,18 +136,7 @@ class OrdenSalida extends Model
 
     public static function siguienteFolio(): string
     {
-        $anio = now()->year;
-
-        // El número más alto usado, no cuántas hay (contar repetía folios
-        // cuando se borraba una orden).
-        $maximo = 0;
-        foreach (static::where('folio', 'like', "OS-{$anio}-%")->pluck('folio') as $f) {
-            if (preg_match('/^OS-'.$anio.'-(\d+)$/', (string) $f, $m)) {
-                $maximo = max($maximo, (int) $m[1]);
-            }
-        }
-
-        return sprintf('OS-%d-%04d', $anio, $maximo + 1);
+        return \App\Support\Folios::siguiente('OS', fn (string $like) => \App\Support\Folios::maximo(static::query(), 'folio', $like));
     }
 
     public function estadoLabel(): string

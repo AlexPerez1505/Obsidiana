@@ -27,7 +27,7 @@
         </div>
         <div class="el-f">
             <button type="button" class="erp-btn ghost" data-el-cerrar>Cancelar</button>
-            <button type="submit" class="erp-btn danger">Eliminar</button>
+            <button type="submit" class="erp-btn danger" id="elDocOk">Eliminar</button>
         </div>
     </form>
 </dialog>
@@ -51,8 +51,11 @@
         e.preventDefault();
         const pide = b.dataset.nip === '1';
         form.action = b.dataset.url;
-        document.getElementById('elDocT').textContent = 'Eliminar ' + (b.dataset.folio || '');
-        document.getElementById('elDocMsg').textContent = '¿Eliminar ' + (b.dataset.que || 'el documento') + ' ' + (b.dataset.folio || '') + '? No se puede deshacer.';
+        const accion = b.dataset.accion || 'Eliminar';
+        document.getElementById('elDocT').textContent = accion + ' ' + (b.dataset.folio || '');
+        document.getElementById('elDocOk').textContent = accion;
+        document.getElementById('elDocMsg').textContent = b.dataset.mensaje
+            || '¿Eliminar ' + (b.dataset.que || 'el documento') + ' ' + (b.dataset.folio || '') + '? No se puede deshacer.';
         document.getElementById('elDocNip').hidden = !pide;
         nip.required = pide; nip.value = '';
         const sin = document.getElementById('elDocSinNip');

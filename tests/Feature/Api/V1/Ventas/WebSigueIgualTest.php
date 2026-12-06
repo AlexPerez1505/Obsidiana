@@ -78,10 +78,6 @@ class WebSigueIgualTest extends TestCase
             'customer_id' => $venta->customer_id, 'modalidad' => 'financiamiento', 'items' => [$this->renglonEquipo(1000)],
         ])->assertSessionHasErrors('items')->assertRedirect(route('commercial.ventas.edit', $venta));
 
-        $this->actingAs($admin)->delete(route('commercial.ventas.destroy', $venta))
-            ->assertRedirect($detalle)
-            ->assertSessionHasErrors(['venta' => 'Esta venta ya tiene cobros registrados: no se puede eliminar, solo cancelar.']);
-
         $this->actingAs($admin)->from($detalle)->post(route('commercial.ventas.cancelar', $venta), ['motivo' => 'x', 'password' => 'mala'])
             ->assertRedirect($detalle)->assertSessionHasErrors(['password' => 'PIN o contraseña incorrecta.']);
 

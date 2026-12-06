@@ -203,7 +203,7 @@ class CotizacionController extends Controller
                 | lo que sigue en hojalatería o mantenimiento, así que aquí
                 | solo aparecen piezas que de verdad se pueden entregar.
                 */
-                'stock' => (int) $p->stock,
+                'stock' => $p->disponibles(),
                 'piezas' => $p->serialesDisponibles->map(fn ($s) => [
                     'id' => $s->id,
                     'codigo' => $s->codigo,

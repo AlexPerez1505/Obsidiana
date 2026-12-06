@@ -34,6 +34,7 @@ class InventoryMovement extends Model
         'stock_before',
         'stock_after',
         'reference',
+        'venta_id',
         'movement_date',
         'fecha_fabricacion',
         'fecha_caducidad',
@@ -53,6 +54,7 @@ class InventoryMovement extends Model
     {
         return [
             'item_id' => 'integer',
+            'venta_id' => 'integer',
             'quantity' => 'integer',
             'stock_before' => 'integer',
             'stock_after' => 'integer',
@@ -74,6 +76,71 @@ class InventoryMovement extends Model
     | del almacén. Mientras no se firme su orden de salida, el movimiento es
     | una venta pendiente de entrega, no una salida consumada.
     */
+
+    /**
+     * La venta de esta salida, ligada por id. El folio en "reference" es
+     * solo texto: los folios de ventas borradas se llegaron a reusar.
+     */
+    public function venta(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Venta::class);
+    }
+
+    /**
+     * Marca la salida como cancelada sin borrarla (queda en el historial)
+     * y regresa a disponible las piezas que salieron con ella. El stock
+     * se recalcula desde las piezas, que son la fuente única.
+     */
+    public function marcarCancelada(string $motivo, ?int $quienId = null, bool $sinVenta = false): void
+    {
+        if ($this->salidaCancelada()) {
+            return;
+        }
+
+        $productoIds = collect([$this->item_type === self::ITEM_PRODUCT ? $this->item_id : null]);
+        $libre = ['vendido' => false, 'vendido_en' => null, 'venta_item_id' => null, 'estado' => 'disponible'];
+        $regresadas = 0;
+
+        if ($itemId = data_get($this->metadata, 'venta_item_id')) {
+            $piezas = ProductoSerial::where('venta_item_id', $itemId)->where('vendido', true);
+            if ($this->item_type === self::ITEM_PRODUCT && $this->item_id) {
+                $piezas->where('producto_id', $this->item_id);
+            }
+            $productoIds = $productoIds->merge((clone $piezas)->pluck('producto_id'));
+            $regresadas = $piezas->update($libre);
+        }
+
+        /*
+        | Salida huérfana: al borrarse su venta, el renglón desapareció y sus
+        | piezas quedaron "vendidas" sin renglón (venta_item_id en null). Se
+        | regresan hasta completar la cantidad de la salida, las vendidas más
+        | cerca de su fecha.
+        */
+        $faltan = (int) $this->quantity - $regresadas;
+        if ($sinVenta && $faltan > 0 && $this->item_type === self::ITEM_PRODUCT && $this->item_id) {
+            $fecha = ($this->movement_date ?? $this->created_at ?? now())->toDateString();
+            $ids = ProductoSerial::where('producto_id', $this->item_id)
+                ->where('vendido', true)->whereNull('venta_item_id')
+                ->orderByRaw('ABS(DATEDIFF(COALESCE(vendido_en, updated_at), ?))', [$fecha])
+                ->orderBy('id')
+                ->limit($faltan)
+                ->pluck('id');
+            ProductoSerial::whereIn('id', $ids)->update($libre);
+        }
+
+        $productos = Producto::whereIn('id', $productoIds->filter()->unique())->get();
+        $productos->each->recalcularStock();
+
+        $metadata = $this->metadata ?? [];
+        $metadata['salida_cancelada'] = true;
+        $metadata['salida_cancelada_en'] = now()->toIso8601String();
+        $metadata['salida_cancelada_por'] = $quienId;
+        $metadata['salida_cancelada_motivo'] = $motivo;
+        $metadata['stock_al_cancelar'] = $productos->mapWithKeys(fn ($p) => [$p->id => (int) $p->stock])->all();
+
+        $this->metadata = $metadata;
+        $this->save();
+    }
 
     /** ¿Es una salida que todavía no se entrega físicamente? */
     public function ventaPendienteDeEntrega(): bool
@@ -180,17 +247,7 @@ class InventoryMovement extends Model
             default => 'MOV',
         };
 
-        $anio = now()->year;
-
-        // El número más alto usado (aunque se haya borrado), no cuántos hay.
-        $maximo = 0;
-        foreach (static::withTrashed()->where('folio', 'like', "{$prefijo}-{$anio}-%")->pluck('folio') as $f) {
-            if (preg_match('/^'.$prefijo.'-'.$anio.'-(\d+)$/', (string) $f, $m)) {
-                $maximo = max($maximo, (int) $m[1]);
-            }
-        }
-
-        return sprintf('%s-%d-%04d', $prefijo, $anio, $maximo + 1);
+        return \App\Support\Folios::siguiente($prefijo, fn (string $like) => \App\Support\Folios::maximo(static::withTrashed(), 'folio', $like));
     }
 
     public function estadoTono(): string
