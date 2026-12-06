@@ -239,9 +239,20 @@ class Venta extends Model
     public static function siguienteFolio(): string
     {
         $anio = now()->year;
-        $ultimo = static::where('folio', 'like', "VEN-{$anio}-%")->count();
 
-        return sprintf('VEN-%d-%04d', $anio, $ultimo + 1);
+        // El número más alto usado, no cuántas hay: si se borra una venta,
+        // contar repetía el folio de la última y ya no se podía vender.
+        // También cuenta los folios escritos en salidas de ventas borradas.
+        $maximo = 0;
+        $folios = static::where('folio', 'like', "VEN-{$anio}-%")->pluck('folio')
+            ->merge(InventoryMovement::withTrashed()->where('reference', 'like', "%VEN-{$anio}-%")->pluck('reference'));
+        foreach ($folios as $f) {
+            if (preg_match('/VEN-'.$anio.'-(\d+)/', (string) $f, $m)) {
+                $maximo = max($maximo, (int) $m[1]);
+            }
+        }
+
+        return sprintf('VEN-%d-%04d', $anio, $maximo + 1);
     }
 
     public function estadoLabel(): string

@@ -137,9 +137,17 @@ class OrdenSalida extends Model
     public static function siguienteFolio(): string
     {
         $anio = now()->year;
-        $ultimo = static::where('folio', 'like', "OS-{$anio}-%")->count();
 
-        return sprintf('OS-%d-%04d', $anio, $ultimo + 1);
+        // El número más alto usado, no cuántas hay (contar repetía folios
+        // cuando se borraba una orden).
+        $maximo = 0;
+        foreach (static::where('folio', 'like', "OS-{$anio}-%")->pluck('folio') as $f) {
+            if (preg_match('/^OS-'.$anio.'-(\d+)$/', (string) $f, $m)) {
+                $maximo = max($maximo, (int) $m[1]);
+            }
+        }
+
+        return sprintf('OS-%d-%04d', $anio, $maximo + 1);
     }
 
     public function estadoLabel(): string

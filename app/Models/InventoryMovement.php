@@ -181,11 +181,16 @@ class InventoryMovement extends Model
         };
 
         $anio = now()->year;
-        $ultimo = static::withTrashed()
-            ->where('folio', 'like', "{$prefijo}-{$anio}-%")
-            ->count();
 
-        return sprintf('%s-%d-%04d', $prefijo, $anio, $ultimo + 1);
+        // El número más alto usado (aunque se haya borrado), no cuántos hay.
+        $maximo = 0;
+        foreach (static::withTrashed()->where('folio', 'like', "{$prefijo}-{$anio}-%")->pluck('folio') as $f) {
+            if (preg_match('/^'.$prefijo.'-'.$anio.'-(\d+)$/', (string) $f, $m)) {
+                $maximo = max($maximo, (int) $m[1]);
+            }
+        }
+
+        return sprintf('%s-%d-%04d', $prefijo, $anio, $maximo + 1);
     }
 
     public function estadoTono(): string
