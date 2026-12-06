@@ -86,7 +86,10 @@ class ProductoController extends Controller
                 : $query->where('tipo_equipo', $tipo);
         }
 
-        $productos = $query->paginate(50)->withQueryString();
+        // Cada tarjeta muestra lo que hay en stock y lo que ya se vendió. Va
+        // aquí y no arriba: la misma consulta se agrupa por categoría.
+        $productos = $query->withCount(['seriales as vendidos_count' => fn ($q) => $q->where('vendido', true)])
+            ->paginate(50)->withQueryString();
 
         // Los paquetes, agrupados por el tipo que más traen, con su
         // contenido. Dentro de una categoría, solo los de esa categoría.

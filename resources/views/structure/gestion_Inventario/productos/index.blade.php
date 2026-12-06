@@ -593,9 +593,18 @@
                         @if ($precio !== null)
                             <span class="pv-precio {{ $producto->precio === null ? 'is-sin' : '' }}">{{ $precio }}</span>
                         @endif
-                        <span class="pv-stock {{ $producto->stock > 0 ? '' : 'is-cero' }}">
-                            <span class="pv-stock-punto" aria-hidden="true"></span>
-                            {{ $producto->stock > 0 ? $producto->stock.' '.($producto->stock === 1 ? 'disponible' : 'disponibles') : 'Sin stock' }}
+                        @php
+                            $enStock = $producto->disponibles();
+                            $vendidos = (int) ($producto->vendidos_count ?? 0);
+                        @endphp
+                        <span class="pv-conteo">
+                            <span class="pv-stock {{ $enStock > 0 ? '' : 'is-cero' }}" title="Piezas que se pueden vender ahora">
+                                <span class="pv-stock-punto" aria-hidden="true"></span>
+                                {{ $enStock > 0 ? $enStock.' en stock' : 'Sin stock' }}
+                            </span>
+                            <span class="pv-vendidos {{ $vendidos > 0 ? '' : 'is-cero' }}" title="Piezas que ya se vendieron">
+                                {{ $vendidos }} {{ $vendidos === 1 ? 'vendido' : 'vendidos' }}
+                            </span>
                         </span>
                     </div>
                 </div>
