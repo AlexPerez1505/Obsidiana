@@ -101,10 +101,13 @@ class DocumentoInitial
             'congreso' => $s->congress?->nombre,
         ])->values();
 
+        // Arreglos simples, no colecciones: la API convierte una cotización
+        // en venta metiendo esto directo en la petición, y la validación
+        // ("seriales" => array) rechazaba una colección.
         return [
             'stock' => $piezas->count(),
-            'piezas' => $piezas,
-            'seriales' => $propias->pluck('id')->values(),
+            'piezas' => $piezas->all(),
+            'seriales' => $propias->pluck('id')->values()->all(),
         ];
     }
 }
