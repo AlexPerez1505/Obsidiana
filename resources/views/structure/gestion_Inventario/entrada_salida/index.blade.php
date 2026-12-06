@@ -69,6 +69,24 @@
         .mv-pieza i { overflow:hidden; color:var(--muted); font-style:normal; text-overflow:ellipsis; white-space:nowrap; }
         .mv-pieza.es-buscada { border-color:var(--primary); background:var(--primary-soft); }
         .mv-pieza--mas { color:var(--muted); font-weight:700; cursor:help; }
+        /* Estado de cada pieza: verde en stock, azul vendida, naranja en proceso, gris de baja. */
+        .mv-pieza-punto { width:7px; height:7px; flex:none; border-radius:50%; background:var(--muted); }
+        .mv-pieza-punto.stock, .mv-est.stock::before { background:#16a34a; }
+        .mv-pieza-punto.vendida, .mv-est.vendida::before { background:#2563eb; }
+        .mv-pieza-punto.proceso, .mv-est.proceso::before { background:#ea580c; }
+        .mv-pieza-punto.baja, .mv-est.baja::before { background:#94a3b8; }
+        .mv-estados { display:flex; flex-direction:column; align-items:flex-start; gap:5px; }
+        .mv-est { display:inline-flex; align-items:center; gap:7px; padding:3px 10px; border-radius:999px; font-size:12.5px; font-weight:700;
+                  white-space:nowrap; border:1px solid transparent; }
+        .mv-est::before { content:""; width:8px; height:8px; border-radius:50%; }
+        .mv-est.stock { background:rgba(22,163,74,.1); color:#15803d; border-color:rgba(22,163,74,.25); }
+        .mv-est.vendida { background:rgba(37,99,235,.08); color:#1d4ed8; border-color:rgba(37,99,235,.22); }
+        .mv-est.proceso { background:rgba(234,88,12,.08); color:#c2410c; border-color:rgba(234,88,12,.22); }
+        .mv-est.baja { background:var(--surface-2); color:var(--muted); border-color:var(--border); }
+        [data-theme="dark"] .mv-est.stock { color:#4ade80; }
+        [data-theme="dark"] .mv-est.vendida { color:#93c5fd; }
+        [data-theme="dark"] .mv-est.proceso { color:#fdba74; }
+        .mv-est-nada { color:var(--muted); font-size:12.5px; }
         @media (max-width:760px) {
             .mv-barra { flex-wrap:wrap; }
             .mv-buscador { flex-basis:100%; }
@@ -102,7 +120,15 @@
             $series = $m->seriales->pluck('no_serie')->filter()->values();
             // Etiqueta MB- y serie de cada pieza; en una salida, las que se vendieron.
             $piezas = ($m->movement_type === \App\Models\InventoryMovement::TYPE_ENTRY ? $m->seriales : $m->unidadesRelacionadas())
-                ->map(fn ($p) => ['etiqueta' => $p->codigo, 'serie' => $p->no_serie])->values();
+                ->map(fn ($p) => [
+                    'etiqueta' => $p->codigo,
+                    'serie' => $p->no_serie,
+                    // Dónde está hoy la pieza: en stock, vendida, en proceso o de baja.
+                    'estado' => $p->vendido ? 'vendida'
+                        : ($p->vendible() ? 'stock' : ($p->estado === 'baja' ? 'baja' : 'proceso')),
+                    'estadoLabel' => $p->vendido ? 'Vendida'
+                        : ($p->vendible() ? 'En stock' : $p->estadoLabel()),
+                ])->values();
             $producto = $m->producto();
             $nombreEquipo = $producto
                 ? trim(collect([$producto->subtipo, $producto->marca, $producto->modelo])->filter()->implode(' '))
@@ -121,6 +147,20 @@
                 'imagen' => $producto?->imagen_path ? asset('storage/'.$producto->imagen_path) : null,
                 'series' => $series,
                 'piezas' => $piezas,
+                // Resumen para la columna Estado: "1 en stock", "2 vendidas"...
+                'estados' => $piezas->groupBy('estado')->map(fn ($g, $estado) => [
+                    'estado' => $estado,
+                    'n' => $g->count(),
+                    'texto' => match ($estado) {
+                        'stock' => 'en stock',
+                        'vendida' => $g->count() === 1 ? 'vendida' : 'vendidas',
+                        'baja' => 'de baja',
+                        // "en ingeniería", "en hojalatería"; "recibido" y "en revisión" tal cual.
+                        default => $g->pluck('estadoLabel')->unique()
+                            ->map(fn ($l) => preg_match('/^(en |recibid)/u', mb_strtolower($l)) ? mb_strtolower($l) : 'en '.mb_strtolower($l))
+                            ->implode(' / '),
+                    },
+                ])->sortBy(fn ($e) => ['stock' => 0, 'proceso' => 1, 'vendida' => 2, 'baja' => 3][$e['estado']] ?? 9)->values(),
                 // En la tabla no caben 5 series completas: se ven las dos
                 // primeras y el total; la lista completa queda en el tooltip.
                 'seriesVista' => $series->count() <= 2
@@ -365,6 +405,7 @@
                     <th>Movimiento</th>
                     <th>Equipo</th>
                     <th>Cantidad</th>
+                    <th>Estado</th>
                     <th>Almacén</th>
                     <th>Registró</th>
                     <th></th>
@@ -428,7 +469,7 @@
                                     <div class="mv-piezas">
                                         @foreach ($fila['piezas']->sortByDesc(fn ($p) => $buscado !== '' && str_contains(mb_strtolower($p['etiqueta'].' '.$p['serie']), $buscado))->take(2) as $p)
                                             <span class="mv-pieza {{ $buscado !== '' && str_contains(mb_strtolower($p['etiqueta'].' '.$p['serie']), $buscado) ? 'es-buscada' : '' }}">
-                                                <b>{{ $p['etiqueta'] }}</b>@if ($p['serie'])<i>{{ $p['serie'] }}</i>@endif
+                                                <span class="mv-pieza-punto {{ $p['estado'] }}" title="{{ $p['estadoLabel'] }}"></span><b>{{ $p['etiqueta'] }}</b>@if ($p['serie'])<i>{{ $p['serie'] }}</i>@endif
                                             </span>
                                         @endforeach
                                         @if ($fila['piezas']->count() > 2)<span class="mv-pieza mv-pieza--mas" title="{{ $fila['piezas']->map(fn ($p) => $p['etiqueta'].' · '.$p['serie'])->implode(', ') }}">+{{ $fila['piezas']->count() - 2 }}</span>@endif
@@ -437,6 +478,17 @@
                             </div>
                         </td>
                         <td style="white-space:nowrap;"><span class="mv-qty">{{ $m->quantity }} {{ $m->unit }}</span></td>
+                        <td>
+                            @if ($fila['estados']->isNotEmpty())
+                                <div class="mv-estados">
+                                    @foreach ($fila['estados'] as $e)
+                                        <span class="mv-est {{ $e['estado'] }}">{{ $e['n'] }} {{ $e['texto'] }}</span>
+                                    @endforeach
+                                </div>
+                            @else
+                                <span class="mv-est-nada">—</span>
+                            @endif
+                        </td>
                         <td><span class="mv-cell-with-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 10 12 4l9 6v9H3v-9Z"/><path d="M8 19v-5h8v5"/></svg><span>{{ $fila['almacen'] }}</span></span></td>
                         <td><span class="mv-cell-with-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="7" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg><span>{{ $fila['quien'] }}</span></span></td>
                         <td style="text-align:right; white-space:nowrap;">
@@ -446,7 +498,7 @@
                     <?php endforeach; ?>
                 <?php else: ?>
                     <tr>
-                        <td colspan="7">
+                        <td colspan="8">
                             <div class="empty-state">
                                 <span class="ico">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
@@ -505,7 +557,7 @@
                                     <div class="mv-piezas">
                                         @foreach ($fila['piezas']->sortByDesc(fn ($p) => $buscado !== '' && str_contains(mb_strtolower($p['etiqueta'].' '.$p['serie']), $buscado))->take(2) as $p)
                                             <span class="mv-pieza {{ $buscado !== '' && str_contains(mb_strtolower($p['etiqueta'].' '.$p['serie']), $buscado) ? 'es-buscada' : '' }}">
-                                                <b>{{ $p['etiqueta'] }}</b>@if ($p['serie'])<i>{{ $p['serie'] }}</i>@endif
+                                                <span class="mv-pieza-punto {{ $p['estado'] }}" title="{{ $p['estadoLabel'] }}"></span><b>{{ $p['etiqueta'] }}</b>@if ($p['serie'])<i>{{ $p['serie'] }}</i>@endif
                                             </span>
                                         @endforeach
                                         @if ($fila['piezas']->count() > 2)<span class="mv-pieza mv-pieza--mas" title="{{ $fila['piezas']->map(fn ($p) => $p['etiqueta'].' · '.$p['serie'])->implode(', ') }}">+{{ $fila['piezas']->count() - 2 }}</span>@endif
@@ -513,6 +565,17 @@
                                 @endif
                     </dd></div>
                     <div><dt>Cantidad</dt><dd>{{ $m->quantity }} {{ $m->unit }}</dd></div>
+                    <div><dt>Estado</dt><dd>
+                            @if ($fila['estados']->isNotEmpty())
+                                <div class="mv-estados">
+                                    @foreach ($fila['estados'] as $e)
+                                        <span class="mv-est {{ $e['estado'] }}">{{ $e['n'] }} {{ $e['texto'] }}</span>
+                                    @endforeach
+                                </div>
+                            @else
+                                <span class="mv-est-nada">—</span>
+                            @endif
+                    </dd></div>
                     <div><dt>Condición</dt><dd>{{ ucfirst($fila['condicion']) }}</dd></div>
                     <div><dt>Almacén</dt><dd>{{ $fila['almacen'] }}</dd></div>
                     <div><dt>Registró</dt><dd>{{ $fila['quien'] }}</dd></div>
