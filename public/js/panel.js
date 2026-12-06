@@ -287,6 +287,37 @@
             });
             document.addEventListener('keydown', function (e) { if (e.key === 'Escape') ocultar(); });
             window.addEventListener('resize', ocultar);
+
+            /*
+            | Tooltip del menú contraído. Contraída la lista se desplaza (en
+            | pantallas bajas no cabía y los últimos iconos desaparecían), y el
+            | desplazamiento recorta los tooltips de CSS: este globo es fijo,
+            | así que siempre se ve completo.
+            */
+            var tip = document.createElement('div');
+            tip.className = 'nav-tip';
+            tip.setAttribute('role', 'tooltip');
+            document.body.appendChild(tip);
+
+            function quitarTip() { tip.classList.remove('show'); }
+
+            document.addEventListener('mouseover', function (e) {
+                var item = e.target.closest && e.target.closest('.sidebar .nav-item[data-tip]');
+                if (!item || !contraido() || item.closest('.submenu') || item.classList.contains('nav-toggle')) {
+                    if (!item) quitarTip();
+                    return;
+                }
+                var r = item.getBoundingClientRect();
+                tip.textContent = item.dataset.tip;
+                tip.style.left = (r.right + 14) + 'px';
+                tip.style.top = (r.top + r.height / 2) + 'px';
+                tip.classList.add('show');
+            });
+
+            var nav = document.querySelector('.sidebar .nav');
+            if (nav) nav.addEventListener('scroll', function () { quitarTip(); ocultar(); }, { passive: true });
+            window.addEventListener('resize', quitarTip);
+            document.addEventListener('click', quitarTip);
         })();
 
         /* Tarjetas de métricas <x-ui.kpi filtro="…">: un clic deja en la lista solo
