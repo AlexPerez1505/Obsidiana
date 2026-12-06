@@ -107,11 +107,23 @@
                    calc(10px + env(safe-area-inset-bottom)); background: var(--surface);
                    border-top: 1px solid var(--border); box-shadow: 0 -6px 24px rgba(0,0,0,.12); }
         .vr-foot-in { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 9px; }
-        .vr-metodos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+        .vr-metodos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
         .vr-metodos button { padding: 9px 6px; border-radius: 9px; border: 1px solid var(--border);
                              background: var(--surface); color: var(--text); font-weight: 700; font-size: 13.5px;
                              cursor: pointer; }
         .vr-metodos button.on { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-strong, var(--primary)); }
+        /* Pago dividido: un monto por forma de pago. */
+        .vr-div { display: flex; flex-direction: column; gap: 6px; }
+        .vr-div-fila { display: grid; grid-template-columns: 110px 1fr auto; gap: 8px; align-items: center; }
+        .vr-div-fila label { font-weight: 700; font-size: 13.5px; }
+        .vr-div-fila .vr-precio input { width: 100%; }
+        .vr-div-fila .vr-precio { min-width: 0; }
+        .vr-div-resto { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
+                        color: var(--text); font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+        .vr-div-resto:hover { background: var(--surface-2); }
+        .vr-div-estado { font-size: 13px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+        .vr-div-estado.falta { color: var(--danger); }
+        .vr-div-estado.ok { color: var(--green); }
         .vr-cobrar { display: flex; align-items: center; justify-content: space-between; width: 100%;
                      padding: 15px 18px; border-radius: 12px; border: 0; background: var(--green);
                      color: #fff; font-size: 17px; font-weight: 800; cursor: pointer; }
@@ -159,6 +171,8 @@
         @media (max-width: 480px) {
             .vr-op { grid-template-columns: 1fr; }
             .vr-chk { padding-top: 0; }
+            .vr-metodos button { font-size: 12.5px; padding: 9px 3px; }
+            .vr-div-fila { grid-template-columns: 92px 1fr auto; gap: 6px; }
         }
     </style>
 @endpush
@@ -291,6 +305,20 @@
                 @foreach ($metodos as $clave => $etiqueta)
                     <button type="button" data-metodo="{{ $clave }}" class="{{ $clave === 'efectivo' ? 'on' : '' }}">{{ $etiqueta }}</button>
                 @endforeach
+                {{-- Pago dividido: parte en efectivo, parte con tarjeta, parte por transferencia. --}}
+                <button type="button" data-metodo="combinado">Dividido</button>
+            </div>
+            <div class="vr-div" data-div hidden>
+                @foreach ($metodos as $clave => $etiqueta)
+                    <div class="vr-div-fila">
+                        <label for="vr-div-{{ $clave }}">{{ $etiqueta }}</label>
+                        <span class="vr-precio"><span>$</span>
+                            <input type="number" id="vr-div-{{ $clave }}" inputmode="decimal" step="0.01" min="0" placeholder="0.00" data-div-monto="{{ $clave }}">
+                        </span>
+                        <button type="button" class="vr-div-resto" data-div-resto="{{ $clave }}" title="Poner aquí lo que falta">Lo que falta</button>
+                    </div>
+                @endforeach
+                <div class="vr-div-estado" data-div-estado></div>
             </div>
             <button type="button" class="vr-cobrar" data-cobrar disabled>
                 <span>Cobrar <small data-desglose></small></span>
@@ -592,10 +620,54 @@
                 const iva = conIva ? Math.round(subtotal * IVA * 100) / 100 : 0;
                 const total = subtotal + iva;
 
+                totalActual = Math.round(total * 100) / 100;
+
                 $('[data-total]').textContent = fmt(total);
                 $('[data-desglose]').textContent = conIva && subtotal > 0 ? `${fmt(subtotal)} + IVA ${fmt(iva)}` : '';
-                btnCobrar.disabled = enviando || lineas.size === 0 || faltaPrecio;
-                btnCobrar.title = faltaPrecio ? 'Falta ponerle precio a una pieza' : '';
+
+                // Pago dividido: lo capturado tiene que dar el total exacto.
+                let cuadra = true;
+                if (metodo === 'combinado') {
+                    const resta = Math.round((totalActual - sumaDividido()) * 100) / 100;
+                    const estado = $('[data-div-estado]');
+                    cuadra = Math.abs(resta) < 0.005 && sumaDividido() > 0;
+                    estado.className = 'vr-div-estado ' + (cuadra ? 'ok' : 'falta');
+                    estado.textContent = lineas.size === 0 ? ''
+                        : cuadra ? 'Cuadra con el total ✓'
+                        : resta > 0 ? `Faltan ${fmt(resta)}` : `Sobran ${fmt(-resta)}`;
+                }
+
+                btnCobrar.disabled = enviando || lineas.size === 0 || faltaPrecio || !cuadra;
+                btnCobrar.title = faltaPrecio ? 'Falta ponerle precio a una pieza'
+                    : !cuadra ? 'Las formas de pago no suman el total' : '';
+            }
+
+            let totalActual = 0;
+
+            function montosDividido() {
+                return Array.from(document.querySelectorAll('[data-div-monto]')).map(i => ({
+                    metodo: i.dataset.divMonto,
+                    monto: Math.round((Number(i.value) || 0) * 100) / 100,
+                }));
+            }
+
+            function sumaDividido() {
+                return Math.round(montosDividido().reduce((s, f) => s + Math.max(0, f.monto), 0) * 100) / 100;
+            }
+
+            document.querySelectorAll('[data-div-monto]').forEach(i => i.addEventListener('input', totalizar));
+
+            // "Lo que falta": pone en esa forma lo que resta para llegar al total.
+            document.querySelectorAll('[data-div-resto]').forEach(b => b.addEventListener('click', function () {
+                const input = document.querySelector(`[data-div-monto="${b.dataset.divResto}"]`);
+                const otros = sumaDividido() - Math.max(0, Number(input.value) || 0);
+                const resta = Math.round((totalActual - otros) * 100) / 100;
+                input.value = resta > 0 ? resta.toFixed(2) : '';
+                totalizar();
+            }));
+
+            function limpiarDividido() {
+                document.querySelectorAll('[data-div-monto]').forEach(i => { i.value = ''; });
             }
 
             $('[data-iva]').addEventListener('change', totalizar);
@@ -619,6 +691,8 @@
                 this.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
                 // Efectivo no lleva referencia; tarjeta y transferencia sí pueden.
                 $('[data-ref-wrap]').hidden = metodo === 'efectivo';
+                $('[data-div]').hidden = metodo !== 'combinado';
+                totalizar();
             });
 
             /* ==========================================================
@@ -721,7 +795,11 @@
                 }));
 
                 const piezas = items.reduce((s, i) => s + i.cantidad, 0);
-                const etiquetaMetodo = $('[data-metodos] .on')?.textContent.trim().toLowerCase() || metodo;
+                const NOMBRES = @json($metodos);
+                const formas = metodo === 'combinado' ? montosDividido().filter(f => f.monto > 0) : null;
+                const etiquetaMetodo = formas
+                    ? formas.map(f => `${NOMBRES[f.metodo].toLowerCase()} ${fmt(f.monto)}`).join(' + ')
+                    : ($('[data-metodos] .on')?.textContent.trim().toLowerCase() || metodo);
 
                 if (!(await window.confirmModal({ message: `Cobrar ${$('[data-total]').textContent} en ${etiquetaMetodo} por ${piezas} pieza${piezas === 1 ? '' : 's'}.\n\nLa venta queda registrada y entregada. ¿Confirmar?`, confirmText: 'Sí, cobrar' }))) return;
 
@@ -736,6 +814,7 @@
                         body: JSON.stringify({
                             items,
                             metodo,
+                            formas,
                             customer_id: cliente ? cliente.id : null,
                             congreso_id: $('[data-congreso]').value || null,
                             aplica_iva: $('[data-iva]').checked,
@@ -788,6 +867,7 @@
                 quitarCliente();
                 $('[data-nota]').value = '';
                 $('[data-ref]').value = '';
+                limpiarDividido();
                 listo.classList.remove('show');
                 listo.hidden = true;
                 foot.hidden = false;

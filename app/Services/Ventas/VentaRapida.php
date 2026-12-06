@@ -14,6 +14,7 @@ use App\Models\VentaBitacora;
 use App\Services\CalculadoraCotizacion;
 use App\Services\InventarioDeVentas;
 use App\Services\OrdenesDeSalida;
+use App\Support\FormasDePago;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -45,6 +46,8 @@ class VentaRapida
     public const MENSAJES = [
         'items.required' => 'Escanea al menos una pieza.',
         'items.*.precio_unitario.required' => 'Falta el precio de una pieza.',
+        'formas.max' => 'Se puede dividir el pago en máximo 4 formas.',
+        'formas.*.metodo.in' => 'Elige una forma de pago válida.',
     ];
 
     public function __construct(
@@ -63,7 +66,13 @@ class VentaRapida
             'items.*.precio_unitario' => ['required', 'numeric', 'min:0', 'max:99999999'],
             'items.*.seriales' => ['nullable', 'array'],
             'items.*.seriales.*' => ['integer', 'exists:producto_seriales,id'],
-            'metodo' => ['required', Rule::in(self::METODOS)],
+            // Pago dividido: formas[i][metodo|monto] (ej. $200 efectivo +
+            // $200 tarjeta + $200 transferencia). Sin formas, "metodo" basta.
+            'metodo' => ['required_without:formas', 'nullable', Rule::in([...self::METODOS, FormasDePago::COMBINADO])],
+            'formas' => ['nullable', 'array', 'max:'.FormasDePago::MAX],
+            'formas.*.metodo' => ['required_with:formas', Rule::in(self::METODOS)],
+            'formas.*.monto' => ['required_with:formas', 'numeric', 'min:0', 'max:99999999'],
+            'formas.*.referencia' => ['nullable', 'string', 'max:120'],
             // Si el cliente ya está en el directorio, la venta va a su nombre;
             // si no, queda como público en general.
             'customer_id' => ['nullable', 'integer', 'exists:clientes,id'],
@@ -279,13 +288,16 @@ class VentaRapida
 
         $this->cerrarSalida($venta, $nombreCliente, $vende);
 
+        $pago = $this->formaDePago($data, (float) $venta->total);
+
         $cobro = Cobro::create([
             'venta_id' => $venta->id,
             'folio' => Cobro::siguienteFolio(),
             'fecha' => now()->toDateString(),
             'monto' => $venta->total,
-            'metodo' => $data['metodo'],
-            'referencia' => $data['referencia'] ?? null,
+            'metodo' => $pago['metodo'],
+            'referencia' => $pago['referencia'] ?? null,
+            'desglose' => $pago['desglose'] ?? null,
             'nota' => 'Venta rápida'.($venta->congreso ? ' en '.$venta->congreso->nombre : ''),
             'registrado_por' => $vende->id,
         ]);
@@ -296,10 +308,53 @@ class VentaRapida
             "Venta rápida a {$nombreCliente}"
                 .($venta->congreso ? " en {$venta->congreso->nombre}" : '')
                 .': cobrada en '.mb_strtolower($cobro->metodoLabel()).' ($'.number_format((float) $venta->total, 2).') y entregada en el momento.',
-            ['cobro_id' => $cobro->id, 'metodo' => $data['metodo'], 'congreso_id' => $congresoId]
+            ['cobro_id' => $cobro->id, 'metodo' => $pago['metodo'], 'desglose' => $pago['desglose'] ?? null, 'congreso_id' => $congresoId]
         );
 
         return [$venta, $cobro];
+    }
+
+    /**
+     * Cómo se pagó. Con formas (pago dividido) la suma tiene que ser el total
+     * de la venta; una diferencia de centavos por redondeo se le acomoda a la
+     * última forma. Con una sola forma con monto es un pago normal.
+     *
+     * @return array{metodo: string, referencia: ?string, desglose: ?array}
+     */
+    private function formaDePago(array $data, float $total): array
+    {
+        $formas = collect($data['formas'] ?? [])
+            ->filter(fn ($f) => filled($f['metodo'] ?? null) && round((float) ($f['monto'] ?? 0), 2) > 0)
+            ->values();
+
+        if ($formas->isEmpty()) {
+            if (blank($data['metodo'] ?? null) || $data['metodo'] === FormasDePago::COMBINADO) {
+                throw OperacionRechazada::datoInvalido('formas', 'Escribe cuánto se pagó con cada forma.');
+            }
+
+            return ['metodo' => $data['metodo'], 'referencia' => $data['referencia'] ?? null, 'desglose' => null];
+        }
+
+        $suma = round($formas->sum(fn ($f) => round((float) $f['monto'], 2)), 2);
+        $diferencia = round($total - $suma, 2);
+
+        if (abs($diferencia) > 0.05) {
+            throw OperacionRechazada::datoInvalido('formas', $diferencia > 0
+                ? 'Las formas de pago suman $'.number_format($suma, 2).' y el total es $'.number_format($total, 2).'. Faltan $'.number_format($diferencia, 2).'.'
+                : 'Las formas de pago suman $'.number_format($suma, 2).' y el total es $'.number_format($total, 2).'. Sobran $'.number_format(-$diferencia, 2).'.');
+        }
+
+        $formas = $formas->all();
+        $ultima = count($formas) - 1;
+        $formas[$ultima]['monto'] = round((float) $formas[$ultima]['monto'] + $diferencia, 2);
+
+        $pago = FormasDePago::normalizar([
+            'metodo' => null,
+            'referencia' => $data['referencia'] ?? null,
+            'formas' => $formas,
+        ]);
+
+        return ['metodo' => $pago['metodo'], 'referencia' => $pago['referencia'] ?? null, 'desglose' => $pago['desglose'] ?? null];
     }
 
     /**
