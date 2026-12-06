@@ -284,7 +284,8 @@
     </div>
 
     {{-- ===================== Pie fijo: cobrar ===================== --}}
-    <div class="vr-foot" data-foot>
+    {{-- data-live="off": la actualización en vivo lo regresaba a "$0.00" y deshabilitado. --}}
+    <div class="vr-foot" data-foot data-live="off">
         <div class="vr-foot-in">
             <div class="vr-metodos" data-metodos>
                 @foreach ($metodos as $clave => $etiqueta)
@@ -583,8 +584,9 @@
             function totalizar() {
                 let subtotal = 0, faltaPrecio = false;
                 for (const l of lineas.values()) {
-                    if (l.precio === null || l.precio === undefined) faltaPrecio = true;
-                    else subtotal += Number(l.precio) * l.cantidad;
+                    const p = (l.precio === null || l.precio === undefined || l.precio === '') ? NaN : Number(l.precio);
+                    if (!Number.isFinite(p)) faltaPrecio = true;
+                    else subtotal += p * l.cantidad;
                 }
                 const conIva = $('[data-iva]').checked;
                 const iva = conIva ? Math.round(subtotal * IVA * 100) / 100 : 0;
@@ -597,6 +599,11 @@
             }
 
             $('[data-iva]').addEventListener('change', totalizar);
+
+            // El punto de venta vive en el navegador: si algo lo repinta
+            // desde el servidor, se recalcula el total al momento.
+            document.addEventListener('obs:vivo', totalizar);
+            if (window.ObsVivo) window.ObsVivo.apagar();
 
             $('[data-vaciar]').addEventListener('click', async function () {
                 if (lineas.size && !(await window.confirmModal({ message: '¿Vaciar la lista?', danger: true }))) return;
