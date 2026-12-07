@@ -23,11 +23,13 @@
             "plantillas" => route("mensajeria.plantillas"),
             "sync" => route("mensajeria.sync"),
             "nueva" => route("mensajeria.nueva"),
+            "eliminar" => route("mensajeria.eliminar", ["conversacion" => "__C__"]),
             "encoder" => asset("vendor/opus-recorder/encoderWorker.min.js"),
         ],
         "configurado" => $configurado,
         "bandejas" => $bandejas,
         "puedeResponder" => $puedeResponder,
+        "puedeEliminar" => $puedeEliminar,
         "abrir" => $abrir,
         "rev" => $rev,
         "ahora" => now()->subSeconds(5)->toIso8601String(),
@@ -105,6 +107,11 @@
                     </span>
                 </button>
                 <span class="msj-ventana" id="msjVentana" hidden></span>
+                @if ($puedeEliminar)
+                    <button type="button" class="msj-icono msj-icono--peligro" id="msjEliminar" aria-label="Eliminar conversación" title="Eliminar conversación">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg>
+                    </button>
+                @endif
                 <button type="button" class="msj-icono" id="msjInfo" aria-label="Datos del contacto" title="Datos del contacto">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
                 </button>

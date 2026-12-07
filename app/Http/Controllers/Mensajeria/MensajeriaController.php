@@ -35,6 +35,7 @@ class MensajeriaController extends Controller
             'configurado' => $this->api->configurado(),
             'bandejas' => array_values($this->api->numeros()),
             'puedeResponder' => $request->user()->can('mensajeria.responder'),
+            'puedeEliminar' => $request->user()->can('mensajeria.eliminar'),
             'abrir' => $request->integer('c') ?: null,
             'rev' => Mensajeria::revision(),
         ]);
@@ -121,6 +122,8 @@ class MensajeriaController extends Controller
             'conversaciones' => $convs->map(fn ($c) => $this->mensajeria->presentarConversacion($c))->values(),
             'mensajes' => $mensajes,
             'no_leidos' => (int) WaConversacion::where('no_leidos', '>', 0)->count(),
+            // Las que alguien borró: las demás pestañas las quitan de su lista.
+            'eliminadas' => Mensajeria::eliminadas(),
         ]);
     }
 
@@ -231,6 +234,36 @@ class MensajeriaController extends Controller
         $m = $this->mensajeria->enviarPlantilla($conversacion, $data['nombre'], $data['idioma'], $valores, $request->file('media'), $request->user(), $data['uuid'] ?? null);
 
         return response()->json(['mensaje' => $this->mensajeria->presentarMensajes([$m->load('autor:id,name')])[0]]);
+    }
+
+    /**
+     * Borra la conversación de Obsidiana: sus mensajes (en cascada) y los
+     * archivos guardados. En el WhatsApp del cliente sigue todo igual; si
+     * vuelve a escribir, se abre una conversación nueva.
+     */
+    public function eliminar(WaConversacion $conversacion): JsonResponse
+    {
+        $id = $conversacion->id;
+        $archivos = $conversacion->mensajes()->whereNotNull('media_path')->pluck('media_path')->filter()->all();
+        $total = $conversacion->mensajes()->count();
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($conversacion) {
+            $conversacion->mensajes()->delete();
+            $conversacion->delete();
+        });
+
+        if ($archivos) {
+            \Illuminate\Support\Facades\Storage::disk('local')->delete($archivos);
+        }
+
+        $this->mensajeria->conversacionEliminada($id);
+
+        \Illuminate\Support\Facades\Log::info('Mensajería: conversación eliminada', [
+            'conversacion' => $id, 'telefono' => $conversacion->telefono,
+            'mensajes' => $total, 'usuario' => auth()->id(),
+        ]);
+
+        return response()->json(['ok' => true, 'id' => $id, 'mensajes' => $total]);
     }
 
     public function contacto(WaConversacion $conversacion): JsonResponse

@@ -854,6 +854,11 @@
                     '<a class="msj-btn msj-btn--mini" href="' + esc(j.nuevo_cliente_url) + '">Registrar como cliente</a></div>';
             }
             h += '<div class="msj-ct-sec"><h4>Conversación</h4>' + fila('Desde', j.desde ? new Date(j.desde).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' }) : '—') + fila('Mensajes', j.mensajes) + '</div>';
+            if (CFG.puedeEliminar) {
+                h += '<div class="msj-ct-sec msj-ct-sec--peligro"><h4>Eliminar conversación</h4>' +
+                    '<p class="msj-nota">Borra este chat, sus mensajes y archivos de Obsidiana. En el WhatsApp del cliente no cambia nada; si vuelve a escribir, aparece como chat nuevo.</p>' +
+                    '<button type="button" class="msj-btn msj-btn--mini msj-btn--peligro" data-eliminar-conv>Eliminar conversación</button></div>';
+            }
             cuerpo.innerHTML = h;
             avatar(cuerpo.querySelector('.msj-av'), cl ? cl.nombre : c.nombre);
         } catch (e) {
@@ -866,6 +871,45 @@
         p.classList.remove('is-open');
         p.setAttribute('aria-hidden', 'true');
     }
+    /* Eliminar conversación (solo de Obsidiana). */
+    async function eliminarConversacion() {
+        const id = S.activa;
+        const c = S.convs.get(id);
+        if (!id || !c) return;
+        const ok = await (window.confirmModal ? window.confirmModal({
+            title: '¿Eliminar esta conversación?',
+            message: 'Se borran de Obsidiana todos los mensajes y archivos del chat con ' + (c.nombre || c.telefono) + '. No se puede deshacer. En el WhatsApp del cliente no cambia nada.',
+            confirmText: 'Eliminar',
+            danger: true,
+        }) : Promise.resolve(false));
+        if (!ok) return;
+        try {
+            await pedir(url(R.eliminar, id), { method: 'DELETE' });
+            quitarConversacion(id);
+            toast('Conversación eliminada');
+        } catch (e) {
+            toast(e.message, 'error');
+        }
+    }
+    function quitarConversacion(id) {
+        if (!S.convs.has(id)) return;
+        S.convs.delete(id);
+        S.borradores.delete(id);
+        if (S.activa === id) {
+            cerrarContacto();
+            S.activa = null;
+            S.mensajes.clear();
+            hiloIn.innerHTML = '';
+            raiz.classList.remove('con-chat');
+            $('msjChatIn').hidden = true;
+            $('msjChatVacio').hidden = false;
+            try { history.replaceState(null, '', location.pathname); } catch (e) {}
+        }
+        pintarLista();
+    }
+    $('msjEliminar')?.addEventListener('click', eliminarConversacion);
+    $('msjContactoCuerpo').addEventListener('click', (e) => { if (e.target.closest('[data-eliminar-conv]')) eliminarConversacion(); });
+
     $('msjInfo').addEventListener('click', () => $('msjContacto').classList.contains('is-open') ? cerrarContacto() : abrirContacto());
     $('msjQuien').addEventListener('click', abrirContacto);
     $('msjContactoX').addEventListener('click', cerrarContacto);
@@ -1488,6 +1532,7 @@
                 if (c.id === S.activa) pintarCabecera(c);
                 if (!antes && c.no_leidos && document.hidden) avisarNavegador(c);
             }
+            (j.eliminadas || []).forEach((id) => quitarConversacion(id));
             pintarLista();
             if (j.mensajes.length) actualizarMensajes(j.mensajes);
             if (cambioActiva) pedir(url(R.leer, S.activa), { method: 'POST' }).catch(() => {});

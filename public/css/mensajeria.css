@@ -588,3 +588,10 @@ main.content:has(> .msj) { padding: 0; }
     .msj *, .msj-visor, .msj-visor *, .msj-dlg { animation: none !important; transition: none !important; }
     .msj-girando { animation: msj-gira 1.6s linear infinite !important; }
 }
+
+/* Eliminar conversación */
+.msj-icono--peligro:hover { background: color-mix(in srgb, #dc2626 12%, transparent); color: #dc2626; }
+.msj-ct-sec--peligro { background: color-mix(in srgb, #dc2626 7%, var(--surface-2)); }
+.msj-ct-sec--peligro h4 { color: #dc2626; }
+.msj-btn--peligro { background: #dc2626; border-color: #dc2626; color: #fff; justify-self: start; }
+.msj-btn--peligro:hover { background: #b91c1c; border-color: #b91c1c; }

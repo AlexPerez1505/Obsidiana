@@ -8,7 +8,8 @@ use Illuminate\Support\Facades\Route;
 | Mensajería de WhatsApp
 |--------------------------------------------------------------------------
 | Bandeja de conversaciones con clientes por la Cloud API de Meta.
-| Permisos: mensajeria.ver (leer) y mensajeria.responder (mandar).
+| Permisos: mensajeria.ver (leer), mensajeria.responder (mandar) y
+| mensajeria.eliminar (borrar una conversación de Obsidiana).
 | Lo que llega entra por el webhook de promociones.php (/webhooks/whatsapp).
 */
 Route::middleware(['auth', 'verified', 'approved', 'can:mensajeria.ver'])
@@ -33,4 +34,7 @@ Route::middleware(['auth', 'verified', 'approved', 'can:mensajeria.ver'])
             Route::post('/mensajes/{mensaje}/reintentar', [MensajeriaController::class, 'reintentar'])->name('reintentar');
             Route::post('/nueva', [MensajeriaController::class, 'nueva'])->name('nueva');
         });
+
+        Route::delete('/conversaciones/{conversacion}', [MensajeriaController::class, 'eliminar'])
+            ->middleware('can:mensajeria.eliminar')->name('eliminar');
     });

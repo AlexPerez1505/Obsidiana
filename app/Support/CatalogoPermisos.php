@@ -223,6 +223,7 @@ class CatalogoPermisos
                 'permisos' => [
                     'mensajeria.ver' => 'Ver las conversaciones de WhatsApp',
                     'mensajeria.responder' => 'Contestar, mandar archivos y plantillas por WhatsApp',
+                    'mensajeria.eliminar' => 'Eliminar conversaciones de WhatsApp (solo de Obsidiana)',
                 ],
             ],
 

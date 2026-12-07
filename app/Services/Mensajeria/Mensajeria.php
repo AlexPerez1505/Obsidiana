@@ -608,6 +608,19 @@ class Mensajeria
         Cache::store('file')->forever('mensajeria:rev', (string) hrtime(true));
     }
 
+    /** Ids de las conversaciones borradas hace poco (para quitarlas en otras pestañas). */
+    public static function eliminadas(): array
+    {
+        return array_values(array_map('intval', (array) Cache::store('file')->get('mensajeria:eliminadas', [])));
+    }
+
+    public function conversacionEliminada(int $id): void
+    {
+        $lista = array_slice(array_unique([$id, ...self::eliminadas()]), 0, 50);
+        Cache::store('file')->put('mensajeria:eliminadas', $lista, now()->addDay());
+        $this->cambio();
+    }
+
     /* ===================================================================
      |  Internos
      * =================================================================== */
