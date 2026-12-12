@@ -74,8 +74,8 @@
                 <form method="POST" action="{{ route('st.presupuestos.update', [$o, $p]) }}" class="ps-form" data-ps>
                     @csrf @method('PUT')
                     <table class="st-tabla ps-tabla">
-                        <thead><tr><th style="width:140px;">Concepto</th><th>Descripción</th><th style="width:90px;">Cant.</th><th style="width:130px;">Precio unit.</th>
-                            @if ($verCostos)<th style="width:120px;">Costo (interno)</th>@endif<th style="width:120px; text-align:right;">Importe</th><th style="width:40px;"></th></tr></thead>
+                        <thead><tr><th style="width:140px;">Concepto</th><th>Descripción</th><th style="width:90px;">Cant.</th><th style="width:150px;">Precio unit.</th>
+                            <th style="width:120px; text-align:right;">Importe</th><th style="width:40px;"></th></tr></thead>
                         <tbody data-ps-filas>
                             @foreach ($filas as $i => $c)
                                 <tr class="st-fila-edit-ps">
@@ -83,8 +83,10 @@
                                     <td><input type="text" name="conceptos[{{ $i }}][descripcion]" value="{{ $c['descripcion'] ?? '' }}" maxlength="255" list="psCatalogo" data-ps-desc data-no-mayus>
                                         <input type="hidden" name="conceptos[{{ $i }}][refaccion_id]" value="{{ $c['refaccion_id'] ?? '' }}" data-ps-ref></td>
                                     <td><input type="number" step="0.01" min="0.01" name="conceptos[{{ $i }}][cantidad]" value="{{ (float) ($c['cantidad'] ?? 1) }}" data-ps-cant></td>
-                                    <td><input type="number" step="0.01" min="0" name="conceptos[{{ $i }}][precio_unitario]" value="{{ (float) ($c['precio_unitario'] ?? 0) }}" data-ps-precio></td>
-                                    @if ($verCostos)<td><input type="number" step="0.01" min="0" name="conceptos[{{ $i }}][costo_unitario]" value="{{ $c['costo_unitario'] ?? '' }}"></td>@endif
+                                    {{-- Sin 0 de entrada: el campo queda vacío para escribir el precio. --}}
+                                    <td><input type="number" step="0.01" min="0" name="conceptos[{{ $i }}][precio_unitario]" value="{{ (float) ($c['precio_unitario'] ?? 0) > 0 ? (float) $c['precio_unitario'] : '' }}" placeholder="$0.00" data-ps-precio>
+                                        {{-- El costo interno ya no se captura aquí, pero se conserva el que traía. --}}
+                                        @if ($verCostos)<input type="hidden" name="conceptos[{{ $i }}][costo_unitario]" value="{{ $c['costo_unitario'] ?? '' }}">@endif</td>
                                     <td style="text-align:right;" data-ps-importe>—</td>
                                     <td><button type="button" class="st-quitar" data-ps-quitar aria-label="Quitar">×</button></td>
                                 </tr>
@@ -226,7 +228,7 @@
             nueva.querySelectorAll('input, select').forEach(function (el) {
                 el.name = el.name.replace(/\[\d+\]/, '[' + n + ']');
                 if (el.tagName === 'SELECT') el.value = 'otro';
-                else el.value = el.matches('[data-ps-cant]') ? 1 : (el.matches('[data-ps-precio]') ? 0 : '');
+                else el.value = el.matches('[data-ps-cant]') ? 1 : '';
             });
             cuerpo.appendChild(nueva); calcular();
             nueva.querySelector('[data-ps-desc]').focus();
@@ -234,7 +236,7 @@
         cuerpo.addEventListener('click', function (e) {
             if (!e.target.closest('[data-ps-quitar]')) return;
             var tr = e.target.closest('tr');
-            if (cuerpo.children.length > 1) tr.remove(); else tr.querySelectorAll('input').forEach(function (el) { el.value = el.matches('[data-ps-cant]') ? 1 : (el.type === 'hidden' ? '' : (el.matches('[data-ps-precio]') ? 0 : '')); });
+            if (cuerpo.children.length > 1) tr.remove(); else tr.querySelectorAll('input').forEach(function (el) { el.value = el.matches('[data-ps-cant]') ? 1 : ''; });
             calcular();
         });
         var enviar = form.querySelector('[data-ps-enviar]');
