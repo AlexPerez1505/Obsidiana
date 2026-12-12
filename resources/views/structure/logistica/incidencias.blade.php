@@ -26,7 +26,7 @@
                     <span class="in-s">{{ $i->created_at->format('d/m/Y H:i') }}</span>
                 </div>
                 <div class="in-s" style="margin-top:6px;">
-                    {{ $i->ruta->vehicle?->plate_number ?? 'Sin vehículo' }} · {{ $i->usuario?->name ?? 'Sin usuario' }}
+                    {{ $i->ruta->vehicle?->plate_number ?? 'Sin vehículo' }} · <x-ui.usuario :u="$i->usuario" vacio="Sin usuario" />
                     @if ($i->lat) · <a href="https://www.google.com/maps?q={{ $i->lat }},{{ $i->lng }}" target="_blank" rel="noopener">ver ubicación</a>@endif
                 </div>
                 @if ($i->descripcion)<p class="in-desc">{{ $i->descripcion }}</p>@endif

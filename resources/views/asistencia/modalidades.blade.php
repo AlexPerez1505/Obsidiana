@@ -57,13 +57,13 @@
             <tbody>
                 @forelse ($lista as $m)
                     <tr>
-                        <td data-label="Empleado"><b>{{ $m->user->name }}</b></td>
+                        <td data-label="Empleado"><b><x-ui.usuario :u="$m->user" /></b></td>
                         <td data-label="Tipo"><span class="rh-chip info">{{ $m->tipoLabel() }}</span></td>
                         <td data-label="Periodo">{{ $m->date_from->format('d/m/Y') }}@if (! $m->date_from->isSameDay($m->date_to)) al {{ $m->date_to->format('d/m/Y') }}@endif</td>
                         <td data-label="Detalle" class="rh-full rh-sub">
                             {{ $m->destination }} @if ($m->time_start){{ substr($m->time_start, 0, 5) }}–{{ $m->time_end ? substr($m->time_end, 0, 5) : '?' }}@endif
                             {{ $m->reason }} @if ($m->requires_fingerprint)· también checa @endif
-                            <div>Registró {{ $m->creador?->name ?? '—' }}</div>
+                            <div>Registró <x-ui.usuario :u="$m->creador" vacio="—" /></div>
                         </td>
                         <td data-label="" style="text-align:right;">
                             @can('asistencia.eliminar')

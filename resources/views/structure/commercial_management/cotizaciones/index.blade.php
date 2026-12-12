@@ -66,7 +66,7 @@
                                 @endif
                             </td>
                             <td>{{ $cot->customer?->nombre }} {{ $cot->customer?->apellido }}</td>
-                            <td>{{ $cot->seller?->name ?: '—' }}</td>
+                            <td><x-ui.usuario :u="$cot->seller" vacio="—" /></td>
                             <td style="text-transform:capitalize;">{{ $cot->modalidad }}@if($cot->modalidad === 'financiamiento') · {{ $cot->num_meses }}m @endif</td>
                             <td class="erp-strong">${{ number_format($cot->total, 2) }}</td>
                             <td><span class="erp-badge {{ $badge }}"><span class="dot"></span>{{ $cot->estadoLabel() }}</span></td>
@@ -155,7 +155,7 @@
                 <dl>
                     <div>
                         <dt>Asesor</dt>
-                        <dd>{{ $cot->seller?->name ?: '—' }}</dd>
+                        <dd><x-ui.usuario :u="$cot->seller" vacio="—" /></dd>
                     </div>
                     <div>
                         <dt>Total</dt>

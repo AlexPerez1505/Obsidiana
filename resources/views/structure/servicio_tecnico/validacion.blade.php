@@ -26,7 +26,7 @@
                             <td><a class="st-folio" href="{{ route('st.show', $o) }}#validacion">{{ $o->folio }}</a></td>
                             <td>{{ $o->equipo?->nombre() }}<span class="st-sub">{{ $o->equipo?->tipo }}{{ $o->equipo?->serie ? ' · Serie '.$o->equipo->serie : '' }}</span></td>
                             <td>{{ $o->clienteTexto() }}</td>
-                            <td>{{ $o->ingeniero?->name ?? '—' }}
+                            <td><x-ui.usuario :u="$o->ingeniero" vacio="—" />
                                 @if ((int) $o->ingeniero_id === (int) auth()->id())<span class="st-sub">Tú la reparaste: la valida otra persona</span>@endif</td>
                             <td style="white-space:nowrap;">{{ $o->validacion_solicitada_en?->format('d/m/Y H:i') }}<span class="st-sub">{{ $o->validacion_solicitada_en?->diffForHumans() }}</span></td>
                         </tr>

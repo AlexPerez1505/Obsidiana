@@ -260,7 +260,7 @@
                 <div class="doc-head"><h3>Datos</h3></div>
 
                 <div class="doc-par"><span class="k">Modalidad</span><span class="v">{{ ucfirst($venta->modalidad) }}</span></div>
-                <div class="doc-par"><span class="k">Atendió</span><span class="v">{{ $venta->seller?->name ?: '—' }}</span></div>
+                <div class="doc-par"><span class="k">Atendió</span><span class="v"><x-ui.usuario :u="$venta->seller" vacio="—" /></span></div>
                 <div class="doc-par">
                     <span class="k">Garantía</span>
                     <span class="v">

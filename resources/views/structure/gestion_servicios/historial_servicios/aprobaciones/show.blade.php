@@ -103,7 +103,7 @@
             </div>
             <div class="resumen-detail">
                 <span class="resumen-label">TÉCNICO</span>
-                <span class="resumen-value" style="font-weight:700;">{{ $tech?->name ?? '—' }}</span>
+                <span class="resumen-value" style="font-weight:700;"><x-ui.usuario :u="$tech" vacio="—" /></span>
             </div>
             @if($service->service_type === 'externo' && $tech)
                 <div class="resumen-detail">

@@ -218,7 +218,7 @@
                             </div>
                             <div>
                                 <dt>Responsable</dt>
-                                <dd class="{{ $paso->responsable ? '' : 'pr-tenue' }}">{{ $fila['responsable'] }}</dd>
+                                <dd class="{{ $paso->responsable ? '' : 'pr-tenue' }}"><x-ui.usuario :u="$paso->responsable" vacio="Sin asignar" /></dd>
                             </div>
                             <div>
                                 <dt>Al terminar</dt>

@@ -1146,7 +1146,7 @@
                             @forelse ($usersList as $user)
                                 <label class="participant-item">
                                     <input type="checkbox" name="participants[]" value="{{ $user->id }}" data-participant-name="{{ $user->name }}" @checked(in_array((int) $user->id, array_map('intval', $selectedParticipants)))>
-                                    <span class="participant-avatar">{{ mb_substr($user->name, 0, 1) }}</span>
+                                    <span class="participant-avatar uf">{{ mb_substr($user->name, 0, 1) }}<x-ui.foto :u="$user" /></span>
                                     <span class="participant-info">
                                         <b>{{ $user->name }}</b>
                                         <small>{{ $user->email }}</small>

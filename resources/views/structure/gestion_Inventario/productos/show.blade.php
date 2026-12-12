@@ -179,7 +179,7 @@
                                         <span class="pf-mov-tipo {{ $entra ? 'is-entra' : 'is-sale' }}">{{ $entra ? '+' : '−' }}{{ $mov->quantity }}</span>
                                         <span class="pf-mov-txt">
                                             <a href="{{ route('inventory.movimientos.show', ['movimiento' => $mov, 'return_to' => route('inventory.productos.show', $producto, false)]) }}">{{ ucfirst($mov->movement_type) }} {{ $mov->folio }}</a>
-                                            <small>{{ $mov->movement_date?->format('d/m/Y') ?? '—' }} · {{ $mov->creator?->name ?: '—' }} · stock {{ $mov->stock_before ?? '—' }} → {{ $mov->stock_after ?? '—' }}{{ $mov->reference ? ' · Ref. '.$mov->reference : '' }}</small>
+                                            <small>{{ $mov->movement_date?->format('d/m/Y') ?? '—' }} · <x-ui.usuario :u="$mov->creator" vacio="—" /> · stock {{ $mov->stock_before ?? '—' }} → {{ $mov->stock_after ?? '—' }}{{ $mov->reference ? ' · Ref. '.$mov->reference : '' }}</small>
                                         </span>
                                     </li>
                                 @endforeach

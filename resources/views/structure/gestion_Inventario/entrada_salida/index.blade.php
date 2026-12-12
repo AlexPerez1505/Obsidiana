@@ -490,7 +490,7 @@
                             @endif
                         </td>
                         <td><span class="mv-cell-with-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 10 12 4l9 6v9H3v-9Z"/><path d="M8 19v-5h8v5"/></svg><span>{{ $fila['almacen'] }}</span></span></td>
-                        <td><span class="mv-cell-with-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="7" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg><span>{{ $fila['quien'] }}</span></span></td>
+                        <td><x-ui.usuario :u="$fila['modelo']->creator" vacio="Sin registrar" /></td>
                         <td style="text-align:right; white-space:nowrap;">
                             @include('structure.gestion_Inventario.entrada_salida._acciones', ['movimiento' => $m])
                         </td>
@@ -578,7 +578,7 @@
                     </dd></div>
                     <div><dt>Condición</dt><dd>{{ ucfirst($fila['condicion']) }}</dd></div>
                     <div><dt>Almacén</dt><dd>{{ $fila['almacen'] }}</dd></div>
-                    <div><dt>Registró</dt><dd>{{ $fila['quien'] }}</dd></div>
+                    <div><dt>Registró</dt><dd><x-ui.usuario :u="$fila['modelo']->creator" vacio="Sin registrar" /></dd></div>
                 </dl>
 
                 <div class="data-card-foot">

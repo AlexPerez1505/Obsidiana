@@ -95,7 +95,7 @@
                     @endcan
                 </div>
                 <div class="st-datos">
-                    <div class="st-dato"><div class="k">Atendió</div><div class="v">{{ $o->receptor?->name ?? '—' }}</div></div>
+                    <div class="st-dato"><div class="k">Atendió</div><div class="v"><x-ui.usuario :u="$o->receptor" vacio="—" /></div></div>
                     <div class="st-dato"><div class="k">Fecha</div><div class="v">{{ $o->recibida_en?->format('d/m/Y H:i') }}</div></div>
                     <div class="st-dato"><div class="k">Llegó</div><div class="v">{{ $o->llegada === 'paqueteria' ? 'Por paquetería'.($o->paqueteria_entrada ? ' ('.$o->paqueteria_entrada.')' : '') : 'En persona' }}</div></div>
                     @if ($o->guia_entrada)<div class="st-dato"><div class="k">Guía de entrada</div><div class="v">{{ $o->guia_entrada }}</div></div>@endif
@@ -262,8 +262,8 @@
                 <div class="st-sec-cab"><h3>Asignaciones</h3></div>
                 @forelse ($o->asignaciones as $a)
                     <div style="font-size:13px; padding:6px 0; border-bottom:1px solid var(--border);">
-                        <b>{{ $a->ingeniero?->name }}</b>
-                        <span class="st-sub">{{ $a->anterior ? 'Antes: '.$a->anterior->name.' · ' : '' }}por {{ $a->asignadaPor?->name ?? '—' }} · {{ $a->created_at?->format('d/m/Y H:i') }}</span>
+                        <b><x-ui.usuario :u="$a->ingeniero" /></b>
+                        <span class="st-sub">{{ $a->anterior ? 'Antes: '.$a->anterior->name.' · ' : '' }}por <x-ui.usuario :u="$a->asignadaPor" vacio="—" /> · {{ $a->created_at?->format('d/m/Y H:i') }}</span>
                         @if ($a->nota)<span class="st-sub">“{{ $a->nota }}”</span>@endif
                     </div>
                 @empty
@@ -277,7 +277,7 @@
                     @foreach ($o->eventos as $ev)
                         <li class="{{ $ev->publico ? 'is-publico' : '' }}">
                             {{ $ev->descripcion }}
-                            <time>{{ $ev->created_at?->format('d/m/Y H:i') }} · {{ $ev->usuario?->name ?? 'Sistema' }}</time>
+                            <time>{{ $ev->created_at?->format('d/m/Y H:i') }} · <x-ui.usuario :u="$ev->usuario" vacio="Sistema" /></time>
                         </li>
                     @endforeach
                 </ul>

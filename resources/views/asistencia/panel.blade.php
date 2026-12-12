@@ -63,7 +63,7 @@
                     @forelse ($datos['empleados'] as $e)
                         @php $f = $e['fila']; @endphp
                         <tr>
-                            <td data-label="Empleado"><a href="{{ route('asistencia.empleado', [$e['user'], 'mes' => $dia->format('Y-m')]) }}"><b>{{ $e['user']->name }}</b></a>
+                            <td data-label="Empleado"><a href="{{ route('asistencia.empleado', [$e['user'], 'mes' => $dia->format('Y-m')]) }}"><b><x-ui.usuario :u="$e['user']" /></b></a>
                                 <div class="rh-sub">{{ $e['user']->checador_id ?: '—' }}</div></td>
                             <td data-label="Entrada">{{ $f && $f->check_in ? substr($f->check_in, 0, 5) : '—' }}</td>
                             <td data-label="Salida">@if ($f && $f->check_out){{ substr($f->check_out, 0, 5) }}@elseif ($f && $f->incomplete)<span class="rh-sub">abierta</span>@else —@endif</td>
@@ -92,7 +92,7 @@
             @forelse ($ultimas as $p)
                 <div class="ap-ult">
                     <span class="ap-hora">{{ $p->horaLocal()->format('H:i') }}</span>
-                    <span><b>{{ $p->user->name }}</b> <span class="rh-sub">· {{ $p->kindLabel() }}{{ $p->method === 'manual' ? ' (manual)' : '' }}</span></span>
+                    <span><b><x-ui.usuario :u="$p->user" /></b> <span class="rh-sub">· {{ $p->kindLabel() }}{{ $p->method === 'manual' ? ' (manual)' : '' }}</span></span>
                 </div>
             @empty
                 <div class="rh-empty"><b>Sin checadas todavía</b>Aparecerán aquí en cuanto alguien ponga su huella.</div>

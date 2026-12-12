@@ -65,13 +65,13 @@
                         <a href="{{ route('commercial.ventas.cobros.index', $s->venta_id) }}">{{ $s->venta?->folio }}</a> · {{ trim(($s->venta?->customer?->nombre ?? '').' '.($s->venta?->customer?->apellido ?? '')) }} ·
                     @endunless
                     Pagó el {{ $s->fecha->format('d/m/Y') }}{{ $s->parcialidad ? ' · '.$s->parcialidad->nombre : '' }}{{ $s->referencia ? ' · Ref. '.$s->referencia : '' }}
-                    · Subió {{ $s->subidoPor?->name ?? '—' }} {{ $s->created_at->diffForHumans() }}
+                    · Subió <x-ui.usuario :u="$s->subidoPor" vacio="—" /> {{ $s->created_at->diffForHumans() }}
                 </div>
                 @if ($s->nota)<div class="cp-det">“{{ $s->nota }}”</div>@endif
                 @if ($s->estado === CobroSolicitud::RECHAZADO)
-                    <div class="cp-det cp-mal">Rechazado por {{ $s->revisadoPor?->name }}: {{ $s->motivo_rechazo }}</div>
+                    <div class="cp-det cp-mal">Rechazado por <x-ui.usuario :u="$s->revisadoPor" />: {{ $s->motivo_rechazo }}</div>
                 @elseif ($s->estado === CobroSolicitud::APROBADO)
-                    <div class="cp-det cp-ok">Aprobado por {{ $s->revisadoPor?->name }} el {{ $s->revisado_en?->format('d/m/Y H:i') }}{{ $s->cobro ? ' · Cobro '.$s->cobro->folio : '' }}</div>
+                    <div class="cp-det cp-ok">Aprobado por <x-ui.usuario :u="$s->revisadoPor" /> el {{ $s->revisado_en?->format('d/m/Y H:i') }}{{ $s->cobro ? ' · Cobro '.$s->cobro->folio : '' }}</div>
                 @endif
                 @if ($s->archivos)
                     <div class="cp-archivos">

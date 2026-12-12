@@ -134,7 +134,7 @@
                 @else
                     <div class="gt-txt" style="white-space:normal;">
                         <span class="badge {{ $r->dictamenBadge() }}">{{ $r->dictamenLabel() }}</span>
-                        <span class="gt-s">· {{ $r->dictaminadaPor?->name }}, {{ $r->dictamen_en?->format('d/m/Y H:i') }}</span>
+                        <span class="gt-s">· <x-ui.usuario :u="$r->dictaminadaPor" />, {{ $r->dictamen_en?->format('d/m/Y H:i') }}</span>
                     </div>
                     @if ($r->dictamen_motivo)<div class="gt-txt"><h4>Motivo</h4>{{ $r->dictamen_motivo }}</div>@endif
                     @if ($r->dictamen_fundamento)<div class="gt-txt"><h4>Fundamento</h4>{{ $r->dictamen_fundamento }}</div>@endif
@@ -156,7 +156,7 @@
                             <div class="t">{{ $c->conceptoLabel() }} · <span class="gt-num">${{ number_format($c->monto, 2) }}</span></div>
                             <div class="s">{{ $c->descripcion ? $c->descripcion.' · ' : '' }}Lo absorbe: {{ $c->absorbeLabel() }}
                                 @if ($c->absorbe === 'fabricante') · recuperado ${{ number_format($c->recuperado, 2) }}@endif
-                                · {{ $c->creadoPor?->name }}</div>
+                                · <x-ui.usuario :u="$c->creadoPor" /></div>
                         </div>
                         <div class="der">
                             <span class="badge {{ $c->estadoBadge() }}">{{ $c->estadoLabel() }}</span>

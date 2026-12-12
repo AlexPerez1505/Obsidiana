@@ -110,7 +110,7 @@
                         <td><span class="cm-pos {{ $i === 0 && $f['vendido'] > 0 ? 'es-top' : '' }}">{{ $i + 1 }}</span></td>
                         <td>
                             <div class="cg-id">
-                                <div class="t">{{ $f['asesor']->name }}</div>
+                                <div class="t"><x-ui.usuario :u="$f['asesor']" /></div>
                                 <div class="s">{{ $f['asesor']->cargo ?: $f['asesor']->position ?: 'Asesor' }}</div>
                             </div>
                         </td>
@@ -211,11 +211,11 @@
                         @foreach ($pagos as $p)
                             <tr>
                                 <td>{{ $p->fecha?->format('d/m/Y') }}</td>
-                                <td><b>{{ $p->asesor?->name ?? 'Asesor eliminado' }}</b></td>
+                                <td><b><x-ui.usuario :u="$p->asesor" vacio="Asesor eliminado" /></b></td>
                                 <td class="r ok">${{ number_format((float) $p->monto, 2) }}</td>
                                 <td>{{ $bases[$p->base] ?? $p->base }}</td>
                                 <td style="color:var(--muted);">{{ $p->nota ?: '—' }}</td>
-                                <td style="color:var(--muted);">{{ $p->registradoPor?->name ?? '—' }}</td>
+                                <td style="color:var(--muted);"><x-ui.usuario :u="$p->registradoPor" vacio="—" /></td>
                                 @if (auth()->user()->can('comisiones.eliminar'))
                                     <td class="r">
                                         <form method="POST" action="{{ route('commercial.comisiones.pagos.destroy', $p) }}"

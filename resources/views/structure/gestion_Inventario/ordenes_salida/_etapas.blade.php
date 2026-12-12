@@ -47,12 +47,12 @@
                     </select>
                 @else
                     <div class="ose-k">Responsable</div>
-                    <div class="ose-v">{{ $e->asignadaA?->name ?? 'Sin responsable' }}</div>
+                    <div class="ose-v"><x-ui.usuario :u="$e->asignadaA" vacio="Sin responsable" /></div>
                 @endif
 
                 <div class="ose-meta">
                     @if ($e->terminada())
-                        Terminó {{ $e->terminadaPor?->name }} · {{ $e->terminada_en?->format('d/m H:i') }}
+                        Terminó <x-ui.usuario :u="$e->terminadaPor" /> · {{ $e->terminada_en?->format('d/m H:i') }}
                     @elseif ($e->estado === 'en_curso')
                         En proceso desde {{ $e->iniciada_en?->format('d/m H:i') }}
                     @else

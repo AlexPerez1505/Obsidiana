@@ -50,7 +50,7 @@
                                 <div>{{ $equipment?->brand_text ?? '—' }}</div>
                                 <div style="color:var(--muted); font-size:12px;">{{ $equipment?->model_text ?? '—' }} · {{ $equipment?->serial_number ?? '—' }}</div>
                             </td>
-                            <td>{{ $service->internalTechnician?->name ?? '—' }}</td>
+                            <td><x-ui.usuario :u="$service->internalTechnician" vacio="—" /></td>
                             <td><span class="erp-badge {{ $badge }}"><span class="dot"></span>{{ ucfirst(str_replace('_', ' ', $service->status ?? '—')) }}</span></td>
                             <td style="color:var(--muted);">{{ $service->created_at?->format('d/m/Y') ?? '—' }}</td>
                             <td style="text-align:right; white-space:nowrap;">

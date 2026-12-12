@@ -47,7 +47,7 @@
                         Equipo de {{ $cliente }}
                     @endif
                 </h1>
-                <div class="sg-asesor">Asesor: {{ $venta?->seller?->name ?? '—' }} · {{ $orden->items->count() }} partida(s)</div>
+                <div class="sg-asesor">Asesor: <x-ui.usuario :u="$venta?->seller" vacio="—" /> · {{ $orden->items->count() }} partida(s)</div>
             </div>
             <div class="sg-acc">
                 <a href="{{ route('salidas.expediente', $orden) }}" target="_blank" class="btn">PDF del expediente</a>
@@ -115,9 +115,9 @@
                                 <p class="sg-frase">{{ $frases[$e->etapa][$e->estado] ?? $e->estadoLabel() }}</p>
 
                                 <dl class="sg-datos">
-                                    <div><dt>Responsable</dt><dd>{{ $e->asignadaA?->name ?? 'Sin asignar' }}</dd></div>
+                                    <div><dt>Responsable</dt><dd><x-ui.usuario :u="$e->asignadaA" vacio="Sin asignar" /></dd></div>
                                     @if ($e->terminada())
-                                        <div><dt>Terminó</dt><dd>{{ $e->terminadaPor?->name }} · {{ $e->terminada_en?->format('d/m/Y H:i') }}</dd></div>
+                                        <div><dt>Terminó</dt><dd><x-ui.usuario :u="$e->terminadaPor" /> · {{ $e->terminada_en?->format('d/m/Y H:i') }}</dd></div>
                                     @elseif ($e->iniciada_en)
                                         <div><dt>Comenzó</dt><dd>{{ $e->iniciada_en->format('d/m/Y H:i') }}</dd></div>
                                     @endif

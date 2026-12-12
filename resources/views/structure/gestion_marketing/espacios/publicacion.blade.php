@@ -47,7 +47,7 @@
                 <div style="flex:1; min-width:0">
                     <h2 style="margin:0; font-size:26px; font-weight:700; color: {{ $espacio->color }}">{{ $publicacion->titulo }}</h2>
                     <div class="es-muted" style="margin-top:4px">
-                        {{ $publicacion->autor?->name ?? 'Alguien' }} · {{ $publicacion->created_at->translatedFormat('j M Y, H:i') }}
+                        <x-ui.usuario :u="$publicacion->autor" vacio="Alguien" /> · {{ $publicacion->created_at->translatedFormat('j M Y, H:i') }}
                         @if ($publicacion->modulo) · {{ $publicacion->modulo->nombre }}@endif
                     </div>
                     @if ($asignable)
@@ -59,7 +59,7 @@
                                     @if ($publicacion->plataformas) · {{ implode(', ', $publicacion->plataformas) }}@endif
                                     · Prioridad {{ $publicacion->prioridad }}
                                 @endif
-                                @if ($publicacion->revisor) · Revisa {{ $publicacion->revisor->name }}@endif
+                                @if ($publicacion->revisor) · Revisa <x-ui.usuario :u="$publicacion->revisor" />@endif
                             </span>
                             <span style="{{ $publicacion->vencida() ? 'color:var(--danger)' : '' }}">{{ $publicacion->vence_en ? 'Entrega: '.$publicacion->vence_en->translatedFormat('l j \d\e F, H:i') : 'Sin fecha de entrega' }}</span>
                         </div>
@@ -129,7 +129,7 @@
                 {{-- La entrega abierta: revisar. --}}
                 @if ($abierta)
                     <div class="es-box" id="entrega">
-                        <h4 style="display:flex; justify-content:space-between; gap:8px">{{ $abierta->user?->name }} @include('structure.gestion_marketing.espacios._chip', ['t' => $abierta])</h4>
+                        <h4 style="display:flex; justify-content:space-between; gap:8px"><x-ui.usuario :u="$abierta->user" /> @include('structure.gestion_marketing.espacios._chip', ['t' => $abierta])</h4>
                         @if ($abierta->entregadaTarde())<p class="es-tarde" style="margin:0 0 6px">Entregado con retraso ({{ $abierta->entregado_at->translatedFormat('j M, H:i') }})</p>@endif
                         @if ($esPregunta)
                             @if (filled($abierta->respuesta))

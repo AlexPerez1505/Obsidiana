@@ -157,7 +157,7 @@
             <div class="st-dato"><div class="k">Cómo</div><div class="v">{{ $o->entrega_modalidad === 'paqueteria' ? 'Por paquetería · '.$o->paqueteria_salida.' · '.$o->guia_salida : 'En instalaciones' }}</div></div>
             <div class="st-dato"><div class="k">Entregado</div><div class="v">{{ $o->entregada_en?->format('d/m/Y H:i') }}</div></div>
             @if ($o->recibe_nombre)<div class="st-dato"><div class="k">Recibió</div><div class="v">{{ $o->recibe_nombre }}</div></div>@endif
-            <div class="st-dato"><div class="k">Registró</div><div class="v">{{ $o->entregadaPor?->name ?? '—' }}</div></div>
+            <div class="st-dato"><div class="k">Registró</div><div class="v"><x-ui.usuario :u="$o->entregadaPor" vacio="—" /></div></div>
         </div>
         @if ($o->entregada_con_saldo)<x-ui.alert style="margin:12px 0 0;">Se entregó con saldo pendiente{{ $o->credito_dias ? ' (crédito a '.$o->credito_dias.' días)' : '' }}.</x-ui.alert>@endif
         <div style="display:flex; gap:12px; align-items:center; margin-top:12px; flex-wrap:wrap;">

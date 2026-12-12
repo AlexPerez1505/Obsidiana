@@ -112,7 +112,7 @@
                 </div>
                 <div style="font-size:14px; color:var(--text); line-height:1.8;">
                     <p style="margin:0;">{{ $customer->telefono ?: 'Sin teléfono' }}</p>
-                    <p style="margin:0;">{{ $customer->asesor?->name ?? 'Sin asesor' }}</p>
+                    <p style="margin:0;"><x-ui.usuario :u="$customer->asesor" vacio="Sin asesor" /></p>
                 </div>
             </x-ui.card>
         </div>

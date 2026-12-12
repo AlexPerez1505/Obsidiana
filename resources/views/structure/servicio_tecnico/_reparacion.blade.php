@@ -22,7 +22,7 @@
 
     @if ($o->regresadaDeValidacion() && $ultimaVal)
         <x-ui.alert type="danger" style="margin:0 0 12px;">
-            <b>Regresó de validación</b> ({{ $ultimaVal->validador?->name }}, {{ $ultimaVal->created_at?->format('d/m/Y H:i') }}).
+            <b>Regresó de validación</b> (<x-ui.usuario :u="$ultimaVal->validador" />, {{ $ultimaVal->created_at?->format('d/m/Y H:i') }}).
             {{ $ultimaVal->observaciones }}
             @foreach ($ultimaVal->pruebas->where('resultado', 'falla') as $pf)
                 <br>· {{ $pf->prueba }}{{ $pf->observacion ? ': '.$pf->observacion : '' }}
@@ -56,7 +56,7 @@
                         <td><span class="badge {{ $t->tipo === 'refaccion' ? 'badge--info' : 'badge--plain' }}">{{ $t->tipo === 'refaccion' ? 'Refacción' : 'Trabajo' }}</span></td>
                         <td>{{ $t->descripcion }}</td>
                         <td style="text-align:right;">{{ $t->cantidad ? rtrim(rtrim(number_format((float) $t->cantidad, 2), '0'), '.') : '' }}</td>
-                        <td class="st-sub">{{ $t->autor?->name }} · {{ $t->created_at?->format('d/m H:i') }}</td>
+                        <td class="st-sub"><x-ui.usuario :u="$t->autor" /> · {{ $t->created_at?->format('d/m H:i') }}</td>
                         <td>
                             @if ($editaRep)
                                 <form method="POST" action="{{ route('st.trabajos.quitar', [$o, $t]) }}" data-confirm="Se quita «{{ $t->descripcion }}» del registro." data-confirm-title="Quitar" data-confirm-ok="Quitar" data-confirm-danger>@csrf

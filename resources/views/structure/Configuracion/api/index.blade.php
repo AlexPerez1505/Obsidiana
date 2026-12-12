@@ -125,12 +125,12 @@
                                         <div class="s">
                                             Creada {{ $llave->created_at->format('d/m/Y') }}
                                             @if ($llave->creadoPor && $llave->creadoPor->id !== $llave->tokenable_id)
-                                                por {{ $llave->creadoPor->name }}
+                                                por <x-ui.usuario :u="$llave->creadoPor" />
                                             @endif
                                         </div>
                                     </td>
                                     <td>
-                                        {{ $llave->tokenable?->name ?? 'Usuario eliminado' }}
+                                        <x-ui.usuario :u="$llave->tokenable" vacio="Usuario eliminado" />
                                         <div class="s">{{ $llave->tokenable?->email }}</div>
                                     </td>
                                     <td>
@@ -208,7 +208,7 @@
                             @foreach ($sesiones as $sesion)
                                 <tr>
                                     <td>
-                                        {{ $sesion->tokenable?->name ?? 'Usuario eliminado' }}
+                                        <x-ui.usuario :u="$sesion->tokenable" vacio="Usuario eliminado" />
                                         <div class="s">{{ $sesion->tokenable?->email }}</div>
                                     </td>
                                     <td>

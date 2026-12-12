@@ -27,7 +27,7 @@
     @if ($g->anulada())
         <div class="gt-aviso rojo">
             <div><b>Garantía anulada</b>{{ $g->motivo_anulacion }}
-                <span class="gt-s">· {{ $g->anuladaPor?->name ?? 'Sistema' }}, {{ $g->anulada_en?->format('d/m/Y H:i') }}</span></div>
+                <span class="gt-s">· <x-ui.usuario :u="$g->anuladaPor" vacio="Sistema" />, {{ $g->anulada_en?->format('d/m/Y H:i') }}</span></div>
         </div>
     @elseif (! $g->fecha_entrega && $g->origen === 'venta')
         <div class="gt-aviso">
@@ -67,7 +67,7 @@
                     <div><dt>Cobertura</dt><dd>{{ $g->inicio->format('d/m/Y') }} – {{ $g->vence->format('d/m/Y') }} · {{ $g->meses }} meses
                         @if ($g->fechas_manual)<div class="gt-s">Fechas fijadas a mano</div>@endif</dd></div>
                     <div><dt>{{ $dias >= 0 ? 'Le quedan' : 'Venció hace' }}</dt><dd>{{ abs($dias) }} día(s)</dd></div>
-                    <div><dt>Técnico responsable</dt><dd>{{ $g->responsable?->name ?? '—' }}</dd></div>
+                    <div><dt>Técnico responsable</dt><dd><x-ui.usuario :u="$g->responsable" vacio="—" /></dd></div>
                     <div><dt>Proveedor</dt><dd>{{ $g->proveedor ?: '—' }}</dd></div>
                     @if ($g->notas)<div><dt>Notas</dt><dd>{{ $g->notas }}</dd></div>@endif
                 </dl>

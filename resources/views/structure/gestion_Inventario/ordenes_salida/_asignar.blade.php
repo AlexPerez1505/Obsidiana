@@ -16,7 +16,7 @@
 <div class="os-asig" id="asignar">
     <div class="os-asig-quien">
         @if ($asignado)
-            <span class="os-asig-ini" aria-hidden="true">{{ mb_strtoupper($iniciales) }}</span>
+            <span class="os-asig-ini uf" aria-hidden="true">{{ mb_strtoupper($iniciales) }}<x-ui.foto :u="$asignado" /></span>
             <div>
                 <div class="os-asig-et">Prepara</div>
                 <div class="os-asig-nom">{{ $asignado->name }}</div>

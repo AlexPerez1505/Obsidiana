@@ -71,12 +71,12 @@
                         </td>
                         <td>
                             @if ($o->asignadaA)
-                                <span style="font-weight:600;">{{ $o->asignadaA->name }}</span>
+                                <span style="font-weight:600;"><x-ui.usuario :u="$o->asignadaA" /></span>
                             @else
                                 <span style="color:var(--muted);">Sin asignar</span>
                             @endif
                         </td>
-                        <td style="color:var(--muted);">{{ $o->venta?->seller?->name ?? '—' }}</td>
+                        <td style="color:var(--muted);"><x-ui.usuario :u="$o->venta?->seller" vacio="—" /></td>
                         <td style="text-align:right; white-space:nowrap;">
                             <a href="{{ route('inventory.salidas.pdf', $o) }}" target="_blank" class="btn btn--ghost" style="padding:6px 10px;" title="Hoja de salida en PDF">PDF</a>
                             <a href="{{ route('inventory.salidas.cotejo', $o) }}" target="_blank" class="btn btn--ghost" style="padding:6px 10px;" title="Cotejo: lo vendido contra lo que sale">Cotejo</a>

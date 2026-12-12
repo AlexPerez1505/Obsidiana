@@ -15,7 +15,7 @@
                 <a href="{{ route('commercial.clientes.show', $cliente) }}" class="dw-fila">
                     <span class="dw-fila-txt">
                         <span class="dw-fila-t">{{ trim($cliente->nombre . ' ' . $cliente->apellido) ?: 'Sin nombre' }}</span>
-                        <span class="dw-fila-s">{{ $cliente->asesor?->name ?? 'Sin asesor' }}</span>
+                        <span class="dw-fila-s"><x-ui.usuario :u="$cliente->asesor" vacio="Sin asesor" /></span>
                     </span>
                     <span class="dw-fila-v">{{ $cliente->created_at?->format('d/m/Y') }}</span>
                 </a>

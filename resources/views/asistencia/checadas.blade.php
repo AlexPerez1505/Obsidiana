@@ -137,7 +137,7 @@
             <div class="rh-acc ck-p ck-{{ $tono }} rh-in" id="persona-{{ $u->id }}" style="--i:{{ min($i + 5, 14) }}"
                  data-ck-g="{{ $grupo($f) }}" data-ck-n="{{ mb_strtolower($u->name) }}">
                 <div class="rh-acc-h" tabindex="0">
-                    <span class="ck-av ck-av-{{ $tono }}">{{ $iniciales($u->name) }}</span>
+                    <span class="ck-av ck-av-{{ $tono }} uf">{{ $iniciales($u->name) }}<x-ui.foto :u="$u" /></span>
                     <div class="rh-acc-main">
                         <div class="ck-nom">{{ $u->name }}</div>
                         <div class="ck-frase">{{ $f['frase'] }}</div>
@@ -222,7 +222,7 @@
                                         <div class="ck-just-l full"><span>Su respuesta</span><b class="rh-sub">Todavía no responde.</b></div>
                                     @endif
                                     @if ($j->revisada_en)
-                                        <div class="ck-just-l full"><span>Revisión</span><b>{{ $j->estadoLabel() }} por {{ $j->revisor?->name ?? '—' }} el {{ $j->revisada_en->setTimezone($tz)->translatedFormat('d M H:i') }}{{ $j->nota_revision ? ': '.$j->nota_revision : '' }}</b></div>
+                                        <div class="ck-just-l full"><span>Revisión</span><b>{{ $j->estadoLabel() }} por <x-ui.usuario :u="$j->revisor" vacio="—" /> el {{ $j->revisada_en->setTimezone($tz)->translatedFormat('d M H:i') }}{{ $j->nota_revision ? ': '.$j->nota_revision : '' }}</b></div>
                                     @endif
                                 </div>
 
@@ -270,7 +270,7 @@
                                                 <small>
                                                     @if ($p->method === 'manual')Manual · {{ $p->note }}{{ $p->creadaPor ? ' · '.$p->creadaPor->name : '' }}
                                                     @else Huella{{ $p->confidence !== null ? ' '.$p->confidence.'%' : '' }}{{ $p->device ? ' · '.$p->device->name : '' }}@endif
-                                                    @if ($p->voided_at) · Anulada por {{ $p->anuladaPor?->name }}: {{ $p->void_reason }}@endif
+                                                    @if ($p->voided_at) · Anulada por <x-ui.usuario :u="$p->anuladaPor" />: {{ $p->void_reason }}@endif
                                                 </small>
                                             </span>
                                             @if (! $p->voided_at && $puedeGestionar)

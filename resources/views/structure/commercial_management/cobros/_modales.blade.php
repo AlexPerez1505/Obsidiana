@@ -108,7 +108,7 @@
                     <p>Si es el mismo pago, toca «Es este» y apruébalo con tu {{ $conPinCobro ? 'NIP' : 'contraseña' }} aquí mismo; no lo registres otra vez.</p>
                     @foreach ($porAprobar as $s)
                         <div class="cb-dup-fila" data-dup-monto="{{ (float) $s->monto }}">
-                            <span><b>${{ number_format((float) $s->monto, 2) }}</b> · {{ $s->metodoLabel() }} · {{ $s->fecha->format('d/m/Y') }} · {{ $s->subidoPor?->name ?? '—' }}</span>
+                            <span><b>${{ number_format((float) $s->monto, 2) }}</b> · {{ $s->metodoLabel() }} · {{ $s->fecha->format('d/m/Y') }} · <x-ui.usuario :u="$s->subidoPor" vacio="—" /></span>
                             <button type="button" class="erp-btn ghost sm" data-dup-aprobar="{{ $s->id }}">Es este</button>
                             <div class="cb-dup-nip" data-dup-nip="{{ $s->id }}" hidden>
                                 <input type="password" name="nip" form="cbAprobar{{ $s->id }}" autocomplete="off"

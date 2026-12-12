@@ -146,7 +146,7 @@
                             <a class="es-post-link" href="{{ route('marketing.espacios.publicacion', [$espacio, $p]) }}">
                                 <span class="es-ico" style="background: {{ $p->tipo === 'material' ? '#64748b' : $espacio->color }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">{!! $icono[$p->tipo] !!}</svg></span>
                                 <span class="es-item-t">
-                                    <b>{{ $p->autor?->name ?? 'Alguien' }} publicó {{ $nombreTipo[$p->tipo] }}: {{ $p->titulo }}</b>
+                                    <b><x-ui.usuario :u="$p->autor" vacio="Alguien" /> publicó {{ $nombreTipo[$p->tipo] }}: {{ $p->titulo }}</b>
                                     <small>{{ $p->created_at->translatedFormat('j M, H:i') }}@if ($p->vence_en) · entrega {{ $p->vence_en->translatedFormat('D j M, H:i') }}@endif @if ($p->comentarios_count) · {{ $p->comentarios_count }} {{ $p->comentarios_count === 1 ? 'comentario' : 'comentarios' }}@endif</small>
                                 </span>
                                 @if ($t = $misEntregas->get($p->id))@include('structure.gestion_marketing.espacios._chip', ['t' => $t])@endif
@@ -463,7 +463,7 @@
             <div class="es-muted" style="display:grid; grid-template-columns:120px 1fr; gap:6px 10px; font-size:13px">
                 <span>Responsables</span><span style="color:var(--text)">{{ $responsables->pluck('name')->implode(', ') ?: '—' }}</span>
                 <span>Miembros</span><span style="color:var(--text)">{{ $miembros->count() }}</span>
-                <span>Creado</span><span style="color:var(--text)">{{ $espacio->created_at->translatedFormat('j \d\e F Y') }}@if ($espacio->creador) por {{ $espacio->creador->name }}@endif</span>
+                <span>Creado</span><span style="color:var(--text)">{{ $espacio->created_at->translatedFormat('j \d\e F Y') }}@if ($espacio->creador) por <x-ui.usuario :u="$espacio->creador" />@endif</span>
                 @if ($gestiona && $espacio->codigo_activo)<span>Código</span><span class="es-codigo" style="font-size:16px">{{ $espacio->codigo }}</span>@endif
             </div>
             <div class="es-acciones" style="margin-top:16px"><button type="button" class="btn btn--ghost" onclick="this.closest('dialog').close()">Cerrar</button></div>

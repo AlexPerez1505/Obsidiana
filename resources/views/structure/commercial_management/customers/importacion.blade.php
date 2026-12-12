@@ -25,7 +25,7 @@
             <div style="min-width:0;">
                 <div class="imp-archivo">{{ $imp->archivo_nombre }}</div>
                 <div class="muted" style="font-size:12.5px;">
-                    Subido por {{ $imp->usuario?->name ?? '—' }} el {{ $imp->created_at->format('d/m/Y H:i') }}
+                    Subido por <x-ui.usuario :u="$imp->usuario" vacio="—" /> el {{ $imp->created_at->format('d/m/Y H:i') }}
                     @if ($imp->importada_en) · importado el {{ $imp->importada_en->format('d/m/Y H:i') }} @endif
                 </div>
             </div>

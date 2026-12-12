@@ -129,7 +129,7 @@
             @if ($movimiento->reference)
                 <div><dt>Referencia</dt><dd>{{ $movimiento->reference }}</dd></div>
             @endif
-            <div><dt><span class="mv-dato-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.5"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Registrado por</dt><dd>{{ $movimiento->creator?->name ?: '—' }}</dd></div>
+            <div><dt><span class="mv-dato-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.5"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Registrado por</dt><dd><x-ui.usuario :u="$movimiento->creator" vacio="—" /></dd></div>
         </dl>
 
         @if ($movimiento->notes)
@@ -302,7 +302,7 @@
                 <x-ui.card>
                     <x-ui.section-title style="margin:0 0 10px;">Firma</x-ui.section-title>
                     <img src="{{ $movimiento->signatureUrl() }}" alt="Firma digital" class="mv-firma">
-                    <p class="muted mv-firma-quien">{{ $movimiento->creator?->name ?: 'Quien registró' }}</p>
+                    <p class="muted mv-firma-quien"><x-ui.usuario :u="$movimiento->creator" vacio="Quien registró" /></p>
                 </x-ui.card>
             @endif
 

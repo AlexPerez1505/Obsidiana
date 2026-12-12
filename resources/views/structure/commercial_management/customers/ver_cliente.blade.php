@@ -27,7 +27,7 @@
                 <p class="vc-meta">
                     {{ $customer->tipoEquipo?->name ?? 'Sin tipo de equipo' }}
                     <span class="vc-sep">·</span>
-                    {{ $customer->asesor?->name ?? 'Sin asesor' }}
+                    <x-ui.usuario :u="$customer->asesor" vacio="Sin asesor" />
                 </p>
                 <div class="vc-badges">
                     @if ($customer->esProspecto())
@@ -123,7 +123,7 @@
                 <dl class="vc-rows">
                     <div>
                         <dt>Asesor asignado</dt>
-                        <dd class="{{ $customer->asesor ? '' : 'vc-empty' }}">{{ $customer->asesor?->name ?? 'Sin asesor' }}</dd>
+                        <dd class="{{ $customer->asesor ? '' : 'vc-empty' }}"><x-ui.usuario :u="$customer->asesor" vacio="Sin asesor" /></dd>
                     </div>
                     <div>
                         <dt>Tipo de equipo</dt>
@@ -206,7 +206,7 @@
                             </div>
                             @if ($s->nota)<div class="sg-s">{{ $s->nota }}</div>@endif
                             <div class="sg-s">
-                                Responsable: {{ $s->responsable?->name ?? '—' }}
+                                Responsable: <x-ui.usuario :u="$s->responsable" vacio="—" />
                                 {{ $s->origen === 'agenda' ? ' · creado desde la agenda' : '' }}
                                 @if ($puedeAgenda && $acceso->nivelSeguimiento($s, auth()->user()) === 'completo')
                                     · <a href="{{ route('agenda.index', ['item' => $s->llaveAgenda()]) }}">Ver en agenda</a>
@@ -314,7 +314,7 @@
                                             @if ($s->cancelado())
                                                 cancelado el {{ $s->cancelado_en?->format('d/m/Y') }}
                                             @else
-                                                hecho el {{ $s->hecho_en?->format('d/m/Y') }} por {{ $s->hechoPor?->name ?? '—' }}
+                                                hecho el {{ $s->hecho_en?->format('d/m/Y') }} por <x-ui.usuario :u="$s->hechoPor" vacio="—" />
                                             @endif
                                         </span>
                                     </div>

@@ -31,14 +31,14 @@
         @if ($j->estado === J::RECHAZADA || $j->estado === J::ACEPTADA)
             <div class="rh-card rh-pad rh-in js-rev js-{{ $tono }}" style="--i:2">
                 <b>{{ $j->estado === J::ACEPTADA ? 'RH aceptó tu justificación' : 'RH no aceptó tu justificación' }}</b>
-                <span class="rh-sub">{{ $j->revisor?->name }} · {{ $j->revisada_en?->setTimezone($tz)->translatedFormat('d M H:i') }}</span>
+                <span class="rh-sub"><x-ui.usuario :u="$j->revisor" /> · {{ $j->revisada_en?->setTimezone($tz)->translatedFormat('d M H:i') }}</span>
                 @if ($j->nota_revision)<p>“{{ $j->nota_revision }}”</p>@endif
                 @if ($j->motivo)<div class="js-tu"><span>Lo que escribiste</span>{{ $j->motivo }}</div>@endif
             </div>
         @else
             <form method="POST" action="{{ route('asistencia.justificar.responder', $j) }}" class="rh-card rh-pad rh-form rh-in js-form" style="--i:2">@csrf
                 <h3 class="rh-h">{{ $j->estado === J::RESPONDIDA ? 'Tu respuesta (puedes corregirla mientras RH no la revise)' : '¿Qué pasó?' }}</h3>
-                <p class="rh-sub" style="margin:4px 0 14px;">{{ $j->solicitante?->name ?? 'RH' }} te pidió explicar este día. Escribe el motivo y, si la recuerdas, la hora real.</p>
+                <p class="rh-sub" style="margin:4px 0 14px;"><x-ui.usuario :u="$j->solicitante" vacio="RH" /> te pidió explicar este día. Escribe el motivo y, si la recuerdas, la hora real.</p>
 
                 <label>Motivo
                     <textarea name="motivo" rows="4" maxlength="1000" required placeholder="Ej. Salí a una entrega y ya no regresé a la oficina; el lector no tenía luz…">{{ old('motivo', $j->motivo) }}</textarea>

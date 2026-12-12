@@ -218,7 +218,7 @@
             <div><dt>Condición</dt><dd>{{ ucfirst($pieza->condicion) }}</dd></div>
             <div><dt>Entró al proceso</dt><dd>{{ ($paso->iniciado_en ?? $paso->created_at)?->format('d/m/Y') ?? '—' }}</dd></div>
             <div><dt>Lleva</dt><dd>{{ $paso->diasDetenida() === 0 ? 'Menos de un día' : $paso->diasDetenida().' día(s)' }}</dd></div>
-            <div><dt>Responsable</dt><dd>{{ $paso->responsable?->name ?: 'Sin asignar' }}</dd></div>
+            <div><dt>Responsable</dt><dd><x-ui.usuario :u="$paso->responsable" vacio="Sin asignar" /></dd></div>
         </dl>
 
         @if ($paso->motivo)
@@ -407,7 +407,7 @@
                                 <div class="pv-avance-txt">
                                     <div class="pv-avance-cab">
                                         <b>{{ $avance->created_at->translatedFormat('l d/m/Y') }}</b>
-                                        <span>{{ $avance->created_at->format('H:i') }} · {{ $avance->autor?->name ?? 'Sin nombre' }}</span>
+                                        <span>{{ $avance->created_at->format('H:i') }} · <x-ui.usuario :u="$avance->autor" vacio="Sin nombre" /></span>
                                     </div>
                                     @if ($avance->nota)
                                         <p class="pv-avance-nota">{{ $avance->nota }}</p>
@@ -446,7 +446,7 @@
                             @if ($p->terminado_en)
                                 <span class="q">
                                     {{ $p->terminado_en->format('d/m/Y') }}
-                                    @if ($p->cerradoPor) · {{ $p->cerradoPor->name }} @endif
+                                    @if ($p->cerradoPor) · <x-ui.usuario :u="$p->cerradoPor" /> @endif
                                 </span>
                             @endif
                         </span>

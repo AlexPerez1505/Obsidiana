@@ -68,7 +68,7 @@
                                 <span class="badge {{ $r->prioridadBadge() }}">{{ $r->prioridadLabel() }}</span>
                                 @if ($r->es_seguridad)<span class="badge badge--danger">Seguridad</span>@endif
                             </td>
-                            <td>{{ $r->responsable?->name ?? '—' }}</td>
+                            <td><x-ui.usuario :u="$r->responsable" vacio="—" /></td>
                         </tr>
                     @empty
                         <tr><td colspan="7"><div class="empty-state">

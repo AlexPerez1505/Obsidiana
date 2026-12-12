@@ -97,7 +97,7 @@
                 <p class="campo-nota" style="margin:10px 0 0;">Toca un nombre para darle o quitarle permisos solo a él.</p>
                 <div class="pm-usuarios">
                     @foreach ($role->users as $u)
-                        <a href="{{ route('configuracion.roles.usuario.edit', [$role, $u]) }}" class="pm-usuario link">{{ $u->name }}</a>
+                        <a href="{{ route('configuracion.roles.usuario.edit', [$role, $u]) }}" class="pm-usuario link"><x-ui.usuario :u="$u" /></a>
                     @endforeach
                 </div>
             @endif

@@ -87,9 +87,9 @@
                 <span class="resumen-label">Responsable</span>
                 <span class="resumen-value" style="font-weight:700;">
                     @if($service->service_type === 'interno')
-                        {{ $service->internalTechnician?->name ?? '—' }}
+                        <x-ui.usuario :u="$service->internalTechnician" vacio="—" />
                     @else
-                        {{ $service->externalTechnician?->name ?? '—' }}
+                        <x-ui.usuario :u="$service->externalTechnician" vacio="—" />
                     @endif
                 </span>
             </div>

@@ -83,7 +83,7 @@
             <div class="card-head"><h3>Seguimiento</h3></div>
             @if ($s->atendidaPor)
                 <p class="campo-nota" style="margin-top:0;">
-                    Último cambio por {{ $s->atendidaPor->name }} el {{ $s->atendida_en?->format('d/m/Y H:i') }}.
+                    Último cambio por <x-ui.usuario :u="$s->atendidaPor" /> el {{ $s->atendida_en?->format('d/m/Y H:i') }}.
                 </p>
             @endif
             @can('tienda.atender')

@@ -45,7 +45,7 @@
                                 <tr>
                                     <td>{{ ($imp->importada_en ?? $imp->created_at)->format('d/m/Y H:i') }}</td>
                                     <td style="max-width:220px; overflow:hidden; text-overflow:ellipsis;">{{ $imp->archivo_nombre }}</td>
-                                    <td>{{ $imp->usuario?->name ?? '—' }}</td>
+                                    <td><x-ui.usuario :u="$imp->usuario" vacio="—" /></td>
                                     <td><span class="badge {{ $imp->importada() ? 'badge--ok' : 'badge--plain' }}">{{ $imp->estadoLabel() }}</span></td>
                                     <td class="n">{{ $imp->importada() ? number_format($imp->creados) : '—' }}</td>
                                     <td class="n">{{ number_format($imp->duplicados) }}</td>

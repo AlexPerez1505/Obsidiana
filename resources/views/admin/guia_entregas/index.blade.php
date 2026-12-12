@@ -31,7 +31,7 @@
                     <td><span class="ge-badge">{{ ucfirst($guia->estado) }}</span></td>
                     <td>{{ $guia->fecha_entrega?->format('Y-m-d') }}</td>
                     <td><div class="ge-series">@forelse($guia->seriales->take(3) as $serial)<span>{{ $serial->no_serie }}</span>@empty—@endforelse @if($guia->seriales->count()>3)<span>+{{ $guia->seriales->count()-3 }}</span>@endif</div></td>
-                    <td>{{ $guia->destinatario ?: '—' }}</td><td>{{ $guia->creador?->name ?: '—' }}</td>
+                    <td>{{ $guia->destinatario ?: '—' }}</td><td><x-ui.usuario :u="$guia->creador" vacio="—" /></td>
                     <td style="white-space:nowrap"><a class="ge-link" href="{{ route('admin.guia_entregas.show', $guia) }}">Ver</a>@can('entregas_guias.editar') <a class="ge-link" style="margin-left:10px" href="{{ route('admin.guia_entregas.edit', $guia) }}">Editar</a>@endcan</td>
                 </tr>
             @endforeach

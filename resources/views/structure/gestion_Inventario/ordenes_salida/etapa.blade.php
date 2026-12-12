@@ -61,7 +61,7 @@
                     <span class="et-num">{!! $e->terminada() ? '&#10003;' : $e->numero() !!}</span>
                     <span class="et-txt">
                         <b>{{ $e->nombre() }}</b>
-                        <small>{{ $e->asignadaA?->name ?? 'Sin responsable' }}</small>
+                        <small><x-ui.usuario :u="$e->asignadaA" vacio="Sin responsable" /></small>
                     </span>
                 </a>
             @endforeach
@@ -70,8 +70,8 @@
         <div class="et-resp">
             <div>
                 <div class="et-k">Responsable de {{ $etapa->nombre() }}</div>
-                <div class="et-v">{{ $etapa->asignadaA?->name ?? 'Nadie asignado' }}
-                    @if ($etapa->asignada_en)<small class="muted"> · asignó {{ $etapa->asignadaPor?->name ?? '—' }} el {{ $etapa->asignada_en->format('d/m/Y H:i') }}</small>@endif
+                <div class="et-v"><x-ui.usuario :u="$etapa->asignadaA" vacio="Nadie asignado" />
+                    @if ($etapa->asignada_en)<small class="muted"> · asignó <x-ui.usuario :u="$etapa->asignadaPor" vacio="—" /> el {{ $etapa->asignada_en->format('d/m/Y H:i') }}</small>@endif
                 </div>
                 <p class="muted et-desc">{{ E::DESCRIPCION[$etapa->etapa] }}</p>
             </div>
@@ -97,8 +97,8 @@
                 <div>
                     <div class="et-sello">Terminada</div>
                     <p style="margin:6px 0 0;">
-                        La terminó <b>{{ $etapa->terminadaPor?->name ?? '—' }}</b> el {{ $etapa->terminada_en?->format('d/m/Y H:i') }}.
-                        @if ($etapa->editada_en)<span class="muted">Corregida por {{ $etapa->editadaPor?->name }} el {{ $etapa->editada_en->format('d/m/Y H:i') }}.</span>@endif
+                        La terminó <b><x-ui.usuario :u="$etapa->terminadaPor" vacio="—" /></b> el {{ $etapa->terminada_en?->format('d/m/Y H:i') }}.
+                        @if ($etapa->editada_en)<span class="muted">Corregida por <x-ui.usuario :u="$etapa->editadaPor" /> el {{ $etapa->editada_en->format('d/m/Y H:i') }}.</span>@endif
                     </p>
                 </div>
                 @if ($puedeCorregir)

@@ -51,7 +51,7 @@
                                 <div style="color:var(--muted); font-size:12px;">{{ $equipment?->model_text ?? '—' }} · {{ $equipment?->serial_number ?? '—' }}</div>
                             </td>
                             <td>
-                                <div>{{ $service->externalTechnician?->name ?? '—' }}</div>
+                                <div><x-ui.usuario :u="$service->externalTechnician" vacio="—" /></div>
                                 @if ($service->externalTechnician?->company)
                                     <div style="color:var(--muted); font-size:12px;">{{ $service->externalTechnician->company }}</div>
                                 @endif

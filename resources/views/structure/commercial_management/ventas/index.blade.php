@@ -165,7 +165,7 @@
                                 </div></div></td>
                             <td><div class="vd-cell"><span class="vd-cell-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3"/><path d="M5 20c.8-3.3 3.1-5 7-5s6.2 1.7 7 5"/></svg></span><span class="vd-cell-content">{{ $v->customer?->nombre }} {{ $v->customer?->apellido }}</span></div></td>
                             {{-- Quién hizo la venta. --}}
-                            <td>{{ $v->seller?->name ?: '—' }}</td>
+                            <td><x-ui.usuario :u="$v->seller" vacio="—" /></td>
                             <td style="text-transform:capitalize;">{{ $v->modalidad }}@if($v->modalidad === 'financiamiento') · {{ $v->num_meses }}m @endif</td>
                             <td class="erp-strong"><div class="vd-cell"><span class="vd-cell-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><span class="vd-cell-content">${{ number_format($v->total, 2) }}</span></div></td>
                             <td><span class="erp-badge {{ $badge }}"><span class="dot"></span>{{ $v->estadoLabel() }}</span></td>
@@ -259,7 +259,7 @@
                 <dl>
                     <div>
                         <dt>Asesor</dt>
-                        <dd>{{ $v->seller?->name ?: '—' }}</dd>
+                        <dd><x-ui.usuario :u="$v->seller" vacio="—" /></dd>
                     </div>
                     <div>
                         <dt>Total</dt>

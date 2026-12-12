@@ -56,7 +56,7 @@
                         </td>
                         <td>
                             <div>{{ $r->vehicle ? $r->vehicle->plate_number.' · '.trim($r->vehicle->brand.' '.$r->vehicle->model) : 'Sin vehículo' }}</div>
-                            <div class="rt-sub">{{ $r->chofer?->name ?? 'Sin chofer' }}</div>
+                            <div class="rt-sub"><x-ui.usuario :u="$r->chofer" vacio="Sin chofer" /></div>
                         </td>
                         <td style="min-width:150px;">
                             <div class="rt-riel"><span style="width:{{ $av['pct'] }}%"></span></div>

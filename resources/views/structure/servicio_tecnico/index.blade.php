@@ -87,8 +87,8 @@
                                 @if ($o->guia_entrada)<span class="st-sub">Guía {{ $o->guia_entrada }}</span>@endif</td>
                             <td>{{ $o->equipo?->nombre() }}<span class="st-sub">{{ $o->equipo?->serie ? 'Serie '.$o->equipo->serie : 'Sin serie' }}</span></td>
                             <td>{{ $o->clienteTexto() }}</td>
-                            <td>{{ $o->receptor?->name ?? '—' }}</td>
-                            <td>{{ $o->ingeniero?->name ?? '—' }}</td>
+                            <td><x-ui.usuario :u="$o->receptor" vacio="—" /></td>
+                            <td><x-ui.usuario :u="$o->ingeniero" vacio="—" /></td>
                             <td><span class="badge badge--{{ $o->estadoTono() }}">{{ $o->estadoLabel() }}</span>
                                 @if ($o->estado_entrega === 'enviado')<span class="st-sub">Enviado</span>@endif</td>
                             @php [$ct, $cto] = $o->estadoCobro(); @endphp

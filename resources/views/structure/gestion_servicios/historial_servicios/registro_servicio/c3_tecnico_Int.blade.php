@@ -56,7 +56,7 @@
                                 @endphp
                                 <div class="tech-row {{ $index === 0 ? 'active' : '' }}" data-tech="{{ $index }}">
                                     <div style="display:flex; align-items:center; gap:12px;">
-                                        <div class="tech-avatar" style="background:var(--primary);">{{ $initials }}</div>
+                                        <div class="tech-avatar uf" style="background:var(--primary);">{{ $initials }}<x-ui.foto :u="$tech" /></div>
                                         <div>
                                             <div style="font-weight:700;">{{ $tech->name }}</div>
                                             <div class="muted" style="font-size:13px;">{{ $tech->email }}</div>

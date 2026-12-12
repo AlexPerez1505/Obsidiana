@@ -169,7 +169,7 @@
                     @else
                         <ul class="mkt-tl">
                             @foreach ($eventos as $ev)
-                                <li>{{ $ev->detalle }}<small>{{ $ev->created_at->format('d/m/Y H:i') }} · {{ $ev->usuario?->name ?? 'Sistema / cliente' }}</small></li>
+                                <li>{{ $ev->detalle }}<small>{{ $ev->created_at->format('d/m/Y H:i') }} · <x-ui.usuario :u="$ev->usuario" vacio="Sistema / cliente" /></small></li>
                             @endforeach
                         </ul>
                     @endif
@@ -225,7 +225,7 @@
                         <li><span class="k">Vigencia</span><span class="v">
                             {{ $campana->vigencia_inicio?->format('d/m/Y H:i') ?? 'Desde el envío' }} — {{ $campana->vigencia_fin?->format('d/m/Y H:i') ?? 'sin fecha' }}
                         </span></li>
-                        <li><span class="k">Creó</span><span class="v">{{ $campana->creador?->name }} · {{ $campana->created_at->format('d/m/Y') }}</span></li>
+                        <li><span class="k">Creó</span><span class="v"><x-ui.usuario :u="$campana->creador" /> · {{ $campana->created_at->format('d/m/Y') }}</span></li>
                     </ul>
                     <div style="margin-top:10px;">
                         @foreach ($productos as $p)

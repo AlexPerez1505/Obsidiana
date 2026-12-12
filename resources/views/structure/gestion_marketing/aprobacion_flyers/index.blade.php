@@ -250,7 +250,7 @@
                         <td>{{ $fecha }}</td>
                         <td>
                             <div style="display:flex;align-items:center;gap:8px;">
-                                <span class="avatar" style="background:{{ $uColor }};">{{ $initial }}</span>
+                                <span class="avatar uf" style="background:{{ $uColor }};">{{ $initial }}<x-ui.foto :u="$task->user" /></span>
                                 <span style="font-weight:600;">{{ $task->user?->name ?? '—' }}</span>
                             </div>
                         </td>

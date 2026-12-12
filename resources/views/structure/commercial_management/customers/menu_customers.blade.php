@@ -326,7 +326,7 @@
                         <td>{{ $fila['modelo']->telefono ?: '—' }}</td>
                         <td>{{ $fila['modelo']->gmail ?: '—' }}</td>
                         <td style="max-width:220px; white-space:normal;">{{ $fila['modelo']->direccion ?: '—' }}</td>
-                        <td>{{ $fila['asesor'] }}</td>
+                        <td><x-ui.usuario :u="$fila['modelo']->asesor" vacio="Sin asesor" /></td>
                         <td>{!! $botonSeguimiento($fila['modelo']) !!}</td>
                         <td>
                             <span class="badge {{ $fila['promo'] === '1' ? 'badge--ok' : '' }}">
@@ -426,7 +426,7 @@
                     <div><dt>Correo</dt><dd>{{ $fila['modelo']->gmail ?: '—' }}</dd></div>
                     <div><dt>Direccion</dt><dd>{{ $fila['modelo']->direccion ?: '—' }}</dd></div>
                     <div><dt>Congreso</dt><dd>{{ $fila['congreso'] ?: '—' }}</dd></div>
-                    <div><dt>Asesor</dt><dd>{{ $fila['asesor'] }}</dd></div>
+                    <div><dt>Asesor</dt><dd><x-ui.usuario :u="$fila['modelo']->asesor" vacio="Sin asesor" /></dd></div>
                     <div><dt>Seguimiento</dt><dd>{!! $botonSeguimiento($fila['modelo']) !!}</dd></div>
                     <div><dt>Promocion</dt><dd>{{ $fila['promo'] === '1' ? 'Si' : 'No' }}</dd></div>
                 </dl>

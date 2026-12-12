@@ -80,7 +80,7 @@
         <div id="en-curso-lista">
             @foreach ($inscripciones as $i)
                 <div class="bm-ins" data-id="{{ $i->id }}">
-                    <span><b>{{ $i->user->name }}</b> · {{ $i->device->name }}</span>
+                    <span><b><x-ui.usuario :u="$i->user" /></b> · {{ $i->device->name }}</span>
                     <span class="rh-sub" data-msg>{{ $i->message }}</span>
                     <span class="rh-bar" style="width:120px;"><i data-w="{{ round($i->step * 100 / 3) }}" style="--bc:var(--primary)"></i></span>
                     <form method="POST" action="{{ route('asistencia.biometria.inscripciones.cancelar', $i) }}" style="margin:0;">@csrf<button class="btn btn--ghost" type="submit" style="padding:4px 10px;">Cancelar</button></form>
@@ -96,7 +96,7 @@
             @php $activas = $u->huellas->where('status', 'active'); @endphp
             <div class="rh-acc rh-in" id="e{{ $u->id }}" style="--i:{{ min($i, 10) + 5 }}">
                 <div class="rh-acc-h">
-                    <div class="rh-acc-main"><div class="rh-acc-t">{{ $u->name }}</div><div class="rh-acc-s">{{ $u->checador_id ?: 'Sin no. de checador' }}</div></div>
+                    <div class="rh-acc-main"><div class="rh-acc-t"><x-ui.usuario :u="$u" /></div><div class="rh-acc-s">{{ $u->checador_id ?: 'Sin no. de checador' }}</div></div>
                     <div class="rh-acc-side">
                         @if ($activas->count())<span class="rh-chip ok">{{ $activas->count() }} huella(s)</span>@else<span class="rh-chip warn">Sin huella</span>@endif
                     </div>

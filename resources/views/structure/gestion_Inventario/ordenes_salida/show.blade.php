@@ -57,7 +57,7 @@
         <dl class="os-datos">
             <div><dt>Venta</dt><dd>{{ $venta?->folio ?? '—' }}</dd></div>
             <div class="os-dato-ancho"><dt>Cliente</dt><dd>{{ $cliente }}</dd></div>
-            <div><dt>Asesor</dt><dd>{{ $venta?->seller?->name ?? '—' }}</dd></div>
+            <div><dt>Asesor</dt><dd><x-ui.usuario :u="$venta?->seller" vacio="—" /></dd></div>
             @if ($venta?->customer?->direccion)
                 <div class="os-dato-todo"><dt>Dirección de entrega</dt><dd>{{ $venta->customer->direccion }}</dd></div>
             @endif
@@ -134,7 +134,7 @@
                                         </form>
                                     @else
                                         <span class="os-item-prep {{ $item->asignadoA ? '' : 'is-vacio' }}">
-                                            Prepara: <b>{{ $item->asignadoA?->name ?? 'sin asignar' }}</b>
+                                            Prepara: <b><x-ui.usuario :u="$item->asignadoA" vacio="sin asignar" /></b>
                                         </span>
                                     @endif
                                 </div>
@@ -223,9 +223,9 @@
                     <x-ui.section-title style="margin:0 0 10px;">Salida firmada</x-ui.section-title>
                     <p class="muted" style="margin:0 0 12px; font-size:13px;">
                         Salió el {{ $orden->entregada_en?->format('d/m/Y H:i') }}.
-                        Entregó {{ $orden->entregadaPor?->name ?? 'almacén' }}; recibió <b>{{ $orden->recibe_nombre }}</b>.
+                        Entregó <x-ui.usuario :u="$orden->entregadaPor" vacio="almacén" />; recibió <b>{{ $orden->recibe_nombre }}</b>.
                         @if ($orden->preparada_en)
-                            Preparada por {{ $orden->preparadaPor?->name ?? '—' }} el {{ $orden->preparada_en->format('d/m/Y H:i') }}.
+                            Preparada por <x-ui.usuario :u="$orden->preparadaPor" vacio="—" /> el {{ $orden->preparada_en->format('d/m/Y H:i') }}.
                         @endif
                     </p>
                     <div class="os-firmas">
@@ -299,7 +299,7 @@
                         </p>
                     @else
                         <p class="muted" style="margin:0 0 12px; font-size:13px;">
-                            Lista para salir: la preparó {{ $orden->preparadaPor?->name ?? '—' }}
+                            Lista para salir: la preparó <x-ui.usuario :u="$orden->preparadaPor" vacio="—" />
                             el {{ $orden->preparada_en?->format('d/m/Y H:i') }}.
                             Ahora firma quien entrega y quien se lleva el equipo.
                         </p>

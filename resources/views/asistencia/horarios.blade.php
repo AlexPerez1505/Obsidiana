@@ -56,7 +56,7 @@
                 <div class="rh-acc-h">
                     <label class="hr-sel rh-noacc" title="Marcar para aplicar el horario de arriba"><input type="checkbox" name="user_ids[]" value="{{ $u->id }}" form="form-masivo" aria-label="Marcar a {{ $u->name }}"></label>
                     <div class="rh-acc-main">
-                        <div class="rh-acc-t">{{ $u->name }}</div>
+                        <div class="rh-acc-t"><x-ui.usuario :u="$u" /></div>
                         <div class="rh-acc-s">{{ $h ? $h->resumen() : 'Sin horario asignado' }}</div>
                     </div>
                     <div class="rh-acc-side">

@@ -104,7 +104,7 @@
                 <div class="doc-head"><h3>Datos</h3></div>
 
                 <div class="doc-par"><span class="k">Modalidad</span><span class="v">{{ ucfirst($cotizacion->modalidad) }}</span></div>
-                <div class="doc-par"><span class="k">Atendió</span><span class="v">{{ $cotizacion->seller?->name ?: '—' }}</span></div>
+                <div class="doc-par"><span class="k">Atendió</span><span class="v"><x-ui.usuario :u="$cotizacion->seller" vacio="—" /></span></div>
                 @if ($cotizacion->lugar_propuesta)
                     <div class="doc-par"><span class="k">Congreso</span><span class="v">{{ $cotizacion->lugar_propuesta }}</span></div>
                 @endif

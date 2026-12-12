@@ -714,3 +714,16 @@
             .kpi-chart--dona { margin-left:0; }
             .kpi-barra small, .kpi-eje { display:none; }
         }
+
+/* ===== Usuario con foto (<x-ui.usuario>) ===== */
+.usr { display:inline-flex; align-items:center; gap:7px; vertical-align:middle; max-width:100%; line-height:1.2; }
+.usr-av { position:relative; flex:0 0 auto; width:24px; height:24px; border-radius:50%; overflow:hidden; display:inline-grid; place-items:center;
+  background:var(--primary-soft, #e0ecff); color:var(--primary, #2563eb); font-size:10px; font-weight:700; font-style:normal; }
+.usr-av i { font-style:normal; }
+.usr-av img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.usr-n { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.usr--xs .usr-av { width:18px; height:18px; font-size:8px; }
+.usr--md .usr-av { width:32px; height:32px; font-size:12px; }
+.usr--lg .usr-av { width:44px; height:44px; font-size:15px; }
+.uf { position:relative; overflow:hidden; }
+.uf > .uf-img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:inherit; }

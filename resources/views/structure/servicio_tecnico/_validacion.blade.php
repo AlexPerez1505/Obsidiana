@@ -10,7 +10,7 @@
 <x-ui.card style="margin-top:18px;" id="validacion">
     <div class="st-sec-cab">
         <h3>{{ $o->sin_reparar || $o->estado === OSv::RECHAZADA ? 'Devolución' : 'Validación técnica' }}</h3>
-        @if ($o->validada_en)<span class="badge badge--ok">Validada {{ $o->validada_en->format('d/m/Y H:i') }} · {{ $o->validador?->name }}</span>@endif
+        @if ($o->validada_en)<span class="badge badge--ok">Validada {{ $o->validada_en->format('d/m/Y H:i') }} · <x-ui.usuario :u="$o->validador" /></span>@endif
     </div>
 
     {{-- Presupuesto rechazado: devolver sin reparar --}}
@@ -104,7 +104,7 @@
             <div class="ps-cab">
                 <div><b>{{ $v->aprobada() ? 'Pasó' : 'No pasó' }}</b>
                     <span class="badge {{ $v->aprobada() ? 'badge--ok' : 'badge--danger' }}" style="margin-left:6px;">{{ $v->aprobada() ? 'Aprobada' : 'Regresó al ingeniero' }}</span>
-                    <span class="st-sub">{{ $v->validador?->name }} · {{ $v->created_at?->format('d/m/Y H:i') }}</span></div>
+                    <span class="st-sub"><x-ui.usuario :u="$v->validador" /> · {{ $v->created_at?->format('d/m/Y H:i') }}</span></div>
                 @if ($v->firma_path)<img src="{{ route('st.validaciones.firma', [$o, $v]) }}" alt="Firma" style="max-height:48px;">@endif
             </div>
             <table class="st-tabla" style="margin-top:8px;">

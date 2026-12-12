@@ -183,7 +183,7 @@
                         <div class="rs-ev">
                             <span class="h">{{ $i->created_at->format('H:i') }}</span>
                             <span><b style="color:var(--danger)">{{ $i->tipoLabel() }}</b>@if ($i->descripcion) — {{ $i->descripcion }}@endif
-                                <em>· {{ $i->usuario?->name }} · {{ $i->resuelta_en ? 'resuelta' : 'abierta' }}</em>
+                                <em>· <x-ui.usuario :u="$i->usuario" /> · {{ $i->resuelta_en ? 'resuelta' : 'abierta' }}</em>
                                 @if ($i->fotoUrl()) · <a href="{{ $i->fotoUrl() }}" target="_blank">foto</a>@endif</span>
                         </div>
                     @endforeach
@@ -197,7 +197,7 @@
                     @forelse ($ruta->eventos->sortByDesc('ocurrio_en') as $ev)
                         <div class="rs-ev">
                             <span class="h">{{ $ev->ocurrio_en->format('d/m H:i') }}</span>
-                            <span>{{ $ev->detalle ?? $ev->tipo }}@if ($ev->usuario) <em>· {{ $ev->usuario->name }}</em>@endif</span>
+                            <span>{{ $ev->detalle ?? $ev->tipo }}@if ($ev->usuario) <em>· <x-ui.usuario :u="$ev->usuario" /></em>@endif</span>
                         </div>
                     @empty
                         <div class="rs-par-s" style="padding:14px 16px;">Sin eventos todavía.</div>

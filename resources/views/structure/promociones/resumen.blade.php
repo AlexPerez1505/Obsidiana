@@ -97,7 +97,7 @@
                         <ul class="mk-tl">
                             @foreach ($actividad as $e)
                                 <li>{{ $e->detalle }}@if($e->campana)<span class="mk-muted"> · {{ $e->campana->nombre }}</span>@endif
-                                    <small>{{ $e->created_at->diffForHumans() }} · {{ $e->usuario?->name ?? 'Sistema / cliente' }}</small></li>
+                                    <small>{{ $e->created_at->diffForHumans() }} · <x-ui.usuario :u="$e->usuario" vacio="Sistema / cliente" /></small></li>
                             @endforeach
                         </ul>
                     @endif

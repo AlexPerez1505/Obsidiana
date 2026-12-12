@@ -421,7 +421,7 @@
                                 </span>
 
                                 @if ($task->user)
-                                    <span class="kanban-avatar" style="background:{{ $userColor }};">{{ $initial }}</span>
+                                    <span class="kanban-avatar uf" style="background:{{ $userColor }};">{{ $initial }}<x-ui.foto :u="$task->user" /></span>
                                     <span class="kanban-assign">{{ $task->user->name }}</span>
                                 @endif
 

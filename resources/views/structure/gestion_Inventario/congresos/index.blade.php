@@ -440,7 +440,7 @@
                     @else
                         @foreach ($usuariosAsignados as $u)
                             <div class="cgx-user-row">
-                                <span class="cgx-user-avatar">{{ mb_strtoupper(mb_substr($u->name, 0, 2)) }}</span>
+                                <span class="cgx-user-avatar uf">{{ mb_strtoupper(mb_substr($u->name, 0, 2)) }}<x-ui.foto :u="$u" /></span>
                                 <div class="cgx-user-info">
                                     <p class="cgx-user-nombre">{{ $u->name }}</p>
                                     <p class="cgx-user-rol">{{ $u->email }}</p>

@@ -83,7 +83,7 @@
             <span><button type="button" class="cot-link nr-link" data-gente-todos>Todos</button> · <button type="button" class="cot-link nr-link" data-gente-nadie>Ninguno</button></span>
         </div>
         @forelse ($usuarios as $u)
-            <label><input type="checkbox" name="user_ids[]" value="{{ $u->id }}" @checked(in_array($u->id, $ids))> {{ $u->name }}</label>
+            <label><input type="checkbox" name="user_ids[]" value="{{ $u->id }}" @checked(in_array($u->id, $ids))> <x-ui.usuario :u="$u" /></label>
         @empty
             <span class="rh-sub">No hay personas activas para elegir.</span>
         @endforelse

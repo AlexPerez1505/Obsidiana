@@ -257,7 +257,7 @@
                         <div class="t">{{ $b->descripcion }}</div>
                         <div class="s">
                             {{ $b->created_at->format('d/m/Y H:i') }}
-                            @if ($b->user) · {{ $b->user->name }} @endif
+                            @if ($b->user) · <x-ui.usuario :u="$b->user" /> @endif
                         </div>
                     </div>
                 @empty

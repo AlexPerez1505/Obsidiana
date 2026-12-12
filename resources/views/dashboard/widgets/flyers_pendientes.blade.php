@@ -15,7 +15,7 @@
                 <a href="{{ route('marketing.aprobacion_flyers.index') }}" class="dw-fila">
                     <span class="dw-fila-txt">
                         <span class="dw-fila-t">{{ $tarea->title }}</span>
-                        <span class="dw-fila-s">{{ $tarea->user?->name ?? 'Sin responsable' }} · {{ $tarea->category ?: 'Sin categoría' }}</span>
+                        <span class="dw-fila-s"><x-ui.usuario :u="$tarea->user" vacio="Sin responsable" /> · {{ $tarea->category ?: 'Sin categoría' }}</span>
                     </span>
                     <span class="badge">En revisión</span>
                 </a>
