@@ -18,6 +18,8 @@ class Task extends Model
         'publicacion_id',
         'entregado_at',
         'entrega_archivos',
+        'calificacion',
+        'respuesta',
         'title',
         'description',
         'task_description',
@@ -52,6 +54,7 @@ class Task extends Model
             'approval_checklist' => 'array',
             'entregado_at' => 'datetime',
             'entrega_archivos' => 'array',
+            'calificacion' => 'float',
         ];
     }
 
@@ -87,6 +90,7 @@ class Task extends Model
     public function estadoEntrega(): string
     {
         return match (true) {
+            filled($this->respuesta) => 'respondida',
             $this->status === 'completada' => 'aprobada',
             $this->status === 'revision' => 'entregada',
             $this->status === 'pendiente' && filled($this->rejection_comment) => 'devuelta',
@@ -108,7 +112,28 @@ class Task extends Model
         'entregada' => 'Entregada',
         'devuelta' => 'Devuelta',
         'aprobada' => 'Aprobada',
+        'respondida' => 'Respondida',
     ];
+
+    /** Entregada (o respondida) después de la fecha límite: «Entregado con retraso». */
+    public function entregadaTarde(): bool
+    {
+        $vence = $this->publicacion?->vence_en;
+
+        return $vence !== null && $this->entregado_at !== null && $this->entregado_at->gt($vence);
+    }
+
+    /** «9 / 10», «9» o null. */
+    public function calificacionTexto(): ?string
+    {
+        if ($this->calificacion === null) {
+            return null;
+        }
+        $n = rtrim(rtrim(number_format($this->calificacion, 1, '.', ''), '0'), '.');
+        $max = $this->publicacion?->puntos;
+
+        return $max ? $n.'/'.$max : $n;
+    }
 
     /**
      * Responsable asignado.

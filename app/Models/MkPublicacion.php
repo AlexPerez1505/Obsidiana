@@ -15,16 +15,40 @@ class MkPublicacion extends Model
     protected $table = 'mk_publicaciones';
 
     protected $fillable = [
-        'espacio_id', 'modulo_id', 'tipo', 'titulo', 'instrucciones', 'adjuntos', 'vence_en',
-        'categoria', 'plataformas', 'prioridad', 'revisor_id', 'orden', 'created_by',
+        'espacio_id', 'modulo_id', 'tipo', 'estado', 'publicar_en', 'titulo', 'instrucciones', 'adjuntos', 'vence_en',
+        'puntos', 'pregunta_tipo', 'opciones', 'ver_respuestas',
+        'categoria', 'plataformas', 'prioridad', 'revisor_id', 'asignados', 'orden', 'created_by',
     ];
 
     protected function casts(): array
     {
-        return ['adjuntos' => 'array', 'plataformas' => 'array', 'vence_en' => 'datetime'];
+        return ['adjuntos' => 'array', 'plataformas' => 'array', 'vence_en' => 'datetime', 'publicar_en' => 'datetime',
+            'opciones' => 'array', 'asignados' => 'array', 'ver_respuestas' => 'boolean', 'puntos' => 'integer'];
     }
 
-    public const TIPOS = ['tarea' => 'Tarea', 'material' => 'Material', 'aviso' => 'Aviso'];
+    public const TIPOS = ['tarea' => 'Tarea', 'pregunta' => 'Pregunta', 'material' => 'Material', 'aviso' => 'Aviso'];
+
+    /** Lo que ya ven los miembros (los borradores y lo programado solo lo ven los responsables). */
+    public function scopePublicadas(\Illuminate\Database\Eloquent\Builder $q): \Illuminate\Database\Eloquent\Builder
+    {
+        return $q->where('estado', 'publicada');
+    }
+
+    public function publicada(): bool
+    {
+        return $this->estado === 'publicada';
+    }
+
+    /** Tarea o pregunta: se asigna y cada persona entrega o responde. */
+    public function asignable(): bool
+    {
+        return in_array($this->tipo, ['tarea', 'pregunta'], true);
+    }
+
+    public function esPregunta(): bool
+    {
+        return $this->tipo === 'pregunta';
+    }
 
     public function espacio(): BelongsTo
     {

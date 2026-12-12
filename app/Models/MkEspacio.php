@@ -16,20 +16,54 @@ class MkEspacio extends Model
 {
     protected $table = 'mk_espacios';
 
-    protected $fillable = ['nombre', 'descripcion', 'color', 'archivado', 'es_general', 'created_by'];
+    protected $fillable = ['nombre', 'descripcion', 'color', 'tema', 'portada', 'codigo', 'codigo_activo', 'archivado', 'es_general', 'created_by'];
+
+    protected $attributes = ['codigo_activo' => true, 'archivado' => false, 'es_general' => false];
 
     protected function casts(): array
     {
-        return ['archivado' => 'boolean', 'es_general' => 'boolean'];
+        return ['archivado' => 'boolean', 'es_general' => 'boolean', 'codigo_activo' => 'boolean'];
     }
 
     /** Colores para la portada de cada espacio. */
     public const COLORES = ['#2563eb', '#7c3aed', '#db2777', '#ea580c', '#16a34a', '#0891b2', '#475569', '#b45309'];
 
+    /** Ilustraciones de la portada (dibujo de línea blanca a la derecha). */
+    public const TEMAS = [
+        'redes' => 'Redes sociales',
+        'diseno' => 'Diseño',
+        'video' => 'Video',
+        'foto' => 'Fotografía',
+        'evento' => 'Congreso / expo',
+        'campana' => 'Campaña',
+        'general' => 'General',
+    ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $e) {
+            $e->codigo ??= static::nuevoCodigo();
+        });
+    }
+
+    public static function nuevoCodigo(): string
+    {
+        do {
+            $c = strtolower(substr(str_shuffle('abcdefghjkmnpqrstuvwxyz23456789'), 0, 7));
+        } while (static::where('codigo', $c)->exists());
+
+        return $c;
+    }
+
+    public function portadaUrl(): ?string
+    {
+        return $this->portada ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->portada) : null;
+    }
+
     public function personas(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'mk_espacio_miembros', 'espacio_id', 'user_id')
-            ->withPivot('rol')->withTimestamps();
+            ->withPivot('rol', 'silenciado')->withTimestamps();
     }
 
     public function responsables(): BelongsToMany

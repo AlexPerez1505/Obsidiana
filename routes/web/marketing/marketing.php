@@ -75,7 +75,14 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
     Route::prefix('marketing/espacios')->name('marketing.espacios.')->controller(EspacioController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->middleware('can:marketing.editar')->name('store');
+        Route::post('/unirse', 'unirse')->name('unirse');
+        Route::put('/ajustes', 'ajustes')->name('ajustes');
         Route::get('/{espacio}', 'show')->name('show');
+        Route::get('/{espacio}/mi-trabajo', 'trabajoDe')->name('mitrabajo');
+        Route::get('/{espacio}/personas/{persona}/trabajo', 'trabajoDe')->name('trabajo');
+        Route::delete('/{espacio}/personas/{persona}', 'quitarPersona')->name('personas.quitar');
+        Route::post('/{espacio}/silenciar', 'silenciar')->name('silenciar');
+        Route::get('/{espacio}/reutilizar', 'reutilizar')->name('reutilizar');
         Route::put('/{espacio}', 'update')->name('update');
         Route::put('/{espacio}/personas', 'personas')->name('personas');
         Route::post('/{espacio}/archivar', 'archivar')->name('archivar');
@@ -90,6 +97,7 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
         Route::get('/{espacio}/p/{publicacion}/editar', 'editar')->name('editar');
         Route::put('/{espacio}/p/{publicacion}', 'actualizar')->name('actualizar');
         Route::delete('/{espacio}/p/{publicacion}', 'borrar')->name('borrar');
+        Route::post('/{espacio}/p/{publicacion}/publicar-ahora', 'publicarAhora')->name('publicarAhora');
         Route::post('/{espacio}/p/{publicacion}/comentarios', 'comentar')->name('comentar');
 
         Route::post('/entregas/{task}/adjuntar', 'adjuntar')->name('entregas.adjuntar');
@@ -97,6 +105,8 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
         Route::post('/entregas/{task}/entregar', 'entregar')->name('entregas.entregar');
         Route::post('/entregas/{task}/anular', 'anular')->name('entregas.anular');
         Route::post('/entregas/{task}/aprobar', 'aprobar')->name('entregas.aprobar');
+        Route::post('/entregas/{task}/calificar', 'calificar')->name('entregas.calificar');
+        Route::post('/entregas/{task}/responder', 'responder')->name('entregas.responder');
         Route::post('/entregas/{task}/devolver', 'devolver')->name('entregas.devolver');
         Route::post('/entregas/{task}/comentarios', 'comentarEntrega')->name('entregas.comentar');
     });

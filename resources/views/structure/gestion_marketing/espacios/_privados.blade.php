@@ -12,4 +12,5 @@
         <input type="text" name="texto" placeholder="{{ (int) $t->user_id === (int) auth()->id() ? 'Escribe a quien revisa…' : 'Escribe a '.($t->user?->name ?? 'la persona').'…' }}" maxlength="5000" required>
         <button class="btn btn--ghost">Enviar</button>
     </form>
+    <p class="es-muted" style="font-size:11.5px; margin:6px 0 0">Solo {{ (int) $t->user_id === (int) auth()->id() ? 'tú y los responsables' : ($t->user?->name ?? 'la persona').' y los responsables' }} ven estos comentarios.</p>
 </div>

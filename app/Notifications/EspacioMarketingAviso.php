@@ -9,7 +9,7 @@ use Illuminate\Notifications\Notification;
 /**
  * Avisos de los espacios de Marketing: tarea nueva, entrega recibida,
  * devuelta con correcciones, aprobada y avisos del tablón. A la campana y
- * al correo (si hay salida configurada).
+ * al correo (si hay salida configurada y la persona no lo apagó en Ajustes).
  */
 class EspacioMarketingAviso extends Notification
 {
@@ -18,7 +18,7 @@ class EspacioMarketingAviso extends Notification
     public function via(object $notifiable): array
     {
         $canales = ['database'];
-        if (Avisos::hayCorreo() && filled($notifiable->email)) {
+        if (Avisos::hayCorreo() && filled($notifiable->email) && \App\Models\MkAjuste::correoActivo((int) $notifiable->id)) {
             $canales[] = 'mail';
         }
 
