@@ -148,8 +148,9 @@ class CalculadoraCotizacion
         $countLibres = count($libres);
 
         if ($countLibres > 0) {
-            // Cuotas en pesos cerrados; el último libre se lleva lo que sobra.
-            $cuota = floor($restante / $countLibres);
+            // Cuotas en cifras redondas (5,997 en 3 → 2,000 · 2,000 · 1,997);
+            // el último libre se lleva el ajuste con sus centavos.
+            $cuota = self::cuotaRedonda($restante, $countLibres);
             foreach ($libres as $pos => $idx) {
                 // El último libre absorbe el residuo por redondeo.
                 if ($pos === $countLibres - 1) {
@@ -176,6 +177,33 @@ class CalculadoraCotizacion
         }
 
         return $pagos;
+    }
+
+    /**
+     * La cuota de los primeros pagos en cifra redonda: a la centena (al
+     * diez si es menor de 1,000; al peso si es menor de 100). Si redondear
+     * dejaría el último pago en menos de la mitad de una cuota, se usa una
+     * unidad más chica. El último pago se lleva la diferencia.
+     */
+    public static function cuotaRedonda(float $restante, int $pagos): float
+    {
+        if ($pagos <= 1 || $restante <= 0) {
+            return max(0, floor($restante));
+        }
+
+        $base = $restante / $pagos;
+        foreach ([100, 10, 1] as $unidad) {
+            if ($unidad > 1 && $base < $unidad * 10) {
+                continue;
+            }
+            $cuota = round($base / $unidad) * $unidad;
+            $ultimo = $restante - $cuota * ($pagos - 1);
+            if ($ultimo >= $base / 2) {
+                return (float) $cuota;
+            }
+        }
+
+        return (float) floor($base);
     }
 
     /**
