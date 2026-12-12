@@ -162,7 +162,7 @@ class ProductoController extends Controller
 
         // De dónde vino: ?return_to, lo que traía el formulario si falló la
         // validación, o la pantalla anterior (con sus filtros y página).
-        $volverUrl = url($this->rutaDeRegreso($request, $producto) ?? route('inventory.productos.index', [], false));
+        $volverUrl = url($this->conAncla($this->rutaDeRegreso($request, $producto) ?? route('inventory.productos.index', [], false), $producto));
 
         return view('structure.gestion_Inventario.productos.edit', [
             'producto' => $producto,
@@ -190,7 +190,7 @@ class ProductoController extends Controller
 
         $regreso = $this->rutaSegura($request->input('return_to'));
 
-        return ($regreso ? redirect()->to(url($regreso)) : redirect()->route('inventory.productos.index'))
+        return redirect()->to(url($this->conAncla($regreso ?? route('inventory.productos.index', [], false), $producto)))
             ->with('status', 'Producto actualizado correctamente.');
     }
 
@@ -216,6 +216,18 @@ class ProductoController extends Controller
         }
 
         return null;
+    }
+
+    /**
+     * En la lista de productos se regresa a la tarjeta que se editó
+     * (#producto-24), no al principio de la página.
+     */
+    private function conAncla(string $ruta, Producto $producto): string
+    {
+        $ruta = strtok($ruta, '#');
+        $lista = route('inventory.productos.index', [], false);
+
+        return parse_url($ruta, PHP_URL_PATH) === $lista ? $ruta.'#producto-'.$producto->id : $ruta;
     }
 
     /** Una ruta relativa de este sitio ("/gestion-inventario/..."), o null. */
@@ -365,7 +377,7 @@ class ProductoController extends Controller
         // externas. Si no viene de un contexto concreto, vuelve al catálogo.
         // De dónde vino: ?return_to, lo que traía el formulario si falló la
         // validación, o la pantalla anterior (con sus filtros y página).
-        $volverUrl = url($this->rutaDeRegreso($request, $producto) ?? route('inventory.productos.index', [], false));
+        $volverUrl = url($this->conAncla($this->rutaDeRegreso($request, $producto) ?? route('inventory.productos.index', [], false), $producto));
 
         // "También en esta categoría": los de más stock del mismo tipo.
         $relacionados = Producto::query()

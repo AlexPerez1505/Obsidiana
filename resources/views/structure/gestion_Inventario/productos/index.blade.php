@@ -525,7 +525,7 @@
                 $enAlmacenP = $producto->serialesDisponibles->count() - $enCongresoP;
                 $precio = \App\Support\PrecioVisible::texto($producto);
             @endphp
-            <article class="pv-card">
+            <article class="pv-card" id="producto-{{ $producto->id }}">
                 @php $fichaUrl = route('inventory.productos.show', ['producto' => $producto, 'return_to' => request()->getRequestUri()]); @endphp
                 <div class="pv-media" role="link" tabindex="0" title="Ver la ficha"
                      aria-label="Ver la ficha de {{ $producto->nombreVisible() }}"
@@ -575,7 +575,7 @@
                                 </a>
                                 @if (\App\Support\EdicionPropia::puedeEditarProducto(auth()->user(), $producto)
                                      || $producto->serialesDisponibles->contains(fn ($s) => \App\Support\EdicionPropia::puedeEditarPieza(auth()->user(), $s)))
-                                    <a href="{{ route('inventory.productos.edit', $producto) }}" role="menuitem">
+                                    <a href="{{ route('inventory.productos.edit', ['producto' => $producto, 'return_to' => request()->getRequestUri()]) }}" role="menuitem">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
                                         Editar
                                     </a>

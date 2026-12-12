@@ -154,7 +154,7 @@
         <form method="POST" action="{{ route('inventory.productos.update', $producto) }}" enctype="multipart/form-data">
             @csrf
             {{-- Al guardar se regresa a donde estaba (lista con filtros, ficha, entrada…). --}}
-            <input type="hidden" name="return_to" value="{{ \Illuminate\Support\Str::after($volverUrl, url('/')) ?: '/' }}">
+            <input type="hidden" name="return_to" value="{{ strtok(\Illuminate\Support\Str::after($volverUrl, url('/')) ?: '/', '#') }}">
             @method('PUT')
             {{-- Los datos a la izquierda; la imagen y los botones de guardar
                  al lado, para no dejar una tarjeta alta solo para la imagen. --}}

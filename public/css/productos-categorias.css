@@ -147,6 +147,8 @@
 /* Cuadrícula. */
 .pv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 28px 22px; }
 .pv-card { min-width: 0; }
+/* Al volver de editar, la tarjeta queda a la vista y no debajo del encabezado fijo. */
+.pv-card[id] { scroll-margin-top: 110px; }
 
 .pv-media { position: relative; aspect-ratio: 1 / 1.08; border-radius: 22px; background: var(--surface-2); overflow: hidden;
             display: flex; align-items: center; justify-content: center; cursor: pointer;
