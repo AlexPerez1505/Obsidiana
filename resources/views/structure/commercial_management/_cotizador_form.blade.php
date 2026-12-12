@@ -730,6 +730,9 @@
         return tr;
     }
 
+    // Último total del contrato visto por recalc(): para saber si cambió.
+    let contratoPrevio = null;
+
     function bindAutocomplete(inputEl, resultsEl, url, onPick, render, opciones = {}) {
         let timer = null, revision = 0;
         const mensaje = texto => {
@@ -1215,7 +1218,14 @@
         $('tCuentaLinea').style.display = d.valorACuenta > 0 ? '' : 'none';
         $('tCuenta').textContent = '-' + money(d.valorACuenta);
         $('tContrato').textContent = money(d.contrato);
-        if ($('modalidad').value === 'financiamiento') renderPagos();
+        if ($('modalidad').value === 'financiamiento') {
+            // Si cambió el total (precio, cantidad, descuento, envío, IVA…), los
+            // pagos en «Auto» se vuelven a repartir; los «Fijo» conservan su monto.
+            // Al abrir un documento guardado se respetan los montos que traía.
+            if (contratoPrevio !== null && Math.abs(d.contrato - contratoPrevio) >= 0.005 && state.pagos.length) distribuir();
+            renderPagos();
+        }
+        contratoPrevio = d.contrato;
     }
     ['envio', 'descuento_valor'].forEach(id => $(id).addEventListener('input', recalc));
     $('descuento_tipo').addEventListener('change', recalc);
