@@ -99,6 +99,18 @@ class VentaRapida
     }
 
     /**
+     * Congresos que ya terminaron, del más reciente al más viejo: por si la
+     * venta se captura después o se vende algo que se quedó de ese evento.
+     */
+    public function congresosAnteriores(int $limite = 40): Collection
+    {
+        return Congress::orderByDesc('fecha_inicio')->get()
+            ->filter(fn (Congress $c) => $c->estado() === 'finished')
+            ->take($limite)
+            ->values();
+    }
+
+    /**
      * El congreso que se preselecciona: uno activo hoy en el que esté
      * anotado quien vende; si no, cualquiera activo; si no hay, ninguno.
      */

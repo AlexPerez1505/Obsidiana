@@ -137,6 +137,22 @@
         }
         .vr [hidden], .vr-foot[hidden] { display: none !important; }
 
+        /* ---------- Nuevo cliente (modal) ---------- */
+        .vr-cli-nuevo { margin-top: 8px; padding: 0; border: 0; background: none; color: var(--primary); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+        .vr-cli-nuevo:hover { text-decoration: underline; }
+        .vr-nc { max-width: 460px; text-align: left; max-height: calc(100vh - 32px); overflow: auto; }
+        .vr-nc-sub { margin: 4px 0 14px; color: var(--muted); font-size: 13px; }
+        .vr-nc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .vr-nc-grid label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); }
+        .vr-nc-grid label small { font-weight: 500; }
+        .vr-nc-grid label.ancho { grid-column: 1 / -1; }
+        .vr-nc-grid input { display: block; width: 100%; margin-top: 4px; font-size: 15px; }
+        .vr-nc-congreso { margin: 12px 0 0; font-size: 12.5px; color: var(--muted); }
+        .vr-nc-error { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--danger-soft, rgba(220,38,38,.1)); color: var(--danger, #dc2626); font-size: 13px; }
+        .vr-nc-error button { margin-top: 8px; padding: 7px 12px; border-radius: 8px; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+        .vr-nc .vr-ok-nueva { margin-top: 16px; }
+        @media (max-width: 480px) { .vr-nc-grid { grid-template-columns: 1fr; } }
+
         /* ---------- Listo (modal) ---------- */
         .vr-ok-overlay { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center;
                          padding: 16px; background: rgba(15, 23, 42, .45); backdrop-filter: blur(3px);
@@ -248,11 +264,22 @@
                     <label for="vr-congreso">Congreso</label>
                     <select id="vr-congreso" data-congreso>
                         <option value="">Sin congreso (mostrador)</option>
-                        @foreach ($congresos as $c)
-                            <option value="{{ $c->id }}" @selected($c->id === $congresoSugerido)>
-                                {{ $c->nombre }} · {{ $c->estadoLabel() }}
-                            </option>
-                        @endforeach
+                        @if ($congresos->isNotEmpty())
+                            <optgroup label="En curso y próximos">
+                                @foreach ($congresos as $c)
+                                    <option value="{{ $c->id }}" @selected($c->id === $congresoSugerido)>
+                                        {{ $c->nombre }} · {{ $c->estadoLabel() }}
+                                    </option>
+                                @endforeach
+                            </optgroup>
+                        @endif
+                        @if ($congresosAnteriores->isNotEmpty())
+                            <optgroup label="Anteriores">
+                                @foreach ($congresosAnteriores as $c)
+                                    <option value="{{ $c->id }}">{{ $c->nombre }} · {{ $c->fecha_inicio?->translatedFormat('M Y') }}</option>
+                                @endforeach
+                            </optgroup>
+                        @endif
                     </select>
                 </div>
                 <div class="ancho">
@@ -269,6 +296,9 @@
                         <input type="text" id="vr-cliente" data-cliente-q autocomplete="off" placeholder="Buscar por nombre, teléfono o correo">
                         <div class="vr-cli-lista" data-cliente-lista hidden></div>
                     </div>
+                    @can('clientes.crear')
+                        <button type="button" class="vr-cli-nuevo" data-cliente-nuevo>+ Nuevo cliente</button>
+                    @endcan
                     <input type="hidden" data-cliente-id value="">
                 </div>
                 <div class="ancho" data-nota-wrap>
@@ -326,6 +356,27 @@
             </button>
         </div>
     </div>
+
+    @can('clientes.crear')
+    {{-- ===================== Nuevo cliente (modal) ===================== --}}
+    <div class="vr-ok-overlay" data-nc data-live="off" hidden>
+        <form class="vr-ok vr-nc" role="dialog" aria-modal="true" aria-labelledby="vr-nc-titulo" data-nc-form novalidate>
+            <h2 id="vr-nc-titulo">Nuevo cliente</h2>
+            <p class="vr-nc-sub">Queda en el directorio de clientes y la venta va a su nombre.</p>
+            <div class="vr-nc-grid">
+                <label>Nombre *<input type="text" name="nombre" required maxlength="255" autocomplete="off"></label>
+                <label>Apellido *<input type="text" name="apellido" required maxlength="255" autocomplete="off"></label>
+                <label>Teléfono * <small>(10 dígitos)</small><input type="tel" name="telefono" required inputmode="numeric" maxlength="14" autocomplete="off"></label>
+                <label>Correo<input type="email" name="gmail" maxlength="255" autocomplete="off"></label>
+                <label class="ancho">Dirección * <small>(aunque sea ciudad y estado)</small><input type="text" name="direccion" required maxlength="255" autocomplete="off"></label>
+            </div>
+            <p class="vr-nc-congreso" data-nc-congreso hidden></p>
+            <div class="vr-nc-error" data-nc-error hidden></div>
+            <button type="submit" class="vr-ok-nueva" data-nc-guardar>Guardar y usar</button>
+            <div class="vr-ok-mas uno"><button type="button" data-nc-cerrar>Cancelar</button></div>
+        </form>
+    </div>
+    @endcan
 
     {{-- ===================== Listo: venta cobrada ===================== --}}
     <div class="vr-ok-overlay" data-listo data-live="off" hidden>
@@ -776,6 +827,81 @@
             }
 
             $('[data-cliente-quitar]').addEventListener('click', quitarCliente);
+
+            /* ---------- Nuevo cliente en modal ---------- */
+            const nc = $('[data-nc]');
+            if (nc) {
+                const ncForm = $('[data-nc-form]'), ncError = $('[data-nc-error]'), ncGuardar = $('[data-nc-guardar]');
+                const URL_NUEVO_CLIENTE = @json(route('commercial.clientes.store'));
+
+                const abrirNc = function () {
+                    ncForm.reset();
+                    ncError.hidden = true;
+                    // Lo que ya tecleó en el buscador suele ser el nombre.
+                    const partes = cliQ.value.trim().split(/\s+/).filter(Boolean);
+                    if (partes.length && !/\d|@/.test(cliQ.value)) {
+                        ncForm.nombre.value = partes.slice(0, Math.max(1, partes.length - 1)).join(' ');
+                        ncForm.apellido.value = partes.length > 1 ? partes[partes.length - 1] : '';
+                    } else if (/^[\d\s-]{7,}$/.test(cliQ.value.trim())) {
+                        ncForm.telefono.value = cliQ.value.trim();
+                    }
+                    const sel = $('[data-congreso]');
+                    const cong = sel.value ? sel.options[sel.selectedIndex].textContent.trim() : '';
+                    $('[data-nc-congreso]').textContent = cong ? 'Se registra como conocido en: ' + cong : '';
+                    $('[data-nc-congreso]').hidden = !cong;
+                    cliLista.hidden = true;
+                    nc.hidden = false;
+                    requestAnimationFrame(() => nc.classList.add('show'));
+                    setTimeout(() => (ncForm.nombre.value ? ncForm.telefono : ncForm.nombre).focus(), 60);
+                };
+                const cerrarNc = function () { nc.classList.remove('show'); setTimeout(() => { nc.hidden = true; }, 180); };
+
+                $('[data-cliente-nuevo]').addEventListener('click', abrirNc);
+                $('[data-nc-cerrar]').addEventListener('click', cerrarNc);
+                nc.addEventListener('click', e => { if (e.target === nc) cerrarNc(); });
+                document.addEventListener('keydown', e => { if (e.key === 'Escape' && !nc.hidden) cerrarNc(); });
+
+                const mostrarError = function (html) { ncError.innerHTML = html; ncError.hidden = false; };
+
+                ncForm.addEventListener('submit', async function (e) {
+                    e.preventDefault();
+                    ncError.hidden = true;
+                    const datos = new FormData(ncForm);
+                    const congreso = $('[data-congreso]').value;
+                    if (congreso) datos.append('congreso_id', congreso);
+                    ncGuardar.disabled = true;
+                    ncGuardar.textContent = 'Guardando…';
+                    try {
+                        const r = await fetch(URL_NUEVO_CLIENTE, { method: 'POST', body: datos, headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+                        const data = await r.json().catch(() => ({}));
+                        if (r.ok && data.id) {
+                            elegirCliente({ id: data.id, nombre: [data.nombre, data.apellido].filter(Boolean).join(' '), detalle: data.telefono || '' });
+                            cerrarNc();
+                            if (window.showToast) window.showToast('Cliente guardado y elegido para esta venta.', 'success');
+                            return;
+                        }
+                        const sim = data.cliente_similar;
+                        if (sim && sim.cliente) {
+                            mostrarError(escapar(sim.mensaje) + '<br><button type="button" data-nc-usar>Usar a ' + escapar(sim.cliente.nombre) + '</button>');
+                            $('[data-nc-usar]').addEventListener('click', function () {
+                                elegirCliente({ id: sim.cliente.id, nombre: sim.cliente.nombre, detalle: [sim.cliente.telefono, sim.cliente.correo].filter(Boolean).join(' · ') });
+                                cerrarNc();
+                            });
+                        } else if (data.errors) {
+                            mostrarError(Object.values(data.errors).flat().map(escapar).join('<br>'));
+                        } else if (r.status === 403) {
+                            mostrarError('No tienes permiso para registrar clientes.');
+                        } else {
+                            mostrarError(escapar(data.message || 'No se pudo guardar el cliente. Intenta otra vez.'));
+                        }
+                    } catch (err) {
+                        mostrarError('No se pudo guardar. Revisa tu conexión.');
+                    } finally {
+                        ncGuardar.disabled = false;
+                        ncGuardar.textContent = 'Guardar y usar';
+                    }
+                });
+            }
 
             function escapar(t) {
                 return String(t ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));

@@ -27,6 +27,7 @@ class VentaRapidaController extends Controller
 
         return view('structure.commercial_management.ventas.rapida', [
             'congresos' => $congresos,
+            'congresosAnteriores' => $this->ventaRapida->congresosAnteriores(),
             'congresoSugerido' => $this->ventaRapida->congresoSugerido($congresos, (int) $request->user()->id)?->id,
             // En el orden en que se usan en un stand: efectivo primero.
             'metodos' => VentaRapida::metodos(),
