@@ -142,7 +142,7 @@
         .vr-cli-nuevo:hover { text-decoration: underline; }
         .vr-nc { max-width: 460px; text-align: left; max-height: calc(100vh - 32px); overflow: auto; }
         .vr-nc-sub { margin: 4px 0 14px; color: var(--muted); font-size: 13px; }
-        .vr-nc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .vr-nc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
         .vr-nc-grid label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); }
         .vr-nc-grid label small { font-weight: 500; }
         .vr-nc-grid label.ancho { grid-column: 1 / -1; }

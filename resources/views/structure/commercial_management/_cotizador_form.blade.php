@@ -328,7 +328,7 @@
     .cot-nc::backdrop { background:rgba(17,24,39,.45); }
     .cot-nc-in { padding:22px; display:grid; gap:12px; }
     .cot-nc-in h3 { margin:0; font-size:18px; }
-    .cot-nc-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .cot-nc-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:end; }
     .cot-nc-grid label { display:grid; gap:5px; font-size:12.5px; font-weight:600; color:var(--muted); }
     .cot-nc-grid label small { font-weight:400; }
     .cot-nc-grid .ancho { grid-column:1 / -1; }
