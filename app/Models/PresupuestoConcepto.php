@@ -12,7 +12,7 @@ class PresupuestoConcepto extends Model
         'refaccion' => 'Refacción',
         'mano_obra' => 'Mano de obra',
         'diagnostico' => 'Diagnóstico',
-        'flete' => 'Flete',
+        'flete' => 'Envío',
         'otro' => 'Otro',
     ];
 

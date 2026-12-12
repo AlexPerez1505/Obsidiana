@@ -70,7 +70,11 @@
             @endif
 
             @if ($p->editable() && $puedePresupuestar)
-                @php $filas = old('conceptos', $p->conceptos->map(fn ($c) => $c->only(['categoria', 'descripcion', 'cantidad', 'precio_unitario', 'costo_unitario', 'refaccion_id']))->all()) ?: [['categoria' => 'mano_obra', 'descripcion' => '', 'cantidad' => 1, 'precio_unitario' => 0]]; @endphp
+                @php
+                    // El envío no va como renglón: tiene su propio campo abajo.
+                    $filas = old('conceptos', $p->conceptos->where('categoria', '!=', 'flete')->map(fn ($c) => $c->only(['categoria', 'descripcion', 'cantidad', 'precio_unitario', 'costo_unitario', 'refaccion_id']))->values()->all()) ?: [['categoria' => 'mano_obra', 'descripcion' => '', 'cantidad' => 1, 'precio_unitario' => 0]];
+                    $envioActual = old('envio', (float) $p->conceptos->where('categoria', 'flete')->sum('importe') ?: null);
+                @endphp
                 <form method="POST" action="{{ route('st.presupuestos.update', [$o, $p]) }}" class="ps-form" data-ps>
                     @csrf @method('PUT')
                     <table class="st-tabla ps-tabla">
@@ -79,7 +83,7 @@
                         <tbody data-ps-filas>
                             @foreach ($filas as $i => $c)
                                 <tr class="st-fila-edit-ps">
-                                    <td><select name="conceptos[{{ $i }}][categoria]">@foreach (PC::CATEGORIAS as $k => $t)<option value="{{ $k }}" @selected(($c['categoria'] ?? 'otro') === $k)>{{ $t }}</option>@endforeach</select></td>
+                                    <td><select name="conceptos[{{ $i }}][categoria]">@foreach (\Illuminate\Support\Arr::except(PC::CATEGORIAS, ['flete']) as $k => $t)<option value="{{ $k }}" @selected(($c['categoria'] ?? 'otro') === $k)>{{ $t }}</option>@endforeach</select></td>
                                     <td><input type="text" name="conceptos[{{ $i }}][descripcion]" value="{{ $c['descripcion'] ?? '' }}" maxlength="255" list="psCatalogo" data-ps-desc data-no-mayus>
                                         <input type="hidden" name="conceptos[{{ $i }}][refaccion_id]" value="{{ $c['refaccion_id'] ?? '' }}" data-ps-ref></td>
                                     <td><input type="number" step="0.01" min="0.01" name="conceptos[{{ $i }}][cantidad]" value="{{ (float) ($c['cantidad'] ?? 1) }}" data-ps-cant></td>
@@ -96,6 +100,9 @@
                     <button type="button" class="btn btn--ghost" data-ps-agregar style="margin-top:8px; font-size:12.5px;">+ Concepto</button>
 
                     <div class="ps-totales">
+                        <label class="ps-envio">Envío <small>(opcional)</small>
+                            <input type="number" step="0.01" min="0" name="envio" value="{{ $envioActual }}" placeholder="$0.00" data-ps-envio>
+                        </label>
                         <label class="rc-check" style="margin:0;"><input type="checkbox" name="aplica_iva" value="1" data-ps-iva @checked(old('aplica_iva', $p->aplica_iva))> Agregar IVA (16 %)</label>
                         <div>Subtotal <b data-ps-sub>—</b></div>
                         <div>IVA <b data-ps-ivam>—</b></div>
@@ -184,6 +191,8 @@
     .ps-tabla td:nth-child(2) { min-width:280px; }
     .ps-tabla input, .ps-tabla select { padding:7px 8px; font-size:13px; }
     .ps-totales { display:flex; flex-wrap:wrap; gap:18px; justify-content:flex-end; align-items:center; margin-top:12px; font-size:13.5px; }
+    .ps-envio { display:flex; align-items:center; gap:8px; margin:0; font-weight:600; } .ps-envio small { color:var(--muted); font-weight:500; }
+    .ps-envio input { width:120px; margin:0; }
     .ps-total { font-size:16px; }
     .rc-check { display:flex; align-items:center; gap:8px; font-size:13.5px; cursor:pointer; font-weight:500; }
 </style>
@@ -204,6 +213,7 @@
                 tr.querySelector('[data-ps-importe]').textContent = money(imp);
                 sub += imp;
             });
+            sub += parseFloat(form.querySelector('[data-ps-envio]').value) || 0;
             var iva = form.querySelector('[data-ps-iva]').checked ? sub * 0.16 : 0;
             form.querySelector('[data-ps-sub]').textContent = money(sub);
             form.querySelector('[data-ps-ivam]').textContent = money(iva);

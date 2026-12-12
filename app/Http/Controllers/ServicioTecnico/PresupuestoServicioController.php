@@ -43,6 +43,7 @@ class PresupuestoServicioController extends Controller
             'conceptos.*.costo_unitario' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'conceptos.*.refaccion_id' => ['nullable', 'integer', 'exists:refacciones,id'],
             'aplica_iva' => ['nullable', 'boolean'],
+            'envio' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'vigencia_hasta' => ['required', 'date', 'after_or_equal:today'],
             'plazo_dias' => ['nullable', 'integer', 'min:1', 'max:365'],
             'condiciones' => ['nullable', 'string', 'max:5000'],

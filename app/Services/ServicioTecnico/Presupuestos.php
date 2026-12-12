@@ -104,6 +104,15 @@ class Presupuestos
         $conceptos = collect($d['conceptos'] ?? [])->filter(fn ($c) => filled($c['descripcion'] ?? null))->values();
         $this->ordenes->exigir($conceptos->isNotEmpty(), 'Agrega al menos un concepto.', 'conceptos');
 
+        // Envío opcional: va como un concepto más al final (categoría flete),
+        // así suma al subtotal, lleva IVA y sale en el PDF como «Envío».
+        if (array_key_exists('envio', $d)) {
+            $conceptos = $conceptos->reject(fn ($c) => ($c['categoria'] ?? null) === 'flete')->values();
+            if ((float) ($d['envio'] ?? 0) > 0) {
+                $conceptos->push(['categoria' => 'flete', 'descripcion' => 'Envío', 'cantidad' => 1, 'precio_unitario' => (float) $d['envio']]);
+            }
+        }
+
         DB::transaction(function () use ($p, $d, $conceptos, $quien) {
             $p->conceptos()->delete();
             foreach ($conceptos as $i => $c) {
