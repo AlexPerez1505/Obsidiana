@@ -357,9 +357,10 @@ class OrdenesServicio
     public function guardarDiagnostico(OrdenServicio $orden, array $d, User $quien): OrdenServicio
     {
         $this->exigirIngeniero($orden, $quien);
-        $this->exigir($orden->diagnosticoEditable(), 'El diagnóstico ya se publicó y no se puede cambiar.');
+        $correccion = ! $orden->diagnosticoEditable();
+        $this->exigir(! $correccion || $orden->diagnosticoCorregible(), 'Esta orden ya está cerrada: el diagnóstico no se puede cambiar.');
 
-        DB::transaction(function () use ($orden, $d, $quien) {
+        DB::transaction(function () use ($orden, $d, $quien, $correccion) {
             if ($orden->estado === OrdenServicio::ASIGNADA) {
                 $this->iniciarDiagnostico($orden, $quien);
                 $orden->refresh();
@@ -389,7 +390,14 @@ class OrdenesServicio
                 ]);
             }
 
-            $this->evento($orden, $quien, 'diagnostico_guardado', null, null, 'Se guardó el avance del diagnóstico.');
+            if ($correccion) {
+                // Ya publicado: lo que ve el cliente se actualiza en su seguimiento.
+                $orden->update(['actualizada_cliente_en' => now()]);
+                $this->evento($orden, $quien, 'diagnostico_corregido', null, null,
+                    'Se corrigió el diagnóstico ya publicado.', false, ['diagnostico' => $orden->diagnostico_cliente, 'trabajo' => $orden->trabajo_sugerido]);
+            } else {
+                $this->evento($orden, $quien, 'diagnostico_guardado', null, null, 'Se guardó el avance del diagnóstico.');
+            }
         });
 
         return $orden->fresh();

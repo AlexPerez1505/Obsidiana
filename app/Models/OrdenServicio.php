@@ -417,6 +417,13 @@ class OrdenServicio extends Model
         return in_array($this->estado, [self::ASIGNADA, self::EN_DIAGNOSTICO], true);
     }
 
+    /** Ya publicado, pero la orden sigue abierta: se puede corregir. */
+    public function diagnosticoCorregible(): bool
+    {
+        return $this->diagnostico_publicado_en !== null
+            && ! in_array($this->estado, [self::ENTREGADA, self::CANCELADA], true);
+    }
+
     /** "Olympus CV-190 · 7XXXXXX" */
     public function equipoTexto(): string
     {

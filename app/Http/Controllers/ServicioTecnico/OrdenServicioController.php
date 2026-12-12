@@ -393,7 +393,13 @@ class OrdenServicioController extends Controller
             'refacciones.*.refaccion_id' => ['nullable', 'integer', 'exists:refacciones,id'],
         ]);
 
+        $correccion = ! $orden->diagnosticoEditable();
         $orden = $this->ordenes->guardarDiagnostico($orden, $d, $request->user());
+
+        if ($correccion) {
+            return redirect()->to(route('st.show', $orden).'#diagnostico')
+                ->with('status', 'Se guardaron los cambios del diagnóstico. El cliente ya ve la versión corregida.');
+        }
 
         if ($request->boolean('publicar')) {
             $this->ordenes->publicarDiagnostico($orden, $request->user());

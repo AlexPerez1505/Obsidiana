@@ -7,7 +7,8 @@
     @php
         use App\Models\OrdenServicio as OS;
         $user = auth()->user();
-        $editarDiag = $esIngeniero && $o->diagnosticoEditable();
+        $corregirDiag = $esIngeniero && $o->diagnosticoCorregible() && request('editar') === 'diagnostico';
+        $editarDiag = $esIngeniero && ($o->diagnosticoEditable() || $corregirDiag);
         $pruebas = $o->pruebas->where('etapa', 'diagnostico')->values();
         $filasPruebas = old('pruebas', $pruebas->map(fn ($p) => $p->only(['prueba', 'resultado', 'observacion']))->all()) ?: [['prueba' => '', 'resultado' => 'ok', 'observacion' => '']];
         $filasRef = old('refacciones', $o->refacciones_necesarias ?? []) ?: [['nombre' => '', 'cantidad' => 1, 'refaccion_id' => null]];
@@ -120,11 +121,16 @@
             </x-ui.card>
 
             {{-- Diagnóstico --}}
-            <x-ui.card style="margin-top:18px;">
+            <x-ui.card style="margin-top:18px;" id="diagnostico">
                 <div class="st-sec-cab">
                     <h3>Diagnóstico</h3>
                     @if ($o->diagnostico_publicado_en)
-                        <span class="badge badge--ok">Publicado {{ $o->diagnostico_publicado_en->format('d/m/Y H:i') }}</span>
+                        <span style="display:flex; gap:8px; align-items:center;">
+                            <span class="badge badge--ok">Publicado {{ $o->diagnostico_publicado_en->format('d/m/Y H:i') }}</span>
+                            @if ($esIngeniero && $o->diagnosticoCorregible() && ! $corregirDiag)
+                                <a href="{{ route('st.show', [$o, 'editar' => 'diagnostico']) }}#diagnostico" class="btn btn--ghost" style="font-size:12.5px;">Editar diagnóstico</a>
+                            @endif
+                        </span>
                     @elseif ($o->diagnostico_iniciado_en)
                         <span class="badge badge--warn">En curso desde {{ $o->diagnostico_iniciado_en->format('d/m/Y H:i') }}</span>
                     @endif
@@ -187,10 +193,17 @@
                         <button type="button" class="btn btn--ghost" data-agregar="dgRef" style="margin-top:8px; font-size:12.5px;">+ Refacción</button>
 
                         <div class="st-acciones" style="margin:18px 0 0;">
-                            <button type="submit" class="btn btn--ghost">Guardar avance</button>
-                            <button type="submit" class="btn" name="publicar" value="1" id="dgPublicar">Guardar y publicar al cliente</button>
+                            @if ($corregirDiag)
+                                <a href="{{ route('st.show', $o) }}#diagnostico" class="btn btn--ghost">Cancelar</a>
+                                <button type="submit" class="btn">Guardar cambios</button>
+                            @else
+                                <button type="submit" class="btn btn--ghost">Guardar avance</button>
+                                <button type="submit" class="btn" name="publicar" value="1" id="dgPublicar">Guardar y publicar al cliente</button>
+                            @endif
                         </div>
-                        @if ($falta)
+                        @if ($corregirDiag)
+                            <p class="st-sub" style="text-align:right; margin:6px 0 0;">Ya está publicado: al guardar, el cliente verá la versión corregida en su seguimiento. Si cambian las refacciones, ajusta también el presupuesto.</p>
+                        @elseif ($falta)
                             <p class="st-sub" style="text-align:right; margin:6px 0 0;">Para publicar falta: {{ implode(', ', $falta) }}.</p>
                         @endif
                     </form>
