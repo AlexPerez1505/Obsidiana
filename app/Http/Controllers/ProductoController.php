@@ -47,10 +47,22 @@ class ProductoController extends Controller
             'search' => ['nullable', 'string', 'max:255'],
             'ubicacion' => ['nullable', 'in:congreso'],
             'con_stock' => ['nullable', 'in:1'],
+            'sin_precio' => ['nullable', 'in:1'],
         ]);
+        // Solo quien ve precios puede filtrar por ellos.
+        $vePrecios = \App\Support\PrecioVisible::para($request->user());
+        if (! $vePrecios) {
+            unset($filters['sin_precio']);
+        }
         $this->productos->filtrar($query, $filters['search'] ?? null, $filters['ubicacion'] ?? null, $filters);
         if (($filters['con_stock'] ?? null) === '1') {
             $query->where('stock', '>', 0);
+        }
+        // Cuántos faltan de precio (sin cero ni vacío) antes de filtrar por eso.
+        $sinPrecioQ = fn ($q) => $q->where(fn ($w) => $w->whereNull('precio')->orWhere('precio', '<=', 0));
+        $sinPrecioTotal = $vePrecios ? $sinPrecioQ((clone $query)->reorder())->count() : 0;
+        if (($filters['sin_precio'] ?? null) === '1') {
+            $sinPrecioQ($query);
         }
 
         $tipo = trim((string) $request->get('tipo', ''));
@@ -77,6 +89,8 @@ class ProductoController extends Controller
                 'paquetesPorTipo' => collect(),
                 'enCongreso' => 0,
                 'catalogo' => [],
+                'vePrecios' => $vePrecios,
+                'sinPrecio' => $sinPrecioTotal,
             ]);
         }
 
@@ -98,6 +112,12 @@ class ProductoController extends Controller
         if ($tipo !== '') {
             $paquetes = $paquetes->filter(fn ($lista, $t) => mb_strtoupper((string) $t) === mb_strtoupper($tipo));
         }
+        if (($filters['sin_precio'] ?? null) === '1') {
+            $paquetes = $paquetes->map(fn ($lista) => $lista->filter(fn ($p) => (float) $p->precio <= 0 && $p->precioCalculado() <= 0)->values())
+                ->filter(fn ($lista) => $lista->isNotEmpty());
+        }
+        // El aviso cuenta los de esta categoría (o todos).
+        $sinPrecioVista = $vePrecios && $tipo !== '' ? $sinPrecioQ((clone $query)->reorder())->count() : $sinPrecioTotal;
 
         return view('structure.gestion_Inventario.productos.index', [
             'vistaLista' => true,
@@ -108,6 +128,8 @@ class ProductoController extends Controller
             'porTipo' => $porTipo,
             'tarjetasTipo' => collect(),
             'paquetesPorTipo' => $paquetes,
+            'vePrecios' => $vePrecios,
+            'sinPrecio' => $sinPrecioVista,
         ]);
     }
 

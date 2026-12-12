@@ -138,7 +138,8 @@
 
     @php
         $tipoSel = $filters['tipo'] ?? '';
-        $base = array_filter(['search' => $filters['search'] ?? null, 'ubicacion' => $filters['ubicacion'] ?? null, 'con_stock' => $filters['con_stock'] ?? null]);
+        $base = array_filter(['search' => $filters['search'] ?? null, 'ubicacion' => $filters['ubicacion'] ?? null, 'con_stock' => $filters['con_stock'] ?? null, 'sin_precio' => $filters['sin_precio'] ?? null]);
+        $sinPrecioOn = ($filters['sin_precio'] ?? null) === '1';
     @endphp
 
     {{-- Dos vistas: al entrar, solo las categorías; al abrir una (o "Todos
@@ -162,7 +163,8 @@
             };
             return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$p.'</svg>';
         };
-        $tituloVista = $tipoSel !== '' ? \Illuminate\Support\Str::title(mb_strtolower($tipoSel))
+        $tituloVista = $sinPrecioOn && $tipoSel === '' && ($filters['search'] ?? '') === '' ? 'Productos sin precio' : null;
+        $tituloVista ??= $tipoSel !== '' ? \Illuminate\Support\Str::title(mb_strtolower($tipoSel))
             : (($filters['search'] ?? '') !== '' ? 'Resultados de “'.$filters['search'].'”' : 'Todos los productos');
     @endphp
 
@@ -215,6 +217,15 @@
 
     <div class="pv-cab">
         <h2 class="pv-titulo">{{ $tituloVista }}. <span>{{ $productos->total() }} {{ $productos->total() === 1 ? 'producto' : 'productos' }}</span></h2>
+        @if (($vePrecios ?? false) && ($sinPrecioOn || $sinPrecio > 0))
+            @php $qSin = request()->except('page', 'sin_precio') + ($sinPrecioOn ? [] : ['sin_precio' => 1]); @endphp
+            <a class="pv-sinprecio {{ $sinPrecioOn ? 'is-on' : '' }}" href="{{ route('inventory.productos.index', $qSin) }}"
+               @if ($sinPrecioOn) aria-pressed="true" title="Quitar el filtro" @else aria-pressed="false" title="Ver solo los que aún no tienen precio" @endif>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                Sin precio <b>{{ $sinPrecio }}</b>
+                @if ($sinPrecioOn)<svg class="pv-sinprecio-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>@endif
+            </a>
+        @endif
         @if ($productos->hasPages())
             <div class="pv-nav">
                 @if ($productos->onFirstPage())
@@ -241,6 +252,12 @@
             <div class="pcat-top">
                 <h2>Categorías</h2>
                 <span class="pcat-n">{{ $tarjetasTipo->count() }}</span>
+                @if (($vePrecios ?? false) && $sinPrecio > 0)
+                    <a class="pv-sinprecio" href="{{ route('inventory.productos.index', ['ver' => 'todos', 'sin_precio' => 1]) }}" title="Ver solo los que aún no tienen precio">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                        Sin precio <b>{{ $sinPrecio }}</b>
+                    </a>
+                @endif
                 @if ($tipoSel !== '')
                     <a class="pcat-todos" href="{{ route('inventory.productos.index', $base) }}">
                         Ver todas · {{ $porTipo->sum() }} productos

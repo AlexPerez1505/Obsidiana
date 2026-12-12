@@ -473,3 +473,13 @@
     .pvb-form, .pvb.is-abierto .pvb-form, .pv-tipos { transition: none; }
     .pvb-sug, .pvb-item, .pvb.is-cargando .pvb-form-lupa, .pvb-sug-cargando span { animation: none; }
 }
+
+/* Filtro «Sin precio»: botón junto al título de la lista y de las categorías. */
+.pv-sinprecio { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.pv-sinprecio svg { width: 15px; height: 15px; color: #d97706; flex: 0 0 auto; }
+.pv-sinprecio b { min-width: 20px; padding: 1px 7px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 12px; text-align: center; }
+.pv-sinprecio:hover { border-color: #f59e0b; }
+.pv-sinprecio.is-on { border-color: #f59e0b; background: #fffbeb; color: #92400e; }
+.pv-sinprecio.is-on .pv-sinprecio-x { width: 13px; height: 13px; color: #92400e; }
+.pcat-top .pv-sinprecio { margin-left: auto; }
+.pcat-top .pv-sinprecio + .pcat-todos { margin-left: 12px; }
