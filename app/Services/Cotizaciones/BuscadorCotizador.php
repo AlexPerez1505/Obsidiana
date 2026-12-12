@@ -21,7 +21,10 @@ use Illuminate\Support\Collection;
 class BuscadorCotizador
 {
     /** @return Collection<int, Customer> */
-    public function clientes(User $usuario, string $q): Collection
+    /** Cuántos clientes trae cada página de la lista (se cargan más al bajar). */
+    public const CLIENTES_POR_PAGINA = 40;
+
+    public function clientes(User $usuario, string $q, int $pagina = 1, ?int $id = null): Collection
     {
         // Mismo criterio que el directorio: quien no tiene permiso de ver
         // todos los clientes solo encuentra los que él registró.
@@ -39,8 +42,10 @@ class BuscadorCotizador
                         ->orWhere('rfc', 'like', "%{$q}%");
                 });
             })
-            ->orderBy('nombre')
-            ->limit(15)
+            ->when($id, fn ($query) => $query->whereKey($id))
+            ->orderBy('nombre')->orderBy('apellido')
+            ->skip((max(1, $pagina) - 1) * self::CLIENTES_POR_PAGINA)
+            ->limit(self::CLIENTES_POR_PAGINA)
             ->get();
     }
 

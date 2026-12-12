@@ -147,7 +147,7 @@ class CotizacionController extends Controller
     {
         $q = trim($request->get('q', ''));
 
-        $clientes = $this->buscador->clientes($request->user(), $q)
+        $clientes = $this->buscador->clientes($request->user(), $q, max(1, $request->integer('pagina', 1)), $request->integer('id') ?: null)
             ->map(function (Customer $c) {
                 $historial = $this->buscador->historial($c);
 

@@ -64,7 +64,12 @@
                 <div class="cot-panel-head cot-blue"><span class="venta-panel-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3"/><path d="M5 20c.8-3.3 3.1-5 7-5s6.2 1.7 7 5"/></svg></span><span>Datos de la {{ $nombreDoc }}<small>Información del cliente y detalles</small></span></div>
                 <div class="cot-panel-body">
                     <div style="position:relative;">
-                        <label class="cot-lbl venta-field-label" for="clienteSearch">Cliente <b>*</b></label>
+                        <div class="cot-cli-cab">
+                            <label class="cot-lbl venta-field-label" for="clienteSearch">Cliente <b>*</b></label>
+                            @can('clientes.crear')
+                                <button type="button" class="cot-cli-nuevo" id="clienteNuevoBtn">+ Nuevo cliente</button>
+                            @endcan
+                        </div>
                         <div class="venta-input-with-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3"/><path d="M5 20c.8-3.3 3.1-5 7-5s6.2 1.7 7 5"/></svg><input type="text" id="clienteSearch" class="cot-input" placeholder="Buscar cliente..." autocomplete="off"></div>
                         <div id="clienteResults" class="cot-ac"></div>
                     </div>
@@ -265,6 +270,29 @@
     </div>
 </form>
 
+@can('clientes.crear')
+    {{-- Alta rápida de cliente sin salir de la cotización / venta. --}}
+    <dialog class="cot-nc" id="ncDlg" aria-labelledby="ncTitulo" data-live="off">
+        <form method="dialog" class="cot-nc-in" id="ncForm" novalidate>
+            <h3 id="ncTitulo">Nuevo cliente</h3>
+            <p class="cot-hint" style="margin:0;">Queda en el directorio de clientes y se elige para esta {{ $nombreDoc }}.</p>
+            <div class="cot-nc-grid">
+                <label>Nombre *<input class="cot-input" type="text" name="nombre" required maxlength="255" autocomplete="off"></label>
+                <label>Apellido *<input class="cot-input" type="text" name="apellido" required maxlength="255" autocomplete="off"></label>
+                <label>Teléfono * <small>(10 dígitos)</small><input class="cot-input" type="tel" name="telefono" required inputmode="numeric" maxlength="14" autocomplete="off"></label>
+                <label>Correo<input class="cot-input" type="email" name="gmail" maxlength="255" autocomplete="off"></label>
+                <label class="ancho">Dirección * <small>(aunque sea ciudad y estado)</small><input class="cot-input" type="text" name="direccion" required maxlength="255" autocomplete="off"></label>
+            </div>
+            <p class="cot-hint" id="ncCongreso" hidden></p>
+            <div class="cot-nc-error" id="ncError" hidden></div>
+            <div class="cot-nc-acc">
+                <button type="button" class="btn btn--ghost" id="ncCancelar">Cancelar</button>
+                <button type="submit" class="btn" id="ncGuardar" value="guardar">Guardar y usar</button>
+            </div>
+        </form>
+    </dialog>
+@endcan
+
 {{-- Cierra el contenedor que se abre siempre arriba (con o sin diseño de venta). --}}
 </div>
 
@@ -289,6 +317,25 @@
     .cot-ac-item:last-child { border-bottom:none; }
     .cot-ac-item:hover { background:var(--surface-2); }
     .cot-ac-item small { display:block; color:var(--muted); font-size:12px; }
+    .cot-ac-item.cot-ac-nota { cursor:default; color:var(--muted); font-size:12.5px; text-align:center; }
+    .cot-ac-item.cot-ac-nota:hover { background:none; }
+    .cot-ac-item.cot-ac-alta { color:var(--primary); font-weight:600; position:sticky; bottom:0; background:var(--surface); border-top:1px solid var(--border); }
+    #clienteResults { max-height:360px; }
+    .cot-cli-cab { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .cot-cli-nuevo { border:0; background:none; color:var(--primary); font:inherit; font-size:13px; font-weight:600; cursor:pointer; padding:0 0 5px; }
+    .cot-cli-nuevo:hover { text-decoration:underline; }
+    .cot-nc { border:0; border-radius:16px; padding:0; width:min(560px, calc(100vw - 32px)); background:var(--surface); color:var(--text); box-shadow:0 24px 60px rgba(17,24,39,.25); }
+    .cot-nc::backdrop { background:rgba(17,24,39,.45); }
+    .cot-nc-in { padding:22px; display:grid; gap:12px; }
+    .cot-nc-in h3 { margin:0; font-size:18px; }
+    .cot-nc-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .cot-nc-grid label { display:grid; gap:5px; font-size:12.5px; font-weight:600; color:var(--muted); }
+    .cot-nc-grid label small { font-weight:400; }
+    .cot-nc-grid .ancho { grid-column:1 / -1; }
+    .cot-nc-error { background:rgba(220,38,38,.08); color:var(--danger, #dc2626); border-radius:10px; padding:10px 12px; font-size:13px; }
+    .cot-nc-error button { margin-top:8px; border:1px solid currentColor; background:none; color:inherit; border-radius:8px; padding:5px 10px; cursor:pointer; font:inherit; }
+    .cot-nc-acc { display:flex; justify-content:flex-end; gap:8px; }
+    @media (max-width:560px) { .cot-nc-grid { grid-template-columns:1fr; } }
     .cot-chip-box { border:1px solid var(--border); border-radius:12px; padding:12px; background:var(--surface-2); }
     .cot-chip { display:inline-flex; align-items:center; gap:8px; background:var(--primary-soft); color:var(--primary);
                 padding:6px 10px; border-radius:999px; font-size:13px; font-weight:600; }
@@ -682,9 +729,46 @@
             resultsEl.replaceChildren(el);
             resultsEl.classList.add('open');
         };
+        let pagina = 1, hayMas = false, cargando = false;
+        const item = d => {
+            const el = document.createElement('div');
+            el.className = 'cot-ac-item';
+            el.innerHTML = render(d);
+            el.addEventListener('click', () => { onPick(d); resultsEl.classList.remove('open'); });
+            return el;
+        };
+        const pie = () => {
+            resultsEl.querySelectorAll('.cot-ac-nota, .cot-ac-alta').forEach(n => n.remove());
+            if (hayMas) {
+                const n = document.createElement('div');
+                n.className = 'cot-ac-item cot-ac-nota';
+                n.textContent = cargando ? 'Cargando más…' : 'Baja para ver más';
+                resultsEl.appendChild(n);
+            }
+            if (opciones.alta) resultsEl.appendChild(opciones.alta());
+        };
+        // Al llegar al final de la lista se trae la siguiente página.
+        if (opciones.porPagina) resultsEl.addEventListener('scroll', () => {
+            if (!hayMas || cargando || resultsEl.scrollTop + resultsEl.clientHeight < resultsEl.scrollHeight - 60) return;
+            cargando = true; pie();
+            const actual = revision;
+            const params = new URLSearchParams({ q: inputEl.value.trim(), pagina: pagina + 1, ...(opciones.parametros?.() || {}) });
+            fetch(url + '?' + params, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(r => r.json())
+                .then(data => {
+                    if (actual !== revision) return;
+                    pagina++;
+                    hayMas = data.length >= opciones.porPagina;
+                    resultsEl.querySelectorAll('.cot-ac-nota, .cot-ac-alta').forEach(n => n.remove());
+                    data.forEach(d => resultsEl.appendChild(item(d)));
+                })
+                .catch(() => {})
+                .finally(() => { cargando = false; if (actual === revision) pie(); });
+        });
         const run = () => {
             clearTimeout(timer);
             const actual = ++revision;
+            pagina = 1; hayMas = false; cargando = false;
             const params = new URLSearchParams({ q: inputEl.value.trim(), ...(opciones.parametros?.() || {}) });
             if (opciones.sinResultados) mensaje('Buscando…');
             fetch(url + '?' + params, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
@@ -692,18 +776,16 @@
                 .then(data => {
                     if (actual !== revision) return;
                     resultsEl.innerHTML = '';
+                    resultsEl.scrollTop = 0;
                     if (!data.length) {
                         if (opciones.sinResultados) mensaje(opciones.sinResultados);
+                        else if (opciones.alta) { resultsEl.replaceChildren(opciones.alta()); resultsEl.classList.add('open'); }
                         else resultsEl.classList.remove('open');
                         return;
                     }
-                    data.forEach(d => {
-                        const el = document.createElement('div');
-                        el.className = 'cot-ac-item';
-                        el.innerHTML = render(d);
-                        el.addEventListener('click', () => { onPick(d); resultsEl.classList.remove('open'); });
-                        resultsEl.appendChild(el);
-                    });
+                    data.forEach(d => resultsEl.appendChild(item(d)));
+                    hayMas = !!opciones.porPagina && data.length >= opciones.porPagina;
+                    pie();
                     resultsEl.classList.add('open');
                 }).catch(() => { if (actual === revision) mensaje('No se pudieron cargar los resultados. Intenta de nuevo.'); });
         };
@@ -787,9 +869,98 @@
         $('congreso_id').focus();
     });
 
+    const elegirClienteCot = d => { state.customer = d; $('clienteSearch').value = ''; renderCliente(); congresoDelCliente(d); };
+    const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     bindAutocomplete($('clienteSearch'), $('clienteResults'), ROUTES.clientes,
-        d => { state.customer = d; $('clienteSearch').value = ''; renderCliente(); congresoDelCliente(d); },
-        d => `<b>${d.nombre}</b><small>${[d.telefono, d.rfc, d.correo].filter(Boolean).join(' · ')}</small>`);
+        elegirClienteCot,
+        d => `<b>${escHtml(d.nombre)}</b><small>${escHtml([d.telefono, d.rfc, d.correo].filter(Boolean).join(' · '))}</small>`,
+        {
+            porPagina: {{ \App\Services\Cotizaciones\BuscadorCotizador::CLIENTES_POR_PAGINA }},
+            // Siempre a la mano, al final de la lista: dar de alta al que no aparece.
+            alta: $('ncDlg') ? () => {
+                const el = document.createElement('div');
+                el.className = 'cot-ac-item cot-ac-alta';
+                el.textContent = '+ Nuevo cliente' + ($('clienteSearch').value.trim() ? ': ' + $('clienteSearch').value.trim() : '');
+                el.addEventListener('click', () => { $('clienteResults').classList.remove('open'); abrirNuevoCliente(); });
+                return el;
+            } : null,
+        });
+
+    /* ---------- Nuevo cliente en modal ---------- */
+    function abrirNuevoCliente() {
+        const dlg = $('ncDlg');
+        if (!dlg) return;
+        const f = $('ncForm'), q = $('clienteSearch').value.trim();
+        f.reset();
+        $('ncError').hidden = true;
+        // Lo que ya tecleó en el buscador suele ser el nombre o el teléfono.
+        const partes = q.split(/\s+/).filter(Boolean);
+        if (partes.length && !/\d|@/.test(q)) {
+            f.nombre.value = partes.slice(0, Math.max(1, partes.length - 1)).join(' ');
+            f.apellido.value = partes.length > 1 ? partes[partes.length - 1] : '';
+        } else if (/^[\d\s-]{7,}$/.test(q)) {
+            f.telefono.value = q;
+        }
+        const sel = $('congreso_id');
+        const cong = sel && sel.value ? sel.options[sel.selectedIndex].textContent.trim() : '';
+        $('ncCongreso').textContent = cong ? 'Se registra como conocido en: ' + cong : '';
+        $('ncCongreso').hidden = !cong;
+        dlg.showModal();
+        setTimeout(() => (f.nombre.value ? (f.apellido.value ? f.telefono : f.apellido) : f.nombre).focus(), 40);
+    }
+    if ($('ncDlg')) {
+        const dlg = $('ncDlg'), f = $('ncForm'), btn = $('ncGuardar');
+        const error = html => { $('ncError').innerHTML = html; $('ncError').hidden = false; };
+        // Trae al cliente completo (historial, saldo, congreso) como lo da el buscador.
+        const usarCliente = async (id, respaldo) => {
+            try {
+                const r = await fetch(ROUTES.clientes + '?' + new URLSearchParams({ id }), { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                const lista = await r.json();
+                elegirClienteCot(lista.find(c => String(c.id) === String(id)) || respaldo);
+            } catch (e) { elegirClienteCot(respaldo); }
+        };
+        $('clienteNuevoBtn')?.addEventListener('click', abrirNuevoCliente);
+        $('ncCancelar').addEventListener('click', () => dlg.close());
+        f.addEventListener('submit', async e => {
+            e.preventDefault();
+            $('ncError').hidden = true;
+            const falta = ['nombre', 'apellido', 'telefono', 'direccion'].filter(n => !f[n].value.trim());
+            if (falta.length) { f[falta[0]].focus(); error('Llena nombre, apellido, teléfono y dirección.'); return; }
+            if (f.gmail.value.trim() && !f.gmail.checkValidity()) { f.gmail.focus(); error('Revisa el correo.'); return; }
+            const datos = new FormData(f);
+            if ($('congreso_id')?.value) datos.append('congreso_id', $('congreso_id').value);
+            btn.disabled = true; btn.textContent = 'Guardando…';
+            try {
+                const r = await fetch(@json(route('commercial.clientes.store')), { method: 'POST', body: datos,
+                    headers: { 'X-CSRF-TOKEN': @json(csrf_token()), Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+                const data = await r.json().catch(() => ({}));
+                if (r.ok && data.id) {
+                    await usarCliente(data.id, { id: data.id, nombre: [data.nombre, data.apellido].filter(Boolean).join(' '), telefono: data.telefono });
+                    dlg.close();
+                    window.showToast?.('Cliente guardado y elegido.', 'success');
+                    return;
+                }
+                const sim = data.cliente_similar;
+                if (sim && sim.cliente) {
+                    error(escHtml(sim.mensaje) + '<br><button type="button" id="ncUsar">Usar a ' + escHtml(sim.cliente.nombre) + '</button>');
+                    $('ncUsar').addEventListener('click', async () => {
+                        await usarCliente(sim.cliente.id, { id: sim.cliente.id, nombre: sim.cliente.nombre, telefono: sim.cliente.telefono });
+                        dlg.close();
+                    });
+                } else if (data.errors) {
+                    error(Object.values(data.errors).flat().map(escHtml).join('<br>'));
+                } else if (r.status === 403) {
+                    error('No tienes permiso para registrar clientes.');
+                } else {
+                    error(escHtml(data.message || 'No se pudo guardar el cliente. Intenta otra vez.'));
+                }
+            } catch (err) {
+                error('No se pudo guardar. Revisa tu conexión.');
+            } finally {
+                btn.disabled = false; btn.textContent = 'Guardar y usar';
+            }
+        });
+    }
 
     // Un solo aviso aunque se insista con el signo de menos.
     let avisoSobreprecio = 0;
