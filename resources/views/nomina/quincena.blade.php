@@ -9,6 +9,9 @@
 
     @php
         $mon = fn ($n) => '$'.number_format($n, 2);
+        // Foto de perfil de cada persona (si no tiene, se quedan sus iniciales).
+        $fotos = \App\Models\User::query()->whereIn('id', collect($filas)->pluck('user_id')->filter())
+            ->get(['id', 'avatar', 'avatar_foco'])->keyBy('id');
         $iniciales = fn ($n) => collect(explode(' ', trim($n)))->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('');
     @endphp
 
@@ -82,7 +85,8 @@
             @php $m = $f['metricas']; $abierta = session('abrir') === 'u'.$f['user_id']; @endphp
             <div class="rh-acc rh-in {{ $abierta ? 'open' : '' }}" id="u{{ $f['user_id'] }}" data-nombre="{{ mb_strtolower($f['nombre']) }}" style="--i:{{ min($i, 12) + 7 }}">
                 <div class="rh-acc-h">
-                    <span class="nq-av">{{ $iniciales($f['nombre']) }}</span>
+                    @php($fu = $fotos->get($f['user_id']))
+                    <span class="nq-av">@if ($fu?->avatarUrl())<img src="{{ $fu->avatarUrl() }}" alt="" loading="lazy" style="object-position:{{ $fu->avatarFoco() }};" onerror="this.replaceWith(document.createTextNode('{{ $iniciales($f['nombre']) }}'))">@else{{ $iniciales($f['nombre']) }}@endif</span>
                     <div class="rh-acc-main">
                         <div class="rh-acc-t">{{ $f['nombre'] }}</div>
                         <div class="rh-acc-s">
@@ -171,6 +175,8 @@
         .nq-acc { margin-left:auto; } .nq-acc form { margin:0; }
         .nq-barra { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:12px; } .nq-barra input { flex:1; min-width:200px; }
         .nq-av { flex:0 0 36px; height:36px; border-radius:50%; background:var(--primary-soft); color:var(--primary); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; }
+        .nq-av, .ne-av { overflow:hidden; }
+        .nq-av img, .ne-av img { width:100%; height:100%; object-fit:cover; display:block; }
         .nq-neto { font-size:17px; font-variant-numeric:tabular-nums; }
         .nq-aviso { display:flex; align-items:center; gap:8px; margin-bottom:8px; padding:9px 12px; border-radius:8px; background:var(--accent-soft); color:var(--accent); font-size:13px; font-weight:500; }
         .nq-mets { display:grid; grid-template-columns:repeat(auto-fit, minmax(96px, 1fr)); gap:8px; margin:10px 0 14px; }

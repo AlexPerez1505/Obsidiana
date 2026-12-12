@@ -34,7 +34,7 @@
             @php $cs = $conceptos->get($u->id, collect()); $abierta = session('abrir') === 'u'.$u->id; @endphp
             <div class="rh-acc rh-in {{ $abierta ? 'open' : '' }}" id="u{{ $u->id }}" data-nombre="{{ mb_strtolower($u->name) }}" style="--i:{{ min($i, 12) + 3 }}">
                 <div class="rh-acc-h">
-                    <span class="ne-av">{{ $iniciales($u->name) }}</span>
+                    <span class="ne-av">@if ($u->avatarUrl())<img src="{{ $u->avatarUrl() }}" alt="" loading="lazy" style="object-position:{{ $u->avatarFoco() }};" onerror="this.replaceWith(document.createTextNode('{{ $iniciales($u->name) }}'))">@else{{ $iniciales($u->name) }}@endif</span>
                     <div class="rh-acc-main">
                         <div class="rh-acc-t">{{ $u->name }}</div>
                         <div class="rh-acc-s">{{ $u->position ?: $u->cargo ?: 'Sin puesto' }} · {{ $u->checador_id ?: 'sin no. de checador' }}
@@ -93,6 +93,8 @@
 
     <style>
         .ne-av { flex:0 0 36px; height:36px; border-radius:50%; background:var(--primary-soft); color:var(--primary); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; }
+        .nq-av, .ne-av { overflow:hidden; }
+        .nq-av img, .ne-av img { width:100%; height:100%; object-fit:cover; display:block; }
         .ne-sueldo { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; } .ne-sueldo label { min-width:220px; }
         .ne-h { margin:20px 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.03em; color:var(--muted); }
         .ne-con { display:grid; grid-template-columns:1fr auto auto; gap:12px; align-items:center; padding:10px 12px; border:1px solid var(--border); border-radius:8px; margin-bottom:8px; background:var(--surface-2); }
