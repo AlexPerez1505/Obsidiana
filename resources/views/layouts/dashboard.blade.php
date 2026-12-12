@@ -470,6 +470,12 @@
                         <svg class="nav-bullet" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg>
                         <span class="nav-label">Inicio</span>
                     </a>
+                    @if (auth()->user()->can('marketing.ver') || \App\Models\MkEspacio::visiblesPara(auth()->user())->exists())
+                    <a class="nav-item nav-sub {{ request()->routeIs('marketing.espacios.*') ? 'active' : '' }}" href="{{ route('marketing.espacios.index') }}" data-tip="Espacios de trabajo">
+                        <svg class="nav-bullet" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg>
+                        <span class="nav-label">Espacios de trabajo</span>
+                    </a>
+                    @endif
                     @can('marketing.ver')
                     <a class="nav-item nav-sub {{ request()->routeIs('marketing.guia_de_marca.index') ? 'active' : '' }}" href="{{ route('marketing.guia_de_marca.index') }}" data-tip="Guía de marca">
                         <svg class="nav-bullet" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg>

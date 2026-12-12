@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Marketing\EspacioController;
 use App\Http\Controllers\Marketing\GuiaDeMarcaController;
 use App\Http\Controllers\Marketing\TaskController;
 use Illuminate\Support\Facades\Route;
@@ -65,4 +66,38 @@ Route::middleware(['auth', 'verified', 'approved', 'can:marketing.ver'])->group(
 
     Route::get('/gestion-marketing/inicio', [TaskController::class, 'inicio'])
         ->name('marketing.inicio');
+
+});
+
+// Espacios de trabajo: entra cualquiera que esté en un espacio (aunque no
+// tenga «Entrar a Marketing»); el controlador revisa quién ve y quién gestiona.
+Route::middleware(['auth', 'verified', 'approved'])->group(function () {
+    Route::prefix('marketing/espacios')->name('marketing.espacios.')->controller(EspacioController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->middleware('can:marketing.editar')->name('store');
+        Route::get('/{espacio}', 'show')->name('show');
+        Route::put('/{espacio}', 'update')->name('update');
+        Route::put('/{espacio}/personas', 'personas')->name('personas');
+        Route::post('/{espacio}/archivar', 'archivar')->name('archivar');
+
+        Route::post('/{espacio}/modulos', 'crearModulo')->name('modulos.store');
+        Route::put('/{espacio}/modulos/{modulo}', 'editarModulo')->name('modulos.update');
+        Route::delete('/{espacio}/modulos/{modulo}', 'borrarModulo')->name('modulos.destroy');
+
+        Route::get('/{espacio}/publicar', 'nueva')->name('nueva');
+        Route::post('/{espacio}/publicar', 'publicar')->name('publicar');
+        Route::get('/{espacio}/p/{publicacion}', 'publicacion')->name('publicacion');
+        Route::get('/{espacio}/p/{publicacion}/editar', 'editar')->name('editar');
+        Route::put('/{espacio}/p/{publicacion}', 'actualizar')->name('actualizar');
+        Route::delete('/{espacio}/p/{publicacion}', 'borrar')->name('borrar');
+        Route::post('/{espacio}/p/{publicacion}/comentarios', 'comentar')->name('comentar');
+
+        Route::post('/entregas/{task}/adjuntar', 'adjuntar')->name('entregas.adjuntar');
+        Route::delete('/entregas/{task}/archivos/{indice}', 'quitarArchivo')->whereNumber('indice')->name('entregas.quitar');
+        Route::post('/entregas/{task}/entregar', 'entregar')->name('entregas.entregar');
+        Route::post('/entregas/{task}/anular', 'anular')->name('entregas.anular');
+        Route::post('/entregas/{task}/aprobar', 'aprobar')->name('entregas.aprobar');
+        Route::post('/entregas/{task}/devolver', 'devolver')->name('entregas.devolver');
+        Route::post('/entregas/{task}/comentarios', 'comentarEntrega')->name('entregas.comentar');
+    });
 });
