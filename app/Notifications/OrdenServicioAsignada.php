@@ -62,7 +62,7 @@ class OrdenServicioAsignada extends Notification
     public function toWhatsApp(object $notifiable): ?MensajePlantilla
     {
         return AvisoInterno::mensaje($notifiable, (string) config('servicio_tecnico.whatsapp.asignada'),
-            [$this->asignadaPor->name, $this->orden->folio.' · '.$this->orden->equipoTexto()],
+            [AvisoInterno::persona($this->asignadaPor->name), $this->orden->folio.' · '.$this->orden->equipoTexto()],
             $this->url(), 'st-asignada:'.$this->orden->id.':'.$notifiable->id);
     }
 

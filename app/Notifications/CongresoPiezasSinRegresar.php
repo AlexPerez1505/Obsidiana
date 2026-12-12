@@ -6,6 +6,8 @@ use App\Notifications\Canales\WhatsAppCanal;
 use App\Support\WhatsApp\AvisoInterno;
 use App\Support\WhatsApp\MensajePlantilla;
 use App\Models\Congress;
+use App\Notifications\Concerns\AvisoPorTodosLados;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
@@ -19,6 +21,8 @@ use Illuminate\Notifications\Notification;
  */
 class CongresoPiezasSinRegresar extends Notification
 {
+    use AvisoPorTodosLados;
+
     public function __construct(
         private Congress $congress,
         private int $piezas,
@@ -26,7 +30,7 @@ class CongresoPiezasSinRegresar extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['database', WhatsAppCanal::class];
+        return $this->canales($notifiable);
     }
 
     public function toDatabase(object $notifiable): array
@@ -49,5 +53,10 @@ class CongresoPiezasSinRegresar extends Notification
     {
         return AvisoInterno::mensaje($notifiable, 'congreso_piezas', [$this->piezas, $this->congress->nombre],
             route('inventory.congresos.index', ['congreso' => $this->congress->id]), 'congreso:'.$this->congress->id);
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        return $this->correoDelAviso($notifiable);
     }
 }

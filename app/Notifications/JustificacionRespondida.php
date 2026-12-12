@@ -6,6 +6,8 @@ use App\Notifications\Canales\WhatsAppCanal;
 use App\Support\WhatsApp\AvisoInterno;
 use App\Support\WhatsApp\MensajePlantilla;
 use App\Models\AsistenciaJustificacion;
+use App\Notifications\Concerns\AvisoPorTodosLados;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
@@ -15,11 +17,13 @@ use Illuminate\Notifications\Notification;
  */
 class JustificacionRespondida extends Notification
 {
+    use AvisoPorTodosLados;
+
     public function __construct(public AsistenciaJustificacion $justificacion, public string $titulo, public string $texto, public string $url) {}
 
     public function via(object $notifiable): array
     {
-        return ['database', WhatsAppCanal::class];
+        return $this->canales($notifiable);
     }
 
     public function toDatabase(object $notifiable): array
@@ -49,5 +53,10 @@ class JustificacionRespondida extends Notification
 
         return AvisoInterno::mensaje($notifiable, 'asistencia_respuesta',
             [$estado.(filled($this->texto) ? ' ('.rtrim($this->texto, ' .').')' : '')], $this->url, 'justificacion:'.$this->justificacion->id);
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        return $this->correoDelAviso($notifiable);
     }
 }

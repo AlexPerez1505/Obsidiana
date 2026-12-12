@@ -8,6 +8,6 @@ return [
     */
     'whatsapp' => [
         // Al ingeniero: {{1}} nombre, {{2}} quien asignó, {{3}} folio y equipo. Botón con la liga.
-        'asignada' => env('ST_WA_ASIGNADA'),
+        'asignada' => env('ST_WA_ASIGNADA', 'orden_servicio_asignada'),
     ],
 ];

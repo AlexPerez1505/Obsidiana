@@ -6,6 +6,9 @@ use App\Models\PiezaProceso;
 use App\Models\User;
 use App\Services\Agenda\Avisos;
 use Illuminate\Notifications\Messages\MailMessage;
+use App\Notifications\Concerns\AvisoPorTodosLados;
+use App\Support\WhatsApp\AvisoInterno;
+use App\Support\WhatsApp\MensajePlantilla;
 use Illuminate\Notifications\Notification;
 
 /**
@@ -14,16 +17,13 @@ use Illuminate\Notifications\Notification;
  */
 class ProcesoAsignado extends Notification
 {
+    use AvisoPorTodosLados;
+
     public function __construct(public PiezaProceso $paso, public User $quien) {}
 
     public function via(object $notifiable): array
     {
-        $canales = ['database'];
-        if (Avisos::hayCorreo() && filled($notifiable->email)) {
-            $canales[] = 'mail';
-        }
-
-        return $canales;
+        return $this->canales($notifiable);
     }
 
     public function toDatabase(object $notifiable): array
@@ -63,5 +63,11 @@ class ProcesoAsignado extends Notification
     private function url(): string
     {
         return route('inventory.procesos.show', $this->paso);
+    }
+
+    public function toWhatsApp(object $notifiable): ?MensajePlantilla
+    {
+        return AvisoInterno::mensaje($notifiable, 'proceso_asignado',
+            [AvisoInterno::persona($this->quien->name), $this->paso->nombre(), $this->equipo(), $this->pieza()], $this->url(), 'proceso:'.$this->paso->id);
     }
 }

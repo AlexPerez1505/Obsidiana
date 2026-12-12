@@ -512,7 +512,8 @@ class Espacios
 
         $tarde = $task->atrasada() || ($task->publicacion?->vence_en && now()->gt($task->publicacion->vence_en));
         $this->avisar($this->revisores($task), $quien->name.' entregó «'.$task->title.'»'.($tarde ? ' (tarde)' : ''),
-            'Revisa la entrega para aprobarla o devolverla con correcciones.', $this->urlEntrega($task, null), 'Revisar entrega', $task->espacio);
+            'Revisa la entrega para aprobarla o devolverla con correcciones.', $this->urlEntrega($task, null), 'Revisar entrega', $task->espacio,
+            ['entrega_por_revisar', [\App\Support\WhatsApp\AvisoInterno::persona($quien->name), $task->title.($tarde ? ' (tarde)' : ''), $task->espacio?->nombre ?? 'Marketing']]);
     }
 
     /** Anular la entrega para corregir algo antes de que la revisen. */
@@ -531,7 +532,8 @@ class Espacios
             + ($calificacion !== null ? ['calificacion' => $calificacion] : []));
         $nota = $task->fresh('publicacion')->calificacionTexto();
         $this->avisar(collect([$task->user])->filter(), 'Aprobaron «'.$task->title.'»',
-            $quien->name.' aprobó tu entrega'.($nota ? ' con '.$nota : '').'.', $this->urlEntrega($task, $task->user), 'Abrir', $task->espacio);
+            $quien->name.' aprobó tu entrega'.($nota ? ' con '.$nota : '').'.', $this->urlEntrega($task, $task->user), 'Abrir', $task->espacio,
+            ['entrega_revisada', [\App\Support\WhatsApp\AvisoInterno::persona($quien->name), $task->title, 'aprobada'.($nota ? ' con '.$nota : '')]]);
     }
 
     /** Poner o cambiar la calificación sin cambiar el estado (como «calificar» en el aula). */
@@ -542,7 +544,8 @@ class Espacios
         $task->update(['calificacion' => $calificacion]);
         if ($calificacion !== null && (float) $antes !== $calificacion) {
             $this->avisar(collect([$task->user])->filter(), 'Calificaron «'.$task->title.'»',
-                $quien->name.' calificó tu trabajo: '.$task->fresh('publicacion')->calificacionTexto().'.', $this->urlEntrega($task, $task->user), 'Abrir', $task->espacio);
+                $quien->name.' calificó tu trabajo: '.$task->fresh('publicacion')->calificacionTexto().'.', $this->urlEntrega($task, $task->user), 'Abrir', $task->espacio,
+                ['entrega_revisada', [\App\Support\WhatsApp\AvisoInterno::persona($quien->name), $task->title, 'calificada con '.$task->fresh('publicacion')->calificacionTexto()]]);
         }
     }
 
@@ -579,7 +582,8 @@ class Espacios
         $task->update(['status' => 'pendiente', 'rejection_comment' => trim($comentario), 'entregado_at' => null]);
         MkComentario::create(['task_id' => $task->id, 'user_id' => $quien->id, 'texto' => 'Correcciones: '.trim($comentario)]);
         $this->avisar(collect([$task->user])->filter(), 'Te devolvieron «'.$task->title.'» con correcciones',
-            \Illuminate\Support\Str::limit(trim($comentario), 200), $this->urlEntrega($task, $task->user), 'Ver correcciones', $task->espacio);
+            \Illuminate\Support\Str::limit(trim($comentario), 200), $this->urlEntrega($task, $task->user), 'Ver correcciones', $task->espacio,
+            ['entrega_revisada', [\App\Support\WhatsApp\AvisoInterno::persona($quien->name), $task->title, 'devuelta con correcciones']]);
     }
 
     // ---------------------------------------------------------------- consultas
@@ -650,7 +654,8 @@ class Espacios
             $que = $pub->esPregunta() ? 'Pregunta nueva' : 'Tarea nueva';
             $this->avisar(User::whereIn('id', $asignados)->get()->reject(fn ($u) => $u->id === $quien->id),
                 $que.' en '.$espacio->nombre.': '.$pub->titulo, $quien->name.($pub->esPregunta() ? ' te hizo una pregunta: «' : ' te asignó «').$pub->titulo.'»'.$vence.'.',
-                $url, $pub->esPregunta() ? 'Responder' : 'Ver la tarea', $espacio);
+                $url, $pub->esPregunta() ? 'Responder' : 'Ver la tarea', $espacio,
+                $pub->esPregunta() ? null : ['tarea_asignada', [\App\Support\WhatsApp\AvisoInterno::persona($quien->name), $espacio->nombre, $pub->titulo, $pub->vence_en ? $pub->vence_en->translatedFormat('j \d\e F, H:i') : 'sin fecha']]);
 
             return;
         }
@@ -666,7 +671,7 @@ class Espacios
         return route('marketing.espacios.publicacion', [$task->espacio_id, $pub]).($para && (int) $para->id === (int) $task->user_id ? '' : '?entrega='.$task->id);
     }
 
-    private function avisar(Collection $usuarios, string $titulo, string $texto, string $url, string $boton = 'Abrir', ?MkEspacio $espacio = null): void
+    private function avisar(Collection $usuarios, string $titulo, string $texto, string $url, string $boton = 'Abrir', ?MkEspacio $espacio = null, ?array $whatsapp = null): void
     {
         // Quien silenció el espacio no recibe avisos de él.
         if ($espacio && $usuarios->isNotEmpty()) {
@@ -677,7 +682,7 @@ class Espacios
             return;
         }
         try {
-            Notification::send($usuarios, new EspacioMarketingAviso($titulo, $texto, $url, $boton));
+            Notification::send($usuarios, new EspacioMarketingAviso($titulo, $texto, $url, $boton, $whatsapp));
         } catch (\Throwable $e) {
             report($e); // Un correo que falla no detiene el trabajo.
         }

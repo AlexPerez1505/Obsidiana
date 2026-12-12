@@ -4,6 +4,9 @@ namespace App\Notifications;
 
 use App\Services\Agenda\Avisos;
 use Illuminate\Notifications\Messages\MailMessage;
+use App\Notifications\Concerns\AvisoPorTodosLados;
+use App\Support\WhatsApp\AvisoInterno;
+use App\Support\WhatsApp\MensajePlantilla;
 use Illuminate\Notifications\Notification;
 
 /**
@@ -13,16 +16,14 @@ use Illuminate\Notifications\Notification;
  */
 class EspacioMarketingAviso extends Notification
 {
-    public function __construct(public string $titulo, public string $texto, public string $url, public string $boton = 'Abrir') {}
+    use AvisoPorTodosLados;
+
+    /** @param  array{0: string, 1: array}|null  $whatsapp  plantilla propia y sus variables ({{2}} en adelante); sin ella sale la general */
+    public function __construct(public string $titulo, public string $texto, public string $url, public string $boton = 'Abrir', public ?array $whatsapp = null) {}
 
     public function via(object $notifiable): array
     {
-        $canales = ['database'];
-        if (Avisos::hayCorreo() && filled($notifiable->email) && \App\Models\MkAjuste::correoActivo((int) $notifiable->id)) {
-            $canales[] = 'mail';
-        }
-
-        return $canales;
+        return $this->canales($notifiable, correo: \App\Models\MkAjuste::correoActivo((int) $notifiable->id));
     }
 
     public function toDatabase(object $notifiable): array
@@ -37,5 +38,12 @@ class EspacioMarketingAviso extends Notification
             ->greeting('Hola '.($notifiable->name ?? ''))
             ->line($this->texto)
             ->action($this->boton, $this->url);
+    }
+
+    public function toWhatsApp(object $notifiable): ?MensajePlantilla
+    {
+        return $this->whatsapp
+            ? AvisoInterno::mensaje($notifiable, $this->whatsapp[0], $this->whatsapp[1], $this->url)
+            : $this->whatsAppGeneral($notifiable);
     }
 }

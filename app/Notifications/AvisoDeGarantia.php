@@ -5,6 +5,8 @@ namespace App\Notifications;
 use App\Notifications\Canales\WhatsAppCanal;
 use App\Support\WhatsApp\AvisoInterno;
 use App\Support\WhatsApp\MensajePlantilla;
+use App\Notifications\Concerns\AvisoPorTodosLados;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
@@ -13,6 +15,8 @@ use Illuminate\Notifications\Notification;
  */
 class AvisoDeGarantia extends Notification
 {
+    use AvisoPorTodosLados;
+
     public function __construct(
         private string $titulo,
         private string $texto,
@@ -21,7 +25,7 @@ class AvisoDeGarantia extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['database', WhatsAppCanal::class];
+        return $this->canales($notifiable);
     }
 
     public function toDatabase(object $notifiable): array
@@ -46,5 +50,10 @@ class AvisoDeGarantia extends Notification
 
         return AvisoInterno::mensaje($notifiable, 'garantia_aviso',
             [$folio ?? $motivo, ($folio ? $motivo.'. ' : '').rtrim($this->texto, ' .')], $this->url, 'garantia');
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        return $this->correoDelAviso($notifiable);
     }
 }

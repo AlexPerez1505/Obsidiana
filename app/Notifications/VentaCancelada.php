@@ -3,6 +3,9 @@
 namespace App\Notifications;
 
 use Illuminate\Notifications\Messages\MailMessage;
+use App\Notifications\Concerns\AvisoPorTodosLados;
+use App\Support\WhatsApp\AvisoInterno;
+use App\Support\WhatsApp\MensajePlantilla;
 use Illuminate\Notifications\Notification;
 
 /**
@@ -13,11 +16,13 @@ use Illuminate\Notifications\Notification;
  */
 class VentaCancelada extends Notification
 {
+    use AvisoPorTodosLados;
+
     public function __construct(public array $datos) {}
 
     public function via(object $notifiable): array
     {
-        return ['database', 'mail'];
+        return $this->canales($notifiable);
     }
 
     public function toDatabase(object $notifiable): array
@@ -93,5 +98,10 @@ class VentaCancelada extends Notification
         return $d['accion'] !== 'eliminada'
             ? route('commercial.ventas.show', $d['venta_id'])
             : route('commercial.ventas.index');
+    }
+
+    public function toWhatsApp(object $notifiable): ?MensajePlantilla
+    {
+        return $this->whatsAppGeneral($notifiable);
     }
 }

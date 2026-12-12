@@ -5,6 +5,9 @@ namespace App\Notifications;
 use App\Models\FichaObservacion;
 use App\Services\Agenda\Avisos;
 use Illuminate\Notifications\Messages\MailMessage;
+use App\Notifications\Concerns\AvisoPorTodosLados;
+use App\Support\WhatsApp\AvisoInterno;
+use App\Support\WhatsApp\MensajePlantilla;
 use Illuminate\Notifications\Notification;
 
 /**
@@ -13,11 +16,13 @@ use Illuminate\Notifications\Notification;
  */
 class ObservacionDeFicha extends Notification
 {
+    use AvisoPorTodosLados;
+
     public function __construct(public FichaObservacion $observacion) {}
 
     public function via(object $notifiable): array
     {
-        return Avisos::hayCorreo() && filled($notifiable->email) ? ['database', 'mail'] : ['database'];
+        return $this->canales($notifiable);
     }
 
     public function toDatabase(object $notifiable): array
@@ -50,5 +55,10 @@ class ObservacionDeFicha extends Notification
     private function url(): string
     {
         return route('inventory.fichas.index', ['observaciones' => $this->observacion->ficha_tecnica_id]);
+    }
+
+    public function toWhatsApp(object $notifiable): ?MensajePlantilla
+    {
+        return $this->whatsAppGeneral($notifiable);
     }
 }

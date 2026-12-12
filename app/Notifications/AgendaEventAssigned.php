@@ -7,11 +7,13 @@ use App\Support\WhatsApp\AvisoInterno;
 use App\Support\WhatsApp\MensajePlantilla;
 use App\Models\AgendaEvent;
 use Illuminate\Bus\Queueable;
+use App\Notifications\Concerns\AvisoPorTodosLados;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 class AgendaEventAssigned extends Notification
 {
-    use Queueable;
+    use Queueable, AvisoPorTodosLados;
 
     public function __construct(private AgendaEvent $event)
     {
@@ -19,7 +21,7 @@ class AgendaEventAssigned extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['database', WhatsAppCanal::class];
+        return $this->canales($notifiable);
     }
 
     public function toArray(object $notifiable): array
@@ -44,5 +46,10 @@ class AgendaEventAssigned extends Notification
 
         return AvisoInterno::mensaje($notifiable, 'agenda_evento_asignado', [$e->title, $cuando ?: 'sin fecha'],
             route('admin.agenda.index'), 'evento:'.$e->id);
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        return $this->correoDelAviso($notifiable);
     }
 }

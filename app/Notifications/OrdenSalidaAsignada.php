@@ -50,7 +50,7 @@ class OrdenSalidaAsignada extends Notification
         $o = $this->orden;
 
         return AvisoInterno::mensaje($notifiable, 'orden_salida_asignada',
-            [$o->asignadaPor?->name ?? 'Alguien', $o->folio, $o->venta?->folio ?? 'sin folio'],
+            [AvisoInterno::persona($o->asignadaPor?->name), $o->folio, $o->venta?->folio ?? 'sin folio'],
             route('inventory.salidas.show', $o), 'salida:'.$o->id);
     }
 }

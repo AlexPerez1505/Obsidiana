@@ -55,6 +55,14 @@ class AvisoInterno
         );
     }
 
+    /** Nombre de una persona como se escribe («Jose Alex Esquivel»), no en MAYÚSCULAS. */
+    public static function persona(?string $nombre, string $siNo = 'Alguien'): string
+    {
+        $nombre = trim((string) $nombre);
+
+        return $nombre === '' ? $siNo : mb_convert_case(mb_strtolower($nombre), MB_CASE_TITLE);
+    }
+
     /** La parte de la URL que va después del dominio (lo que llena el {{1}} del botón). */
     public static function ruta(?string $url): string
     {

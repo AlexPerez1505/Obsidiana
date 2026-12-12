@@ -6,6 +6,9 @@ use App\Models\OrdenSalidaEtapa;
 use App\Models\User;
 use App\Services\Agenda\Avisos;
 use Illuminate\Notifications\Messages\MailMessage;
+use App\Notifications\Concerns\AvisoPorTodosLados;
+use App\Support\WhatsApp\AvisoInterno;
+use App\Support\WhatsApp\MensajePlantilla;
 use Illuminate\Notifications\Notification;
 
 /**
@@ -15,11 +18,13 @@ use Illuminate\Notifications\Notification;
  */
 class EtapaSalidaActualizada extends Notification
 {
+    use AvisoPorTodosLados;
+
     public function __construct(public OrdenSalidaEtapa $etapa, public string $accion, public User $quien) {}
 
     public function via(object $notifiable): array
     {
-        return Avisos::hayCorreo() && filled($notifiable->email) ? ['database', 'mail'] : ['database'];
+        return $this->canales($notifiable, whatsapp: $this->accion !== 'iniciada');
     }
 
     public function toDatabase(object $notifiable): array
@@ -82,5 +87,19 @@ class EtapaSalidaActualizada extends Notification
         return $this->accion === 'te_toca'
             ? route('inventory.salidas.etapas.show', [$this->etapa->orden_salida_id, $this->etapa->etapa])
             : route('salidas.seguimiento', $this->etapa->orden_salida_id);
+    }
+
+    /** «Ya te toca» lleva su plantilla; lo demás (terminó, se corrigió) va con la general. */
+    public function toWhatsApp(object $notifiable): ?MensajePlantilla
+    {
+        if ($this->accion !== 'te_toca') {
+            return $this->whatsAppGeneral($notifiable);
+        }
+        $e = $this->etapa;
+        $c = $e->orden->venta?->customer;
+        $cliente = trim(($c->nombre ?? '').' '.($c->apellido ?? '')) ?: ($e->orden->venta?->folio ?? 'sin cliente');
+
+        return AvisoInterno::mensaje($notifiable, 'etapa_salida_turno',
+            [AvisoInterno::persona($this->quien->name), $e->nombre(), $e->orden->folio, $cliente], $this->url(), 'etapa:'.$e->id);
     }
 }
