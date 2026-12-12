@@ -30,6 +30,8 @@ Route::middleware(['auth', 'verified', 'approved'])->prefix('servicio-tecnico')-
 
     Route::prefix('/{orden}')->whereNumber('orden')->group(function () {
         Route::get('/', [OrdenServicioController::class, 'show'])->middleware('can:st.ver')->name('show');
+        Route::get('/editar', [OrdenServicioController::class, 'edit'])->middleware('can:st.recibir')->name('edit');
+        Route::put('/editar', [OrdenServicioController::class, 'update'])->middleware('can:st.recibir')->name('update');
         Route::get('/comprobante.pdf', [OrdenServicioController::class, 'comprobante'])->middleware('can:st.ver')->name('comprobante');
         Route::post('/asignar', [OrdenServicioController::class, 'asignar'])->middleware('can:st.asignar')->name('asignar');
         Route::post('/diagnostico/iniciar', [OrdenServicioController::class, 'iniciarDiagnostico'])->middleware('can:st.diagnosticar')->name('diagnostico.iniciar');
@@ -42,6 +44,7 @@ Route::middleware(['auth', 'verified', 'approved'])->prefix('servicio-tecnico')-
         Route::post('/presupuestos', [PresupuestoServicioController::class, 'store'])->middleware('can:st.presupuestar')->name('presupuestos.store');
         Route::put('/presupuestos/{presupuesto}', [PresupuestoServicioController::class, 'update'])->middleware('can:st.presupuestar')->whereNumber('presupuesto')->name('presupuestos.update');
         Route::post('/presupuestos/{presupuesto}/enviar', [PresupuestoServicioController::class, 'enviar'])->middleware('can:st.presupuestar')->whereNumber('presupuesto')->name('presupuestos.enviar');
+        Route::post('/presupuestos/{presupuesto}/editar', [PresupuestoServicioController::class, 'reabrir'])->middleware('can:st.presupuestar')->whereNumber('presupuesto')->name('presupuestos.reabrir');
         Route::post('/presupuestos/{presupuesto}/descartar', [PresupuestoServicioController::class, 'descartar'])->middleware('can:st.presupuestar')->whereNumber('presupuesto')->name('presupuestos.descartar');
         Route::post('/presupuestos/{presupuesto}/decision', [PresupuestoServicioController::class, 'decision'])->middleware('can:st.registrar_decision')->whereNumber('presupuesto')->name('presupuestos.decision');
         Route::get('/presupuestos/{presupuesto}/pdf', [PresupuestoServicioController::class, 'pdf'])->middleware('can:st.ver')->whereNumber('presupuesto')->name('presupuestos.pdf');

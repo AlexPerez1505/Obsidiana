@@ -187,6 +187,62 @@ class OrdenServicioController extends Controller
             ->with('status', 'Se abrió la orden '.$orden->folio.'. Ya puedes descargar el comprobante de recepción.');
     }
 
+    /** Editar los datos de la recepción (cliente, contacto, equipo, llegada, falla…). */
+    public function edit(Request $request, OrdenServicio $orden): View
+    {
+        $this->visible($request, $orden);
+        abort_if(in_array($orden->estado, [OrdenServicio::ENTREGADA, OrdenServicio::CANCELADA], true), 403, 'Esta orden ya está cerrada.');
+        $orden->load(['customer', 'contacto', 'equipo']);
+
+        return view(self::VISTAS.'editar', [
+            'o' => $orden,
+            'tipos' => EquipmentType::query()->orderBy('name')->get(['id', 'name']),
+            'contactos' => \App\Models\ClienteContacto::query()->where('customer_id', $orden->customer_id)->where('activo', true)
+                ->orderBy('nombre')->get(['id', 'nombre', 'puesto', 'telefono', 'correo']),
+        ]);
+    }
+
+    public function update(Request $request, OrdenServicio $orden): RedirectResponse
+    {
+        $this->visible($request, $orden);
+        $request->merge(['serie' => in_array(mb_strtoupper(trim((string) $request->input('serie'))), ['S/N', 'SN', 'N/A', '-'], true) ? null : $request->input('serie')]);
+
+        $d = $request->validate([
+            'customer_id' => ['required', 'exists:clientes,id'],
+            'contacto_id' => ['nullable', 'integer'],
+            'contacto_nombre' => ['nullable', 'string', 'max:160'],
+            'contacto_puesto' => ['nullable', 'string', 'max:120'],
+            'contacto_telefono' => ['nullable', 'string', 'max:20'],
+            'contacto_correo' => ['nullable', 'email', 'max:160'],
+            'equipment_type_id' => ['nullable', 'exists:equipment_types,id'],
+            'tipo' => ['nullable', 'string', 'max:120'],
+            'marca' => ['nullable', 'string', 'max:120'],
+            'modelo' => ['nullable', 'string', 'max:120'],
+            'serie' => ['nullable', 'string', 'max:120'],
+            'inventario_cliente' => ['nullable', 'string', 'max:120'],
+            'llegada' => ['required', Rule::in(['instalaciones', 'paqueteria'])],
+            'paqueteria_entrada' => ['nullable', 'string', 'max:80'],
+            'guia_entrada' => ['nullable', 'string', 'max:80', 'required_if:llegada,paqueteria'],
+            'falla_reportada' => ['required', 'string', 'max:3000'],
+            'condicion_fisica' => ['required', 'string', 'max:3000'],
+            'accesorios' => ['nullable', 'array'],
+            'accesorios.*' => ['string'],
+            'accesorios_otros' => ['nullable', 'string', 'max:300'],
+            'acepta_cargo_diagnostico' => ['nullable', 'boolean'],
+            'cargo_diagnostico' => ['nullable', 'numeric', 'min:0', 'required_if:acepta_cargo_diagnostico,1'],
+        ], [
+            'customer_id.required' => 'Elige el cliente.',
+            'guia_entrada.required_if' => 'Escribe la guía con la que llegó.',
+            'falla_reportada.required' => 'Escribe la falla que reporta el cliente.',
+            'condicion_fisica.required' => 'Describe cómo llegó el equipo.',
+            'cargo_diagnostico.required_if' => 'Indica de cuánto es el cargo de diagnóstico que aceptó.',
+        ]);
+
+        $this->ordenes->actualizarRecepcion($orden, $d, $request->user());
+
+        return redirect()->route('st.show', $orden)->with('status', 'Se guardaron los cambios de la orden '.$orden->folio.'.');
+    }
+
     /** Buscador de clientes para la recepción. */
     public function clientes(Request $request): JsonResponse
     {

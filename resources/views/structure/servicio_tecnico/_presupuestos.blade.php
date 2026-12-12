@@ -54,6 +54,14 @@
                 </div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap;">
                     <a href="{{ route('st.presupuestos.pdf', [$o, $p]) }}" target="_blank" rel="noopener" class="btn btn--ghost" style="font-size:12.5px;">PDF</a>
+                    @if (in_array($p->estado, [PS::ENVIADO, PS::VENCIDO], true) && ! $dec && $puedePresupuestar)
+                        <form method="POST" action="{{ route('st.presupuestos.reabrir', [$o, $p]) }}" style="margin:0;"
+                              data-confirm="{{ $p->folio }} regresa a borrador para que corrijas todo (conceptos, precios, envío, IVA, vigencia y condiciones). Mientras tanto el cliente no podrá responderlo; al guardarlo y enviarlo le llega de nuevo."
+                              data-confirm-title="Editar presupuesto" data-confirm-ok="Editar">
+                            @csrf
+                            <button type="submit" class="btn btn--ghost" style="font-size:12.5px;">Editar</button>
+                        </form>
+                    @endif
                     @if ($p->respondible() && $user->can('st.registrar_decision'))
                         <button type="button" class="btn btn--ghost" style="font-size:12.5px;" data-abrir="dlgDecision{{ $p->id }}">Registrar decisión</button>
                     @endif

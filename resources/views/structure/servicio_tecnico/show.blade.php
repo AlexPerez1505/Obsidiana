@@ -85,6 +85,9 @@
                 <div class="st-sec-cab">
                     <h3>Recepción</h3>
                     @can('st.recibir')
+                        @unless (in_array($o->estado, [OS::ENTREGADA, OS::CANCELADA], true))
+                            <a href="{{ route('st.edit', $o) }}" class="btn btn--ghost" style="font-size:12.5px;">Editar orden</a>
+                        @endunless
                         @if ($o->guia_entrada)
                             <a href="{{ route('st.create', ['desde' => $o->id]) }}" class="btn btn--ghost" style="font-size:12.5px;">Recibir otro equipo de este envío</a>
                         @endif

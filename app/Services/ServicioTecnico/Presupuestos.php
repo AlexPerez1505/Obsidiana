@@ -180,6 +180,48 @@ class Presupuestos
         return $p->fresh();
     }
 
+    /**
+     * Reabre un presupuesto enviado (o vencido) que el cliente aún no
+     * responde, para corregirlo completo: vuelve a borrador con el mismo
+     * folio y la orden regresa al paso anterior. Mientras se corrige, la
+     * liga del cliente no deja responderlo; al reenviarlo le llega de nuevo.
+     */
+    public function reabrir(PresupuestoServicio $p, User $quien): PresupuestoServicio
+    {
+        $orden = $p->orden;
+        $this->ordenes->exigir(in_array($p->estado, [PresupuestoServicio::ENVIADO, PresupuestoServicio::VENCIDO], true),
+            match ($p->estado) {
+                PresupuestoServicio::APROBADO => 'Este presupuesto ya está aprobado: para cobrar algo más, agrega un trabajo adicional.',
+                PresupuestoServicio::RECHAZADO => 'Este presupuesto ya fue rechazado: haz una versión nueva.',
+                PresupuestoServicio::BORRADOR => 'Este presupuesto ya está en borrador: edítalo directamente.',
+                default => 'Este presupuesto ya no se puede editar.',
+            });
+        $this->ordenes->exigir(! $p->decisiones()->exists(), 'Este presupuesto ya tiene respuesta del cliente.');
+        $this->ordenes->exigir(! $orden->presupuestos()->where('tipo', $p->tipo)->where('estado', PresupuestoServicio::BORRADOR)->exists(),
+            'Ya hay un borrador abierto de este presupuesto: termínalo o descártalo primero.');
+
+        DB::transaction(function () use ($p, $orden, $quien) {
+            $p->update([
+                'estado' => PresupuestoServicio::BORRADOR,
+                'enviado_por' => null,
+                'enviado_en' => null,
+                // Si ya venció, se le da la vigencia normal para que se pueda reenviar.
+                'vigencia_hasta' => $p->vigencia_hasta && $p->vigencia_hasta->gte(today()) ? $p->vigencia_hasta : today()->addDays(self::VIGENCIA_DIAS),
+            ]);
+
+            $de = $orden->estado;
+            $a = $p->esAmpliacion() ? OrdenServicio::EN_REPARACION : OrdenServicio::DIAGNOSTICO_PUBLICADO;
+            if (in_array($de, [OrdenServicio::ESPERANDO_DECISION, OrdenServicio::AMPLIACION_PENDIENTE], true)) {
+                $orden->update(['estado' => $a, 'siguiente_paso' => null]);
+            }
+
+            $this->ordenes->evento($orden, $quien, 'presupuesto_reabierto', $de, $orden->estado,
+                'Se reabrió '.$p->folio.' para corregirlo; se reenviará al cliente.', false, ['presupuesto_id' => $p->id]);
+        });
+
+        return $p->fresh('conceptos');
+    }
+
     /** Marca como vencidos los enviados que ya pasaron su vigencia (se llama al abrir la orden o el portal). */
     public function revisarVencimientos(OrdenServicio $orden): void
     {

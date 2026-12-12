@@ -112,6 +112,118 @@ class OrdenesServicio
         return $orden;
     }
 
+    /**
+     * Corrige los datos de la recepción: cliente, contacto, equipo (tipo,
+     * marca, modelo, serie, inventario), cómo llegó, falla, condición,
+     * accesorios y cargo de diagnóstico. Lo que cambió queda en la bitácora
+     * interna con el nombre de quien lo editó.
+     */
+    public function actualizarRecepcion(OrdenServicio $orden, array $d, User $quien): OrdenServicio
+    {
+        $this->exigir(! in_array($orden->estado, [OrdenServicio::ENTREGADA, OrdenServicio::CANCELADA], true),
+            'Esta orden ya está cerrada: no se puede editar.');
+
+        $cliente = Customer::findOrFail($d['customer_id']);
+        $cambiaCliente = (int) $cliente->id !== (int) $orden->customer_id;
+        if ($cambiaCliente) {
+            $this->exigir(! $orden->venta()->exists(), 'Esta orden ya tiene venta generada: no se le puede cambiar el cliente.', 'customer_id');
+        }
+
+        DB::transaction(function () use ($orden, $d, $quien, $cliente, $cambiaCliente) {
+            $antes = $this->fotoRecepcion($orden);
+
+            $equipo = $orden->equipo;
+            if ($cambiaCliente && $equipo) {
+                // El equipo se pasa al expediente del cliente correcto; si ya
+                // tenía otras órdenes con el anterior, se copia para no moverlas.
+                if ($equipo->ordenes()->whereKeyNot($orden->id)->exists()) {
+                    $equipo = $equipo->replicate(['garantia_id']);
+                }
+                $equipo->customer_id = $cliente->id;
+            }
+
+            $serie = Str::upper(trim((string) ($d['serie'] ?? ''))) ?: null;
+            if ($serie) {
+                $otro = EquipoCliente::where('customer_id', $cliente->id)->where('serie', $serie)
+                    ->when($equipo?->exists, fn ($q) => $q->whereKeyNot($equipo->id))->value('id');
+                $this->exigir(! $otro, 'Ese número de serie ya es de otro equipo de este cliente.', 'serie');
+            }
+
+            $tipo = trim((string) ($d['tipo'] ?? ''));
+            if ($tipo === '' && ! empty($d['equipment_type_id'])) {
+                $tipo = (string) EquipmentType::whereKey($d['equipment_type_id'])->value('name');
+            }
+            $this->exigir($tipo !== '' || filled($equipo?->tipo), 'Indica el tipo de equipo.', 'tipo');
+
+            $equipo ??= new EquipoCliente(['customer_id' => $cliente->id]);
+            $equipo->fill([
+                'equipment_type_id' => $d['equipment_type_id'] ?? null,
+                'tipo' => $tipo ?: $equipo->tipo,
+                'marca' => trim((string) ($d['marca'] ?? '')) ?: null,
+                'modelo' => trim((string) ($d['modelo'] ?? '')) ?: null,
+                'serie' => $serie,
+                'inventario_cliente' => trim((string) ($d['inventario_cliente'] ?? '')) ?: null,
+            ])->save();
+
+            if ($serie && ! $equipo->garantia_id) {
+                $garantia = Garantia::query()->where('no_serie', $serie)->where('estado', '!=', 'anulada')->latest('id')->value('id');
+                if ($garantia) {
+                    $equipo->update(['garantia_id' => $garantia]);
+                }
+            }
+
+            $contacto = $this->contacto($cliente, $d);
+            $paq = $d['llegada'] === 'paqueteria';
+
+            $orden->update([
+                'customer_id' => $cliente->id,
+                'contacto_id' => $contacto?->id,
+                'equipo_cliente_id' => $equipo->id,
+                'llegada' => $d['llegada'],
+                'paqueteria_entrada' => $paq ? (trim((string) ($d['paqueteria_entrada'] ?? '')) ?: null) : null,
+                'guia_entrada' => $paq ? (Str::upper(trim((string) ($d['guia_entrada'] ?? ''))) ?: null) : null,
+                'falla_reportada' => $d['falla_reportada'],
+                'condicion_fisica' => $d['condicion_fisica'] ?? null,
+                'accesorios' => [
+                    'marcados' => array_values(array_intersect($d['accesorios'] ?? [], array_keys(OrdenServicio::ACCESORIOS))),
+                    'otros' => trim((string) ($d['accesorios_otros'] ?? '')) ?: null,
+                ],
+                'acepta_cargo_diagnostico' => (bool) ($d['acepta_cargo_diagnostico'] ?? false),
+                'cargo_diagnostico' => ! empty($d['acepta_cargo_diagnostico']) ? ($d['cargo_diagnostico'] ?? null) : null,
+            ]);
+
+            $despues = $this->fotoRecepcion($orden->fresh(['customer', 'contacto', 'equipo']));
+            $cambios = collect($despues)->filter(fn ($v, $k) => ($antes[$k] ?? null) !== $v)
+                ->map(fn ($v, $k) => $k.': «'.($antes[$k] ?? '—').'» → «'.($v ?? '—').'»')->values();
+
+            if ($cambios->isNotEmpty()) {
+                $this->evento($orden, $quien, 'recepcion_editada', null, null,
+                    'Se corrigieron datos de la recepción. '.Str::limit($cambios->implode(' · '), 1800), false, ['cambios' => $cambios->all()]);
+            }
+        });
+
+        return $orden->fresh();
+    }
+
+    /** Los datos de la recepción en texto, para comparar antes y después de editar. */
+    private function fotoRecepcion(OrdenServicio $o): array
+    {
+        $o->loadMissing(['customer', 'contacto', 'equipo']);
+
+        return [
+            'Cliente' => $o->clienteTexto(),
+            'Contacto' => $o->contacto?->nombre,
+            'Equipo' => $o->equipo ? trim($o->equipo->tipo.' '.$o->equipo->marca.' '.$o->equipo->modelo) : null,
+            'Serie' => $o->equipo?->serie,
+            'Inventario' => $o->equipo?->inventario_cliente,
+            'Llegada' => $o->llegada === 'paqueteria' ? 'Paquetería '.trim($o->paqueteria_entrada.' '.$o->guia_entrada) : 'En persona',
+            'Falla' => $o->falla_reportada,
+            'Condición' => $o->condicion_fisica,
+            'Accesorios' => implode(', ', $o->accesoriosTexto()) ?: null,
+            'Cargo de diagnóstico' => $o->acepta_cargo_diagnostico ? '$'.number_format((float) $o->cargo_diagnostico, 2) : 'No',
+        ];
+    }
+
     private function contacto(Customer $cliente, array $d): ?ClienteContacto
     {
         if (! empty($d['contacto_id'])) {

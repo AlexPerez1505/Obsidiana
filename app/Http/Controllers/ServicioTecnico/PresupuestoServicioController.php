@@ -91,6 +91,16 @@ class PresupuestoServicioController extends Controller
         return back()->with('status', 'Se descartó el borrador '.$folio.'.');
     }
 
+    /** Reabre un presupuesto enviado sin respuesta para editarlo completo. */
+    public function reabrir(Request $request, OrdenServicio $orden, PresupuestoServicio $presupuesto): RedirectResponse
+    {
+        $this->dePresupuesto($request, $orden, $presupuesto);
+        $p = $this->presupuestos->reabrir($presupuesto, $request->user());
+
+        return redirect()->to(route('st.show', $orden).'#presupuesto-'.$p->id)
+            ->with('status', $p->folio.' quedó en borrador: corrige lo que haga falta y vuelve a enviarlo.');
+    }
+
     /** El cliente autorizó por teléfono, correo, WhatsApp o en persona. */
     public function decision(Request $request, OrdenServicio $orden, PresupuestoServicio $presupuesto): RedirectResponse
     {
