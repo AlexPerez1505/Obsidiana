@@ -44,12 +44,28 @@
                     <option value="">Sin contacto (avisos al correo del cliente)</option>
                     <option value="nuevo">+ Nuevo contacto</option>
                 </select>
-                <div class="rgrid-2" id="rcContactoNuevo" hidden style="margin-top:10px;">
-                    <input type="text" name="contacto_nombre" placeholder="Nombre" value="{{ old('contacto_nombre') }}" maxlength="160">
-                    <input type="text" name="contacto_puesto" placeholder="Puesto (opcional)" value="{{ old('contacto_puesto') }}" maxlength="120">
-                    <input type="text" name="contacto_telefono" placeholder="Teléfono" inputmode="tel" value="{{ old('contacto_telefono') }}" maxlength="20">
-                    <input name="contacto_correo" type="email" placeholder="Correo" value="{{ old('contacto_correo') }}" maxlength="160">
+                {{-- Contacto nuevo ya capturado: se ve en una línea y se puede editar. --}}
+                <div class="rc-cto-res" id="rcContactoRes" hidden>
+                    <span id="rcContactoResTxt"></span>
+                    <button type="button" class="btn btn--ghost" id="rcContactoEditar" style="padding:5px 12px; font-size:13px;">Editar</button>
                 </div>
+                {{-- Va dentro del formulario para que sus campos se envíen con la recepción. --}}
+                <dialog class="st-dialog" id="rcContactoDlg" aria-labelledby="rcContactoDlgT">
+                    <div class="st-dialog-in">
+                        <h3 id="rcContactoDlgT">Nuevo contacto</h3>
+                        <p class="st-sub" style="margin:-6px 0 0;">A esta persona le llegan los avisos y el enlace para aprobar el presupuesto.</p>
+                        <div class="rgrid-2">
+                            <input type="text" name="contacto_nombre" placeholder="Nombre *" value="{{ old('contacto_nombre') }}" maxlength="160">
+                            <input type="text" name="contacto_puesto" placeholder="Puesto (opcional)" value="{{ old('contacto_puesto') }}" maxlength="120">
+                            <input type="text" name="contacto_telefono" placeholder="Teléfono" inputmode="tel" value="{{ old('contacto_telefono') }}" maxlength="20">
+                            <input name="contacto_correo" type="email" placeholder="Correo" value="{{ old('contacto_correo') }}" maxlength="160">
+                        </div>
+                        <div class="st-dialog-acc">
+                            <button type="button" class="btn btn--ghost" id="rcContactoCancelar">Cancelar</button>
+                            <button type="button" class="btn" id="rcContactoOk">Usar este contacto</button>
+                        </div>
+                    </div>
+                </dialog>
             </div>
         </x-ui.card>
 
@@ -252,7 +268,48 @@
                 });
         }
 
-        $('rcContacto').addEventListener('change', function () { $('rcContactoNuevo').hidden = this.value !== 'nuevo'; });
+        /* ---------- Contacto: "Sin contacto" no pide nada; "+ Nuevo" abre el modal ---------- */
+        var ctoSel = $('rcContacto'), ctoDlg = $('rcContactoDlg'), ctoPrevio = '';
+        var ctoCampo = function (n) { return form.querySelector('[name="contacto_' + n + '"]'); };
+        var ctoOpcionNueva = ctoSel.querySelector('option[value="nuevo"]');
+        function ctoPintar() {
+            var nombre = ctoCampo('nombre').value.trim();
+            var listo = ctoSel.value === 'nuevo' && nombre;
+            $('rcContactoRes').hidden = !listo;
+            $('rcContactoResTxt').textContent = listo ? [nombre, ctoCampo('puesto').value.trim(), ctoCampo('telefono').value.trim(), ctoCampo('correo').value.trim()].filter(Boolean).join(' · ') : '';
+            ctoOpcionNueva.textContent = listo ? 'Nuevo contacto: ' + nombre : '+ Nuevo contacto';
+        }
+        function ctoLimpiar() { ['nombre', 'puesto', 'telefono', 'correo'].forEach(function (n) { ctoCampo(n).value = ''; }); }
+        function ctoAbrir() { ctoDlg.showModal(); setTimeout(function () { ctoCampo('nombre').focus(); }, 30); }
+        ctoSel.addEventListener('focus', function () { if (this.value !== 'nuevo') ctoPrevio = this.value; });
+        ctoSel.addEventListener('change', function () {
+            if (this.value === 'nuevo') {
+                // Al volver de un error de validación ya trae los datos: no se abre solo.
+                if (!ctoCampo('nombre').value.trim()) ctoAbrir();
+            } else {
+                // Otro contacto o "Sin contacto": nada de crear uno nuevo.
+                ctoLimpiar();
+                ctoPrevio = this.value;
+            }
+            ctoPintar();
+        });
+        $('rcContactoEditar').addEventListener('click', ctoAbrir);
+        $('rcContactoOk').addEventListener('click', function () {
+            if (!ctoCampo('nombre').value.trim()) { ctoCampo('nombre').focus(); showToast('Escribe el nombre del contacto.', 'warn'); return; }
+            var correo = ctoCampo('correo');
+            if (correo.value.trim() && !correo.checkValidity()) { correo.focus(); showToast('Revisa el correo del contacto.', 'warn'); return; }
+            if (!ctoCampo('telefono').value.trim() && !correo.value.trim()) { ctoCampo('telefono').focus(); showToast('Pon al menos un teléfono o un correo para avisarle.', 'warn'); return; }
+            ctoDlg.close(); ctoPintar();
+        });
+        function ctoCancelar() {
+            if (ctoSel.value === 'nuevo' && !ctoCampo('nombre').value.trim()) { ctoLimpiar(); ctoSel.value = ctoPrevio; }
+            if (ctoDlg.open) ctoDlg.close();
+            ctoPintar();
+        }
+        $('rcContactoCancelar').addEventListener('click', ctoCancelar);
+        ctoDlg.addEventListener('cancel', function (e) { e.preventDefault(); ctoCancelar(); });
+        // Enter dentro del modal no envía toda la recepción.
+        ctoDlg.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('rcContactoOk').click(); } });
 
         /* ---------- Equipo ---------- */
         $('rcEquipos').addEventListener('click', function (e) {

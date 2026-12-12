@@ -60,6 +60,11 @@
     .st-dialog form { padding:20px; display:grid; gap:12px; }
     .st-dialog h3 { margin:0; font-size:16px; }
     .st-dialog-acc { display:flex; justify-content:flex-end; gap:8px; }
+    .st-dialog .st-dialog-in { padding:20px; display:grid; gap:12px; }
+    .st-dialog .st-dialog-in input { width:100%; }
+    .rc-cto-res { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px; padding:10px 12px;
+                  border:1px solid var(--border); border-radius:10px; background:var(--surface-2); font-size:13.5px; }
+    .rc-cto-res[hidden] { display:none; }
     .st-vacio { padding:22px; text-align:center; color:var(--muted); font-size:13.5px; }
     .st-grid { display:grid; grid-template-columns:minmax(0, 1fr) 320px; gap:18px; align-items:start; }
     @media (max-width: 1100px) { .st-grid { grid-template-columns:1fr; } }
