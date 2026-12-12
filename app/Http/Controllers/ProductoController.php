@@ -160,11 +160,9 @@ class ProductoController extends Controller
             EdicionPropia::mensaje('editar')
         );
 
-        $returnTo = $request->query('return_to');
-        $volverUrl = route('inventory.productos.index');
-        if (is_string($returnTo) && str_starts_with($returnTo, '/') && ! str_starts_with($returnTo, '//')) {
-            $volverUrl = url($returnTo);
-        }
+        // De dónde vino: ?return_to, lo que traía el formulario si falló la
+        // validación, o la pantalla anterior (con sus filtros y página).
+        $volverUrl = url($this->rutaDeRegreso($request, $producto) ?? route('inventory.productos.index', [], false));
 
         return view('structure.gestion_Inventario.productos.edit', [
             'producto' => $producto,
@@ -190,7 +188,42 @@ class ProductoController extends Controller
 
         $this->productos->actualizar($producto, $data, $request->file('imagen'));
 
-        return redirect()->route('inventory.productos.index')->with('status', 'Producto actualizado correctamente.');
+        $regreso = $this->rutaSegura($request->input('return_to'));
+
+        return ($regreso ? redirect()->to(url($regreso)) : redirect()->route('inventory.productos.index'))
+            ->with('status', 'Producto actualizado correctamente.');
+    }
+
+    /**
+     * La pantalla a la que se regresa al guardar o cancelar la edición:
+     * solo rutas de este mismo sitio y nunca la propia pantalla de edición.
+     */
+    private function rutaDeRegreso(Request $request, Producto $producto): ?string
+    {
+        foreach ([$request->query('return_to'), $request->old('return_to')] as $c) {
+            if ($ruta = $this->rutaSegura($c)) {
+                return $ruta;
+            }
+        }
+
+        $referer = (string) $request->headers->get('referer');
+        if ($referer !== '' && parse_url($referer, PHP_URL_HOST) === $request->getHost()) {
+            $ruta = (parse_url($referer, PHP_URL_PATH) ?: '/').(($q = parse_url($referer, PHP_URL_QUERY)) ? '?'.$q : '');
+            $editar = route('inventory.productos.edit', $producto, false);
+            if (! str_starts_with($ruta, $editar)) {
+                return $this->rutaSegura($ruta);
+            }
+        }
+
+        return null;
+    }
+
+    /** Una ruta relativa de este sitio ("/gestion-inventario/..."), o null. */
+    private function rutaSegura(mixed $ruta): ?string
+    {
+        return is_string($ruta) && str_starts_with($ruta, '/') && ! str_starts_with($ruta, '//') && ! str_contains($ruta, '\\')
+            ? $ruta
+            : null;
     }
 
     /**
@@ -330,11 +363,9 @@ class ProductoController extends Controller
 
         // Solo aceptamos rutas internas relativas para evitar redirecciones
         // externas. Si no viene de un contexto concreto, vuelve al catálogo.
-        $returnTo = $request->query('return_to');
-        $volverUrl = route('inventory.productos.index');
-        if (is_string($returnTo) && str_starts_with($returnTo, '/') && ! str_starts_with($returnTo, '//')) {
-            $volverUrl = url($returnTo);
-        }
+        // De dónde vino: ?return_to, lo que traía el formulario si falló la
+        // validación, o la pantalla anterior (con sus filtros y página).
+        $volverUrl = url($this->rutaDeRegreso($request, $producto) ?? route('inventory.productos.index', [], false));
 
         // "También en esta categoría": los de más stock del mismo tipo.
         $relacionados = Producto::query()
