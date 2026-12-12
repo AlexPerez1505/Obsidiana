@@ -82,6 +82,13 @@
         .nr-rep-box.on { display:flex; animation:rh-in .3s both; } .nr-rep-box label { min-width:120px; }
         .nr-gente { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px,1fr)); gap:6px 14px; margin-top:10px; padding:12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); max-height:220px; overflow:auto; }
         .nr-gente label { display:flex; gap:7px; align-items:center; color:var(--text) !important; font-weight:500 !important; font-size:13px !important; cursor:pointer; } .nr-gente input { margin:0; width:auto; }
+        /* Se muestran/ocultan solo con CSS para no depender del script */
+        .nr-form:has([data-f=scope] option[value=todos]:checked) [data-gente] { display:none; }
+        .nr-form:not(:has([data-f=timing] option[value=fecha]:checked)) [data-fecha-box] { display:none; }
+        .nr-gente-h { grid-column:1 / -1; display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:12.5px; color:var(--muted); margin-bottom:2px; }
+        .nr-gente-h b { color:var(--text); font-weight:600; }
+        .nr-link { background:none; border:0; padding:0; color:var(--primary, #2563eb); font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; width:auto !important; }
+        .nr-prev:empty { display:none; }
         .nr-prev { margin-top:18px; padding:12px 14px; border-radius:8px; background:var(--surface-2); color:var(--text); font-size:13.5px; line-height:1.55; }
         .nr-act { display:flex !important; align-items:center; gap:10px; color:var(--text) !important; font-weight:600 !important; font-size:13px !important; }
         @media (max-width: 720px) { .nr-cond { grid-template-columns:1fr 1fr; } .nr-cond [data-c=value] { grid-column:span 1; } }
@@ -131,7 +138,7 @@
             var rep = form.querySelector('[data-f=rep]:checked').value === 'por_cada';
             q('[data-rep-box]').classList.toggle('on', rep);
             var sc = q('[data-f=scope]').value;
-            q('[data-gente]').style.display = sc === 'todos' ? 'none' : '';
+            q('[data-gente-tit]').textContent = sc === 'excluir' ? 'Marca a quién NO se le aplica' : 'Marca a quién se le aplica';
 
             var usaMes = Array.prototype.some.call(box.querySelectorAll('[data-c=scope]'), function (s) { return s.value === 'mes'; });
             q('[data-aviso-mes]').style.display = usaMes ? '' : 'none';
@@ -166,10 +173,16 @@
             q('[data-prev]').innerHTML = '<b>Así quedará:</b> ' + (partes ? 'cuando ' + partes : (conFecha ? 'a todos a los que aplique' : 'cuando …')) + ': <b>' + (kind === 'bono' ? 'bonificar ' : 'descontar ') + cuanto + '</b>' + veces + cuandoTxt;
         }
         form.addEventListener('input', actualizar); form.addEventListener('change', actualizar);
+        var marcar = function (v) { form.querySelectorAll('[data-gente] input[type=checkbox]').forEach(function (c) { c.checked = v; }); };
+        q('[data-gente-todos]').onclick = function () { marcar(true); };
+        q('[data-gente-nadie]').onclick = function () { marcar(false); };
         actualizar();
     }
 
-    document.querySelectorAll('[data-regla-form]').forEach(iniciar);
+    // Una regla con datos raros no debe dejar sin funcionar a las demás.
+    document.querySelectorAll('[data-regla-form]').forEach(function (f) {
+        try { iniciar(f); } catch (e) { console.error('Regla de nómina:', e); }
+    });
 })();
 </script>
 @endpush

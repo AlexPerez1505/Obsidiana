@@ -9,7 +9,7 @@
     $scope = $o('scope', $r?->scope ?? 'todos');
     $act = $r ? $r->active : true;
 @endphp
-<form method="POST" action="{{ $r ? route('nomina.reglas.update', $r) : route('nomina.reglas.store') }}" class="rh-form nr-form" data-regla-form data-conds='@json($conds)'>
+<form method="POST" action="{{ $r ? route('nomina.reglas.update', $r) : route('nomina.reglas.store') }}" class="rh-form nr-form" data-regla-form data-live="off" data-conds='@json($conds)'>
     @csrf
     @if ($r) @method("PUT") <input type="hidden" name="_edit" value="{{ $r->id }}"> @endif
 
@@ -77,10 +77,16 @@
             </select>
         </label>
     </div>
-    <div class="nr-gente" data-gente style="display:none;">
-        @foreach ($usuarios as $u)
+    <div class="nr-gente" data-gente>
+        <div class="nr-gente-h">
+            <b data-gente-tit>{{ $scope === 'excluir' ? 'Marca a quién NO se le aplica' : 'Marca a quién se le aplica' }}</b>
+            <span><button type="button" class="cot-link nr-link" data-gente-todos>Todos</button> · <button type="button" class="cot-link nr-link" data-gente-nadie>Ninguno</button></span>
+        </div>
+        @forelse ($usuarios as $u)
             <label><input type="checkbox" name="user_ids[]" value="{{ $u->id }}" @checked(in_array($u->id, $ids))> {{ $u->name }}</label>
-        @endforeach
+        @empty
+            <span class="rh-sub">No hay personas activas para elegir.</span>
+        @endforelse
     </div>
     <p class="rh-sub" data-aviso-fecha style="display:none; margin:8px 0 0;">ℹ Se paga en la quincena que incluye esa fecha. Las condiciones «en el año» cuentan del 1 de enero a esa quincena; si no pones condiciones, se paga a todos a los que aplique.</p>
     <p class="rh-sub" data-aviso-mes style="display:none; margin:8px 0 0;">ℹ Una condición «en el mes» solo se puede decidir cuando el mes termina, así que la regla se aplica en la segunda quincena.</p>
