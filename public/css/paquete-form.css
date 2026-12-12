@@ -138,3 +138,14 @@
     .pqf-foto img, .pqf-check, .pqf-el { transition: none; animation: none; }
     .pqf-toque:hover .pqf-foto img { transform: none; }
 }
+
+/* Set o paquete */
+.pqf-tipo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.pqf-tipo label { position: relative; display: block; cursor: pointer; }
+.pqf-tipo input { position: absolute; opacity: 0; pointer-events: none; }
+.pqf-tipo label > span { display: flex; flex-direction: column; gap: 3px; height: 100%; padding: 10px 12px; border: 1px solid var(--border);
+    border-radius: 12px; background: var(--surface); transition: border-color .15s, background-color .15s; }
+.pqf-tipo b { font-size: 14px; color: var(--text); }
+.pqf-tipo small { font-size: 11.5px; line-height: 1.35; color: var(--muted); }
+.pqf-tipo input:checked + span { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--surface)); box-shadow: inset 0 0 0 1px var(--primary); }
+.pqf-tipo input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 2px; }

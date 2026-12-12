@@ -12,6 +12,7 @@ class Paquetes
 {
     public const REGLAS = [
         'nombre' => ['required', 'string', 'max:255'],
+        'tipo' => ['nullable', 'in:set,paquete'],
         'productos' => ['required', 'array'],
         'productos.*.id' => ['required', 'exists:productos,id'],
         'productos.*.cantidad' => ['required', 'integer', 'min:1'],
@@ -23,10 +24,15 @@ class Paquetes
      */
     public function guardar(array $data, ?Paquete $paquete = null): Paquete
     {
+        $campos = ['nombre' => $data['nombre']];
+        if (! empty($data['tipo'])) {
+            $campos['tipo'] = $data['tipo'];
+        }
+
         if ($paquete) {
-            $paquete->update(['nombre' => $data['nombre']]);
+            $paquete->update($campos);
         } else {
-            $paquete = Paquete::create(['nombre' => $data['nombre']]);
+            $paquete = Paquete::create($campos + ['tipo' => 'paquete']);
         }
 
         $syncData = [];

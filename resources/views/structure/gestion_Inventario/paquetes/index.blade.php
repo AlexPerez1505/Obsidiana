@@ -1,19 +1,26 @@
 @extends('layouts.dashboard')
-@section('title', 'Paquetes')
-@section('page-title', 'Paquetes')
-@section('page-sub', 'Paquetes armados a partir de productos del inventario')
+@section('title', 'Sets y paquetes')
+@section('page-title', 'Sets y paquetes')
+@section('page-sub', 'Sets (piezas que van juntas) y paquetes (torres completas) armados con productos del inventario')
 
 @section('content')
     {{-- El botón va en la cabecera de la tarjeta: una fila entera solo para
          él dejaba espacio muerto arriba de la tabla. --}}
     <x-ui.card>
         <div class="pq-cab">
-            <span class="muted">{{ $paquetes->count() }} {{ $paquetes->count() === 1 ? 'paquete' : 'paquetes' }}</span>
+            @php $nSets = $paquetes->filter(fn ($p) => $p->esSet())->count(); @endphp
+            <span class="muted">{{ $nSets }} {{ $nSets === 1 ? 'set' : 'sets' }} · {{ $paquetes->count() - $nSets }} {{ $paquetes->count() - $nSets === 1 ? 'paquete' : 'paquetes' }}</span>
             @can('inventario.registrar')
-            <a href="{{ route('inventory.paquetes.create') }}" class="btn" style="text-decoration:none; display:inline-flex; align-items:center; gap:7px;">
-                <x-gravityui-plus width="16" height="16" />
-                Agregar paquete
-            </a>
+            <span style="display:inline-flex; gap:8px; flex-wrap:wrap;">
+                <a href="{{ route('inventory.paquetes.create', ['tipo' => 'set']) }}" class="btn btn--ghost" style="text-decoration:none; display:inline-flex; align-items:center; gap:7px;">
+                    <x-gravityui-plus width="16" height="16" />
+                    Agregar set
+                </a>
+                <a href="{{ route('inventory.paquetes.create') }}" class="btn" style="text-decoration:none; display:inline-flex; align-items:center; gap:7px;">
+                    <x-gravityui-plus width="16" height="16" />
+                    Agregar paquete
+                </a>
+            </span>
             @endcan
         </div>
 
@@ -21,18 +28,19 @@
             <table>
                 <thead>
                     <tr>
-                        <th>Paquete</th>
+                        <th>Set / paquete</th>
                         <th>Productos</th>
                         <th>Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($paquetes->groupBy(fn ($p) => $p->tipoPrincipal())->sortKeys() as $tipoPaq => $grupo)
-                        <tr class="pq-grupo"><td colspan="3">{{ $tipoPaq }} <span>{{ $grupo->count() }} {{ $grupo->count() === 1 ? 'paquete' : 'paquetes' }}</span></td></tr>
+                        <tr class="pq-grupo"><td colspan="3">{{ $tipoPaq }} <span>{{ $grupo->count() }} {{ $grupo->count() === 1 ? 'registro' : 'registros' }}</span></td></tr>
                         @foreach ($grupo as $paquete)
                             @php $contenido = $paquete->contenido(); @endphp
                             <tr>
                                 <td style="font-weight:700;">{{ $paquete->nombre }}
+                                    <span class="badge" style="font-size:11px; margin-left:6px;">{{ $paquete->tipoLabel() }}</span>
                                     @if (! $paquete->activo)<span class="badge" style="font-size:11px; margin-left:6px;">Inactivo</span>@endif
                                 </td>
                                 <td>

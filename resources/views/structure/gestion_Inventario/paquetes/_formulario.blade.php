@@ -111,9 +111,18 @@
                 </span>
             </div>
 
+            @php $tipoActual = old('tipo', $paquete?->tipo ?? request('tipo', 'paquete')); @endphp
+            <div class="pqf-tipo" role="radiogroup" aria-label="Tipo">
+                <label><input type="radio" name="tipo" value="set" @checked($tipoActual === 'set')>
+                    <span><b>Set</b><small>Piezas que van juntas: cámara con cabezal, fuente con fibra…</small></span></label>
+                <label><input type="radio" name="tipo" value="paquete" @checked($tipoActual !== 'set')>
+                    <span><b>Paquete</b><small>Torre completa: cámara, cabezal, fuente, fibra, grabador…</small></span></label>
+            </div>
+            @error('tipo')<p class="pqf-error">{{ $message }}</p>@enderror
+
             <label class="pqf-nombre">
-                <span>Nombre del paquete</span>
-                <input type="text" name="nombre" value="{{ old('nombre', $paquete?->nombre) }}" placeholder="Ej. Paquete Endoscopía Básico" required maxlength="255" autocomplete="off">
+                <span>Nombre</span>
+                <input type="text" name="nombre" value="{{ old('nombre', $paquete?->nombre) }}" placeholder="Ej. Torre de laparoscopía o Cámara con cabezal" required maxlength="255" autocomplete="off">
             </label>
             @error('nombre')<p class="pqf-error">{{ $message }}</p>@enderror
 

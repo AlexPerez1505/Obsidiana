@@ -11,11 +11,28 @@ class Paquete extends Model
 
     protected $fillable = [
         'nombre',
+        'tipo',
         'descripcion',
         'precio',
         'imagen',
         'activo',
     ];
+
+    /** Set = unas cuantas piezas que van juntas; paquete = la torre completa. */
+    public const TIPOS = [
+        'set' => 'Set',
+        'paquete' => 'Paquete',
+    ];
+
+    public function tipoLabel(): string
+    {
+        return self::TIPOS[$this->tipo] ?? 'Paquete';
+    }
+
+    public function esSet(): bool
+    {
+        return $this->tipo === 'set';
+    }
 
     protected function casts(): array
     {

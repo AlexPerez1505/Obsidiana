@@ -326,11 +326,19 @@
     {{-- ===================== Paquetes en vitrina =====================
          Mismo diseño que los productos. La foto es un collage con las
          fotos de lo que trae el paquete; tocarla muestra el contenido. --}}
-    @php $paquetesVista = $paquetesPorTipo->flatten(1)->values(); @endphp
+    @php
+        $todosPaq = $paquetesPorTipo->flatten(1)->values();
+        // Primero los sets (piezas que van juntas) y luego los paquetes (torres completas).
+        $gruposVitrina = [
+            'set' => ['Sets', $todosPaq->filter(fn ($p) => $p->esSet())->values()],
+            'paquete' => ['Paquetes', $todosPaq->reject(fn ($p) => $p->esSet())->values()],
+        ];
+    @endphp
+    @foreach ($gruposVitrina as $claveGrupo => [$tituloGrupo, $paquetesVista])
     @if ($paquetesVista->isNotEmpty())
         <div class="pv-cab pv-cab--sec">
-            <h2 class="pv-titulo pv-titulo--sec">Paquetes. <span>{{ $paquetesVista->count() }}</span></h2>
-            <a class="pv-admin" href="{{ route('inventory.paquetes.index') }}">Administrar paquetes</a>
+            <h2 class="pv-titulo pv-titulo--sec">{{ $tituloGrupo }}. <span>{{ $paquetesVista->count() }}</span></h2>
+            <a class="pv-admin" href="{{ route('inventory.paquetes.index') }}">Administrar {{ mb_strtolower($tituloGrupo) }}</a>
         </div>
         <div class="pv-grid pv-grid--paq">
             @foreach ($paquetesVista as $paq)
@@ -346,7 +354,7 @@
                 @endphp
                 <article class="pv-card pv-card--paq">
                     <div class="pv-media pv-media--paq pv-fotos-{{ max(1, $fotosPaq->count()) }}" role="button" tabindex="0"
-                         title="Ver lo que trae" aria-label="Ver lo que trae el paquete {{ $paq->nombre }}"
+                         title="Ver lo que trae" aria-label="Ver lo que trae {{ $paq->nombre }}"
                          onclick="const m = document.getElementById('paquete-modal-{{ $paq->id }}'); m.style.display='flex'; m.querySelector('.pvm-x').focus();"
                          onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); this.click(); }">
                         @forelse ($fotosPaq as $foto)
@@ -356,7 +364,7 @@
                         @endforelse
 
                         <span class="pv-etiquetas">
-                            <span class="pv-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8z"/></svg>Paquete</span>
+                            <span class="pv-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8z"/></svg>{{ $paq->tipoLabel() }}</span>
                             @if (! $paq->activo)
                                 <span class="pv-chip pv-chip--tipo">Inactivo</span>
                             @endif
@@ -370,14 +378,14 @@
                             @canany(['inventario.editar', 'inventario.eliminar'])
                             <div class="row-menu" data-row-menu>
                                 <button type="button" class="row-menu-btn" data-row-menu-toggle aria-haspopup="true" aria-expanded="false"
-                                        aria-label="Acciones del paquete {{ $paq->nombre }}">
+                                        aria-label="Acciones de {{ $paq->nombre }}">
                                     <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg>
                                 </button>
                                 <div class="row-menu-pop" data-row-menu-pop role="menu" hidden>
                                     @can('inventario.editar')
                                         <a href="{{ route('inventory.paquetes.edit', $paq) }}" role="menuitem">
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-                                            Editar paquete
+                                            Editar {{ mb_strtolower($paq->tipoLabel()) }}
                                         </a>
                                     @endcan
                                     @can('inventario.eliminar')
@@ -386,7 +394,7 @@
                                             @method('DELETE')
                                             <button type="submit" class="es-danger" role="menuitem">
                                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6M14 11v6"/></svg>
-                                                Eliminar paquete
+                                                Eliminar {{ mb_strtolower($paq->tipoLabel()) }}
                                             </button>
                                         </form>
                                     @endcan
@@ -424,7 +432,7 @@
                                 @endforelse
                             </div>
                             <div class="pvm-cab-t">
-                                <span class="pvm-etq">Paquete{{ $paq->activo ? '' : ' · Inactivo' }}</span>
+                                <span class="pvm-etq">{{ $paq->tipoLabel() }}{{ $paq->activo ? '' : ' · Inactivo' }}</span>
                                 <h3 id="pvm-t-{{ $paq->id }}">{{ $paq->nombre }}</h3>
                                 <p>{{ count($contenidoPaq) }} {{ count($contenidoPaq) === 1 ? 'artículo' : 'artículos' }} · {{ $piezasPaq }} {{ $piezasPaq === 1 ? 'pieza' : 'piezas' }}
                                     @if (\App\Support\PrecioVisible::para())
@@ -490,7 +498,10 @@
                 </div>
             @endforeach
         </div>
+    @endif
+    @endforeach
 
+    @if ($todosPaq->isNotEmpty())
         <div class="pv-cab pv-cab--sec">
             <h2 class="pv-titulo pv-titulo--sec">Productos. <span>{{ $productos->total() }}</span></h2>
         </div>
