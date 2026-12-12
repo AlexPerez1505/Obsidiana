@@ -344,6 +344,16 @@
     .cot-table th { text-align:left; padding:10px 8px; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.04em; border-bottom:1px solid var(--border); white-space:nowrap; }
     .cot-table td { padding:10px 8px; border-bottom:1px solid var(--border); vertical-align:middle; }
     .cot-table .cot-cell-num { width:70px; padding:7px 8px; text-align:right; }
+    .cot-paq-toggle { display:block; margin-top:4px; border:0; background:none; padding:0; color:var(--primary); font:inherit; font-size:12.5px; font-weight:500; cursor:pointer; }
+    .cot-paq-fila td { background:var(--surface-2); font-size:13px; color:var(--muted); padding-top:8px !important; padding-bottom:8px !important; border-top:0 !important; }
+    .cot-paq-fila td:nth-child(2) { color:var(--text); font-weight:500; }
+    .cot-paq-fila td:first-child { position:relative; padding-left:26px !important; }
+    .cot-paq-fila .cot-thumb { width:34px; height:34px; }
+    .cot-paq-ramal { position:absolute; left:12px; top:0; bottom:0; border-left:2px solid var(--border); }
+    .cot-paq-ramal::after { content:""; position:absolute; left:0; top:50%; width:8px; border-top:2px solid var(--border); }
+    .cot-paq-fila.ultima .cot-paq-ramal { bottom:50%; }
+    .cot-paq-cant { white-space:nowrap; color:var(--text) !important; }
+    .cot-paq-nota { font-size:12px; font-style:italic; }
     .cot-thumb { width:40px; height:40px; border-radius:8px; object-fit:cover; border:1px solid var(--border); background:var(--surface-2); display:flex; align-items:center; justify-content:center; color:var(--muted); }
 
     /* Ficha del cliente elegido */
@@ -985,7 +995,7 @@
                 : `<div class="cot-thumb"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div>`;
             tr.innerHTML = `
                 <td>${thumb}</td>
-                <td style="font-weight:600;">${it.nombre}${contenidoPaquete(it)}</td>
+                <td style="font-weight:600;">${it.nombre}${resumenPaquete(it, idx)}</td>
                 <td>${it.modelo || '—'}</td>
                 <td>${it.marca || '—'}</td>
                 ${MOSTRAR_STOCK ? `<td>${celdaStock(it, idx)}</td>` : ''}
@@ -995,6 +1005,9 @@
                 <td><label class="cot-switch"><input type="checkbox" data-k="es_regalo" data-i="${idx}" ${it.es_regalo ? 'checked' : ''}><span class="track"></span></label></td>
                 <td style="text-align:right;"><button type="button" class="cot-ico-btn danger" data-del="${idx}" title="Eliminar" aria-label="Eliminar">${ICON_TRASH}</button></td>`;
             body.appendChild(tr);
+
+            // Lo que trae el paquete: cada pieza en su propio renglón, con su foto.
+            filasDePaquete(it).forEach(f => body.appendChild(f));
 
             // Renglón desplegable para elegir cuáles piezas se entregan.
             if (MOSTRAR_STOCK && it.abierto && (it.piezas || []).length) {
@@ -1020,6 +1033,11 @@
             });
         });
         body.querySelectorAll('button[data-del]').forEach(b => b.addEventListener('click', () => { state.items.splice(+b.dataset.del, 1); renderItems(); }));
+        body.querySelectorAll('button[data-paq]').forEach(b => b.addEventListener('click', () => {
+            const it = state.items[+b.dataset.paq];
+            it.verContenido = it.verContenido === false;
+            renderItems();
+        }));
 
         // Abrir y cerrar el selector de piezas.
         body.querySelectorAll('button[data-piezas]').forEach(b => b.addEventListener('click', () => {
@@ -1047,15 +1065,39 @@
 
         recalc();
     }
-    // Lo que trae un paquete, multiplicado por cuántos paquetes lleva el renglón.
-    function contenidoPaquete(it) {
-        const lineas = (it.tipo_item === 'paquete' && Array.isArray(it.contenido)) ? it.contenido : [];
+    // Lo que trae un paquete (multiplicado por cuántos paquetes lleva el renglón):
+    // un renglón por pieza con su foto, modelo, marca y cantidad. El precio va en el paquete.
+    const lineasPaquete = it => (it.tipo_item === 'paquete' && Array.isArray(it.contenido)) ? it.contenido : [];
+    function resumenPaquete(it, idx) {
+        const lineas = lineasPaquete(it);
         if (!lineas.length) return '';
+        const piezas = lineas.reduce((s, l) => s + (+l.cantidad || 0), 0);
+        const verContenido = it.verContenido !== false;
+        return `<button type="button" class="cot-paq-toggle" data-paq="${idx}" aria-expanded="${verContenido}">
+            ${verContenido ? '▾' : '▸'} ${lineas.length} ${lineas.length === 1 ? 'artículo' : 'artículos'}${piezas !== lineas.length ? ' · ' + piezas + ' piezas' : ''}</button>`;
+    }
+    function filasDePaquete(it) {
+        if (it.verContenido === false) return [];
         const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const n = Math.max(1, parseInt(it.cantidad) || 1);
-        return `<details style="margin-top:4px; font-weight:400;"><summary style="cursor:pointer; font-size:12px; color:var(--primary);">Incluye ${lineas.length} ${lineas.length === 1 ? 'artículo' : 'artículos'}</summary>
-            <ul style="margin:4px 0 0; padding-left:16px; font-size:12px; color:var(--muted); line-height:1.55;">${lineas.map(l =>
-                `<li><b style="color:var(--text);">${l.cantidad * n}×</b> ${esc(l.nombre)}${l.marca ? ' · ' + esc(l.marca) : ''}${l.modelo ? ' · ' + esc(l.modelo) : ''}</li>`).join('')}</ul></details>`;
+        const lineas = lineasPaquete(it);
+        return lineas.map((l, k) => {
+            const tr = document.createElement('tr');
+            tr.className = 'cot-paq-fila' + (k === lineas.length - 1 ? ' ultima' : '');
+            const foto = l.imagen
+                ? `<img class="cot-thumb" src="${esc(l.imagen)}" alt="" loading="lazy">`
+                : `<div class="cot-thumb"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div>`;
+            const resto = COLUMNAS - 4 - (MOSTRAR_STOCK ? 1 : 0) - 1;
+            tr.innerHTML = `
+                <td><span class="cot-paq-ramal"></span>${foto}</td>
+                <td>${esc(l.nombre)}</td>
+                <td>${esc(l.modelo) || '—'}</td>
+                <td>${esc(l.marca) || '—'}</td>
+                ${MOSTRAR_STOCK ? '<td></td>' : ''}
+                <td class="cot-paq-cant">${(+l.cantidad || 1) * n} ${((+l.cantidad || 1) * n) === 1 ? 'pieza' : 'piezas'}</td>
+                <td colspan="${resto}" class="cot-paq-nota">${k === 0 ? 'Incluido en el paquete' : ''}</td>`;
+            return tr;
+        });
     }
     function addItem(d) {
         state.items.push({

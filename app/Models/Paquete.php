@@ -86,6 +86,7 @@ class Paquete extends Model
             'modelo' => $p->modelo,
             'marca' => $p->marca,
             'tipo' => $p->tipo_equipo,
+            'imagen' => $p->imagen_path ? asset('storage/'.$p->imagen_path) : null,
         ]);
 
         $equipos = $this->equipos->map(fn ($e) => [
@@ -94,6 +95,7 @@ class Paquete extends Model
             'modelo' => $e->modelo,
             'marca' => $e->marca,
             'tipo' => $e->tipo,
+            'imagen' => $e->imagen ? asset('storage/'.$e->imagen) : null,
         ]);
 
         return $productos->concat($equipos)
