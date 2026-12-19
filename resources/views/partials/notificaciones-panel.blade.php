@@ -194,7 +194,7 @@
     const badge = campana.querySelector('[data-np-badge]');
     const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
     const CADA = 20000;
-    const ESCALON = 8, TOPE = 12, MAX_ESCALONES = 8;
+    const ESCALON = 8, TOPE = 0, MAX_ESCALONES = 8; // TOPE se suma al relleno del contenedor: 0 = cada tarjeta se queda donde nace.
 
     const ICONOS = {
         cotizaciones: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>',
