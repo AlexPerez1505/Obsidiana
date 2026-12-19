@@ -74,9 +74,29 @@ class CobroController extends Controller
             ->with('status', $r['mensaje']);
     }
 
+    /** Corregir un cobro dentro de sus primeras 24 horas. */
+    public function update(Request $request, Venta $venta, Cobro $cobro): RedirectResponse
+    {
+        abort_if($cobro->venta_id !== $venta->id, 404);
+
+        if (! \App\Services\Ventas\ComprobantesDePago::puedeAprobar($request->user(), $venta)) {
+            return back()->withErrors(['monto' => \App\Services\Ventas\ComprobantesDePago::soloValida($venta)]);
+        }
+
+        $data = $request->validate(CobrosDeVenta::reglasEdicion(), CobrosDeVenta::MENSAJES_COBRO);
+
+        try {
+            $mensaje = $this->cobros->editarCobro($venta, $cobro, $data, (array) $request->file('evidencias', []));
+        } catch (OperacionRechazada $e) {
+            return back()->withErrors([$e->campo => $e->getMessage()]);
+        }
+
+        return back()->with('status', $mensaje);
+    }
+
     /**
-     * Cancelar un cobro. No se edita: se cancela y se vuelve a capturar,
-     * para que el recibo entregado siempre corresponda con el sistema.
+     * Cancelar un cobro. Pasadas sus primeras 24 horas ya no se edita:
+     * se cancela y se vuelve a capturar.
      */
     public function destroy(Venta $venta, Cobro $cobro): RedirectResponse
     {

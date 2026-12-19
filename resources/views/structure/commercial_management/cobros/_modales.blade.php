@@ -252,6 +252,69 @@
     </form>
 </dialog>
 
+{{-- ===================== Editar un pago recibido (primeras 24 h) ===================== --}}
+<dialog class="cb-modal" id="modalEditarCobro">
+    <form method="POST" enctype="multipart/form-data" class="cb-modal-box" data-form>
+        @csrf @method('PUT')
+
+        <div class="cb-modal-head">
+            <h3>Editar pago <span data-folio></span></h3>
+            <button type="button" class="cb-x" data-cerrar aria-label="Cerrar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <div class="cb-modal-body">
+            <p class="cb-nota" style="margin-top:0;">Se puede editar hasta el <b data-hasta></b>. Conserva el mismo folio y queda en los movimientos qué cambió.</p>
+
+            <div class="cb-2">
+                <div>
+                    <label for="cbXFecha">Fecha del pago</label>
+                    <input type="date" id="cbXFecha" name="fecha" required>
+                </div>
+                <div>
+                    <label for="cbXMonto">Monto</label>
+                    <input type="number" id="cbXMonto" name="monto" step="0.01" min="0.01" required>
+                    <p class="cb-nota" data-tope></p>
+                </div>
+            </div>
+
+            <div class="cb-2">
+                <div>
+                    <label for="cbXMetodo" class="cb-mt">Método</label>
+                    <select id="cbXMetodo" name="metodo" required>
+                        <option value="dividido" data-op-dividido hidden>Dividido</option>
+                        @foreach ($metodos as $valor => $etiqueta)
+                            <option value="{{ $valor }}">{{ $etiqueta }}</option>
+                        @endforeach
+                    </select>
+                    <p class="cb-nota" data-dividido hidden></p>
+                </div>
+                <div>
+                    <label for="cbXRef" class="cb-mt">Referencia</label>
+                    <input type="text" id="cbXRef" name="referencia" maxlength="255" placeholder="Folio bancario, últimos 4 dígitos…">
+                </div>
+            </div>
+
+            <label for="cbXNota" class="cb-mt">Nota</label>
+            <input type="text" id="cbXNota" name="nota" maxlength="255" placeholder="Opcional">
+
+            <label for="cbXEvidencias" class="cb-mt">Agregar comprobante <small>(opcional; los que ya tiene se quedan)</small></label>
+            <label class="cb-drop" for="cbXEvidencias" data-drop>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+                <span data-nombre>Comprobante, captura o ficha de depósito</span>
+                <small>Imagen o PDF · hasta 5 archivos</small>
+            </label>
+            <input type="file" id="cbXEvidencias" name="evidencias[]" multiple accept="image/*,.pdf" class="cb-file">
+        </div>
+
+        <div class="cb-modal-foot">
+            <button type="button" class="erp-btn ghost sm" data-cerrar>Cancelar</button>
+            <button type="submit" class="erp-btn sm">Guardar cambios</button>
+        </div>
+    </form>
+</dialog>
+
 {{-- ===================== Editar parcialidad ===================== --}}
 <dialog class="cb-modal" id="modalEditarParcialidad">
     <form method="POST" class="cb-modal-box" data-form>
@@ -364,6 +427,63 @@
             mostrarReparto();
         });
     });
+
+    // Editar un pago recibido (primeras 24 h): se llena la ventana con lo que tiene.
+    var mEditCobro = document.getElementById('modalEditarCobro');
+    if (mEditCobro) {
+        var fEdit = mEditCobro.querySelector('[data-form]');
+        var selMetodo = document.getElementById('cbXMetodo');
+        var opDividido = selMetodo.querySelector('[data-op-dividido]');
+        var notaDividido = mEditCobro.querySelector('[data-dividido]');
+        var inMonto = document.getElementById('cbXMonto');
+        var montoOriginal = 0;
+
+        // Un pago dividido solo sigue dividido si no cambia el monto.
+        function revisarDividido() {
+            var esDiv = !opDividido.hidden;
+            if (!esDiv) return;
+            var cambio = Math.abs((parseFloat(inMonto.value) || 0) - montoOriginal) > 0.009;
+            opDividido.disabled = cambio;
+            if (cambio && selMetodo.value === 'dividido') selMetodo.value = 'transferencia';
+            notaDividido.textContent = cambio
+                ? 'Cambiaste el monto: elige una sola forma de pago.'
+                : 'Era dividido: ' + notaDividido.dataset.texto;
+        }
+        inMonto.addEventListener('input', revisarDividido);
+
+        document.querySelectorAll('[data-editar-cobro]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                var d = b.dataset;
+                fEdit.action = d.url;
+                mEditCobro.querySelector('[data-folio]').textContent = d.folio;
+                mEditCobro.querySelector('[data-hasta]').textContent = d.hasta;
+                document.getElementById('cbXFecha').value = d.fecha;
+                inMonto.value = d.monto;
+                inMonto.max = d.tope;
+                montoOriginal = parseFloat(d.monto) || 0;
+                mEditCobro.querySelector('[data-tope]').textContent = 'Máximo $' + (parseFloat(d.tope) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 });
+                document.getElementById('cbXRef').value = d.referencia || '';
+                document.getElementById('cbXNota').value = d.nota || '';
+                document.getElementById('cbXEvidencias').value = '';
+                mEditCobro.querySelector('[data-drop] [data-nombre]').textContent = 'Comprobante, captura o ficha de depósito';
+
+                var esDiv = d.metodo === 'dividido';
+                opDividido.hidden = !esDiv;
+                opDividido.disabled = false;
+                notaDividido.hidden = !esDiv;
+                notaDividido.dataset.texto = d.dividido || '';
+                selMetodo.value = d.metodo;
+                revisarDividido();
+                abrir(mEditCobro);
+            });
+        });
+
+        document.getElementById('cbXEvidencias').addEventListener('change', function () {
+            var n = this.files.length;
+            mEditCobro.querySelector('[data-drop] [data-nombre]').textContent = n === 1 ? this.files[0].name
+                : (n ? n + ' archivos elegidos' : 'Comprobante, captura o ficha de depósito');
+        });
+    }
 
     // Vista previa de cómo se reparte el monto entre los pagos del calendario.
     // El cobro sigue siendo UN solo recibo; esto solo muestra a qué pagos cae.

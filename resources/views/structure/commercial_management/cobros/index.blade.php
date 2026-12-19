@@ -214,6 +214,9 @@
                                 @endif
                                 @if ($c->referencia) · ref. {{ $c->referencia }} @endif
                                 @if ($c->evidencias->count()) · {{ $c->evidencias->count() }} evidencia(s) @endif
+                                @if ($c->editable())
+                                    · <span style="color:var(--muted);" title="Se puede editar hasta {{ $c->editableHasta()->format('d/m/Y H:i') }}">editable hasta {{ $c->editableHasta()->format('d/m H:i') }}</span>
+                                @endif
                             </div>
                         </div>
 
@@ -231,6 +234,24 @@
                                class="cb-mini" title="Recibo">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
                             </a>
+
+                            {{-- Editar: solo en las primeras 24 h y quien puede registrar pagos de esta venta. --}}
+                            @if ($c->editable() && ! $venta->cancelada() && auth()->user()->can('cobranza.registrar') && \App\Services\Ventas\ComprobantesDePago::puedeAprobar(auth()->user(), $venta))
+                                <button type="button" class="cb-mini" title="Editar pago (hasta {{ $c->editableHasta()->format('d/m H:i') }})"
+                                        data-editar-cobro
+                                        data-url="{{ route('commercial.ventas.cobros.update', [$venta, $c]) }}"
+                                        data-folio="{{ $c->folio }}"
+                                        data-fecha="{{ $c->fecha->format('Y-m-d') }}"
+                                        data-monto="{{ number_format((float) $c->monto, 2, '.', '') }}"
+                                        data-metodo="{{ $c->desglose ? 'dividido' : $c->metodo }}"
+                                        data-dividido="{{ $c->desglose ? $c->metodoLabel() : '' }}"
+                                        data-referencia="{{ $c->referencia }}"
+                                        data-nota="{{ $c->nota }}"
+                                        data-tope="{{ number_format($venta->saldo() + (float) $c->monto, 2, '.', '') }}"
+                                        data-hasta="{{ $c->editableHasta()->format('d/m/Y H:i') }}">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                                </button>
+                            @endif
 
                             <form method="POST" action="{{ route('commercial.ventas.cobros.destroy', [$venta, $c]) }}"
                                   style="display:inline;" data-confirmar="Se cancelará el cobro {{ $c->folio }} y se borrarán sus evidencias.">

@@ -7,12 +7,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Un cobro es dinero que ya entró. No se edita: si algo salió mal se
- * cancela y se registra de nuevo, para que el recibo entregado al cliente
- * siempre corresponda con lo que dice el sistema.
+ * Un cobro es dinero que ya entró. Se puede corregir solo en las primeras
+ * 24 horas desde que se registró (queda en la bitácora qué cambió); después
+ * únicamente se cancela y se registra de nuevo.
  */
 class Cobro extends Model
 {
+    /** Horas, desde que se registró, en las que todavía se puede editar. */
+    public const HORAS_EDICION = 24;
+
     public const METODOS = [
         'transferencia' => 'Transferencia',
         'efectivo' => 'Efectivo',
@@ -73,6 +76,19 @@ class Cobro extends Model
     public function registradoPor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'registrado_por');
+    }
+
+    /** ¿Sigue dentro de las 24 horas para editarlo? */
+    public function editable(): bool
+    {
+        return $this->created_at !== null
+            && $this->created_at->gt(now()->subHours(self::HORAS_EDICION));
+    }
+
+    /** Hasta cuándo se puede editar. */
+    public function editableHasta(): ?\Illuminate\Support\Carbon
+    {
+        return $this->created_at?->copy()->addHours(self::HORAS_EDICION);
     }
 
     public function metodoLabel(): string

@@ -98,6 +98,7 @@ Route::middleware(['auth', 'verified', 'approved'])
         Route::prefix('/{venta}/cobranza')->name('cobros.')->group(function () {
             Route::get('/', [CobroController::class, 'index'])->middleware('can:cobranza.ver')->name('index');
             Route::post('/', [CobroController::class, 'store'])->middleware('can:cobranza.registrar')->name('store');
+            Route::put('/{cobro}', [CobroController::class, 'update'])->middleware('can:cobranza.registrar')->name('update');
             Route::delete('/{cobro}', [CobroController::class, 'destroy'])->middleware('can:cobranza.eliminar')->name('destroy');
             Route::get('/{cobro}/recibo', [CobroController::class, 'recibo'])->middleware('can:cobranza.ver')->name('recibo');
 

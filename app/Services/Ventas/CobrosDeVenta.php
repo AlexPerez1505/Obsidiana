@@ -157,9 +157,127 @@ class CobrosDeVenta
         ];
     }
 
+    /** Lo que se pide para editar un cobro (los comprobantes nuevos son opcionales). */
+    public static function reglasEdicion(): array
+    {
+        return [
+            'fecha' => ['required', 'date'],
+            'monto' => ['required', 'numeric', 'min:0.01'],
+            'metodo' => ['required', 'string', Rule::in([...array_keys(Cobro::METODOS), 'dividido'])],
+            'referencia' => ['nullable', 'string', 'max:255'],
+            'nota' => ['nullable', 'string', 'max:255'],
+            'evidencias' => ['nullable', 'array', 'max:5'],
+            'evidencias.*' => ['file', 'mimes:jpg,jpeg,png,webp,pdf'],
+        ];
+    }
+
     /**
-     * Cancelar un cobro. No se edita: se cancela y se vuelve a capturar,
-     * para que el recibo entregado siempre corresponda con el sistema.
+     * Corrige un cobro dentro de sus primeras 24 horas. Conserva el folio;
+     * si cambia el monto, se vuelve a repartir entre los pagos del calendario.
+     * La bitácora guarda qué había antes.
+     *
+     * @param  array<int, UploadedFile>  $evidencias  comprobantes que se agregan
+     */
+    public function editarCobro(Venta $venta, Cobro $cobro, array $data, array $evidencias = []): string
+    {
+        if (! $cobro->editable()) {
+            throw OperacionRechazada::conflicto(
+                'Ya pasaron las '.Cobro::HORAS_EDICION.' horas para editar el cobro '.$cobro->folio.'. Si hay un error, cancélalo y regístralo de nuevo.',
+                'monto'
+            );
+        }
+        $this->asegurarCobrable($venta);
+
+        $monto = round((float) $data['monto'], 2);
+        $montoAntes = round((float) $cobro->monto, 2);
+
+        // Lo que se puede cobrar es el saldo más lo que ya traía este mismo cobro.
+        $venta->load(['pagos.cobros', 'cobros']);
+        $tope = round($venta->saldo() + $montoAntes, 2);
+        if ($monto > $tope + 0.009) {
+            throw OperacionRechazada::datoInvalido('monto', 'El monto supera lo que debe la venta ($'.number_format($tope, 2).').');
+        }
+
+        // "Dividido" solo se conserva si el monto no cambió (el desglose suma ese monto).
+        if ($data['metodo'] === 'dividido') {
+            if (! $cobro->desglose || abs($monto - $montoAntes) > 0.009) {
+                throw OperacionRechazada::datoInvalido('metodo', 'Al cambiar el monto de un pago dividido elige una sola forma de pago.');
+            }
+            $metodo = $cobro->metodo;
+            $desglose = $cobro->desglose;
+        } else {
+            $metodo = $data['metodo'];
+            $desglose = null;
+        }
+
+        $antes = [
+            'fecha' => $cobro->fecha?->format('d/m/Y'),
+            'monto' => $montoAntes,
+            'metodo' => $cobro->metodoLabel(),
+            'referencia' => $cobro->referencia,
+            'nota' => $cobro->nota,
+        ];
+
+        DB::transaction(function () use ($venta, $cobro, $data, $evidencias, $monto, $montoAntes, $metodo, $desglose, $antes) {
+            $desde = $cobro->venta_pago_id;
+
+            $cobro->fill([
+                'fecha' => $data['fecha'],
+                'monto' => $monto,
+                'metodo' => $metodo,
+                'desglose' => $desglose,
+                'referencia' => $data['referencia'] ?? null,
+                'nota' => $data['nota'] ?? null,
+            ])->save();
+
+            foreach ($evidencias as $archivo) {
+                $cobro->evidencias()->create([
+                    'archivo' => $archivo->store(self::CARPETA, 'public'),
+                    'nombre' => $archivo->getClientOriginalName(),
+                ]);
+            }
+
+            $cambios = [];
+            $despues = [
+                'fecha' => $cobro->fecha?->format('d/m/Y'),
+                'monto' => $monto,
+                'metodo' => $cobro->metodoLabel(),
+                'referencia' => $cobro->referencia,
+                'nota' => $cobro->nota,
+            ];
+            $nombres = ['fecha' => 'fecha', 'monto' => 'monto', 'metodo' => 'método', 'referencia' => 'referencia', 'nota' => 'nota'];
+            foreach ($nombres as $k => $nombre) {
+                if ((string) $antes[$k] !== (string) $despues[$k]) {
+                    $fmt = fn ($v) => $k === 'monto' ? '$'.number_format((float) $v, 2) : ($v === null || $v === '' ? '(vacío)' : $v);
+                    $cambios[] = "{$nombre}: {$fmt($antes[$k])} → {$fmt($despues[$k])}";
+                }
+            }
+            if ($evidencias) {
+                $cambios[] = count($evidencias).' comprobante(s) agregado(s)';
+            }
+
+            VentaBitacora::registrar(
+                $venta,
+                'cobro_editado',
+                "Se editó el cobro {$cobro->folio}".($cambios ? ': '.implode('; ', $cambios) : ' (sin cambios)'),
+                ['cobro_id' => $cobro->id, 'antes' => $antes, 'despues' => $despues]
+            );
+
+            // Otro monto: se quita cómo estaba repartido y se reparte de nuevo.
+            if (abs($monto - $montoAntes) > 0.009) {
+                $cobro->aplicaciones()->delete();
+                $cobro->unsetRelation('aplicaciones');
+                $venta->load(['pagos.cobros', 'cobros']);
+                $this->calendario->aplicar($venta, $cobro, $desde);
+            }
+        });
+
+        return "Cobro {$cobro->folio} actualizado.";
+    }
+
+    /**
+     * Cancelar un cobro. Pasadas sus primeras 24 horas ya no se edita: se
+     * cancela y se vuelve a capturar.
      */
     public function cancelarCobro(Venta $venta, Cobro $cobro): string
     {
