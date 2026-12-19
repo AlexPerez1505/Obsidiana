@@ -362,11 +362,36 @@ class CobrosDeVenta
     /** Agrega una parcialidad al final del plan. */
     public function agregarParcialidad(Venta $venta, array $data): VentaPago
     {
+        $this->asegurarQueCuadra($venta, null, (float) $data['monto']);
+
         $pago = $venta->pagos()->create($data + ['orden' => (int) $venta->pagos()->max('orden') + 1]);
 
         VentaBitacora::registrar($venta, 'parcialidad_agregada', "Se agregó «{$data['nombre']}»", $data);
 
         return $pago;
+    }
+
+    /**
+     * La suma del calendario no puede pasar de lo que exige la venta.
+     * $pago es el que se edita (null si es nuevo). Si el plan ya venía
+     * pasado, se deja bajar pero nunca subir más.
+     */
+    private function asegurarQueCuadra(Venta $venta, ?VentaPago $pago, float $nuevo): void
+    {
+        $exigible = round($venta->montoExigible(), 2);
+        $otros = round((float) $venta->pagos()->when($pago, fn ($q) => $q->where('id', '!=', $pago->id))->sum('monto'), 2);
+        $suma = round($otros + $nuevo, 2);
+        $antes = round($otros + ($pago ? (float) $pago->monto : 0), 2);
+
+        if ($suma > $exigible + 0.009 && $suma > $antes + 0.009) {
+            $cabe = max(0, round($exigible - $otros, 2));
+            throw OperacionRechazada::datoInvalido(
+                'monto',
+                'La suma de los pagos no cuadra: con este monto el calendario suma $'.number_format($suma, 2)
+                .' y la venta es de $'.number_format($exigible, 2).'. '
+                .($cabe > 0 ? 'Este pago puede ser de máximo $'.number_format($cabe, 2).'.' : 'Ya no queda nada por repartir en el calendario.')
+            );
+        }
     }
 
     /** Cambia la fecha o el monto de una parcialidad concreta. */
@@ -381,6 +406,8 @@ class CobrosDeVenta
                 'No puede quedar por debajo de lo ya cobrado ($' . number_format($cobrado, 2) . ').'
             );
         }
+
+        $this->asegurarQueCuadra($venta, $pago, (float) $data['monto']);
 
         $antes = ['fecha' => $pago->fecha?->format('Y-m-d'), 'monto' => (float) $pago->monto];
 

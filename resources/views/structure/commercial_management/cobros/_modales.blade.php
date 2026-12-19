@@ -243,6 +243,7 @@
                     <input type="number" id="cbPMonto" name="monto" step="0.01" min="0.01" required>
                 </div>
             </div>
+            <div class="cb-cuadre" data-cuadre hidden></div>
         </div>
 
         <div class="cb-modal-foot">
@@ -388,6 +389,7 @@
                     <p class="cb-nota" data-piso hidden></p>
                 </div>
             </div>
+            <div class="cb-cuadre" data-cuadre hidden></div>
         </div>
 
         <div class="cb-modal-foot">
@@ -664,6 +666,53 @@
         if (cbParcialidad) cbParcialidad.addEventListener('change', mostrarReparto);
     }
 
+    // La suma del calendario no puede pasar del total de la venta: aviso y
+    // botón de guardar desactivado mientras no cuadre (el servidor también lo revisa).
+    var PLAN_EXIGIBLE = {{ number_format($venta->montoExigible(), 2, '.', '') }};
+    var PLAN_SUMA = {{ number_format((float) $venta->pagos->sum('monto'), 2, '.', '') }};
+    var dineroC = function (n) { return '$' + n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+
+    function revisarCuadre(modal, input, montoAntes) {
+        var aviso = modal.querySelector('[data-cuadre]');
+        var btn = modal.querySelector('button[type="submit"]');
+        var otros = Math.round((PLAN_SUMA - montoAntes) * 100) / 100;
+        var nuevo = parseFloat(input.value) || 0;
+        var suma = Math.round((otros + nuevo) * 100) / 100;
+        var antes = Math.round((otros + montoAntes) * 100) / 100;
+        var pasa = suma > PLAN_EXIGIBLE + 0.009 && suma > antes + 0.009;
+        var cabe = Math.max(0, Math.round((PLAN_EXIGIBLE - otros) * 100) / 100);
+
+        aviso.hidden = !pasa;
+        btn.disabled = pasa;
+        input.classList.toggle('is-invalido', pasa);
+        if (pasa) {
+            aviso.innerHTML = '<b>La suma de los pagos no cuadra.</b> Con este monto el calendario suma <b>' + dineroC(suma)
+                + '</b> y la venta es de <b>' + dineroC(PLAN_EXIGIBLE) + '</b>. '
+                + (cabe > 0 ? 'Este pago puede ser de máximo <b>' + dineroC(cabe) + '</b>.' : 'Ya no queda nada por repartir en el calendario.');
+        }
+    }
+
+    var mNuevaPar = document.getElementById('modalParcialidad');
+    var inNuevaPar = document.getElementById('cbPMonto');
+    if (mNuevaPar && inNuevaPar) {
+        inNuevaPar.addEventListener('input', function () { revisarCuadre(mNuevaPar, inNuevaPar, 0); });
+        // Al abrir, sugiere lo que falta por repartir.
+        document.querySelectorAll('[data-abrir="modalParcialidad"]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                var falta = Math.round((PLAN_EXIGIBLE - PLAN_SUMA) * 100) / 100;
+                if (!inNuevaPar.value && falta > 0) inNuevaPar.value = falta.toFixed(2);
+                revisarCuadre(mNuevaPar, inNuevaPar, 0);
+            });
+        });
+    }
+    var inEditPar = document.getElementById('cbEMonto');
+    if (inEditPar) {
+        inEditPar.addEventListener('input', function () {
+            var m = document.getElementById('modalEditarParcialidad');
+            revisarCuadre(m, inEditPar, parseFloat(m.dataset.montoAntes || '0'));
+        });
+    }
+
     // Editar parcialidad
     var mEditar = document.getElementById('modalEditarParcialidad');
 
@@ -675,6 +724,8 @@
             mEditar.querySelector('[data-titulo]').textContent = b.dataset.nombre;
             document.getElementById('cbEFecha').value = b.dataset.fecha || '';
             document.getElementById('cbEMonto').value = b.dataset.monto || '';
+            mEditar.dataset.montoAntes = b.dataset.monto || '0';
+            revisarCuadre(mEditar, document.getElementById('cbEMonto'), parseFloat(b.dataset.monto || '0'));
 
             // Si ya tiene dinero encima, se avisa cuál es el piso.
             var cobrado = parseFloat(b.dataset.cobrado || '0');

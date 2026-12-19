@@ -152,6 +152,12 @@
         .cb-fila { flex-wrap:wrap; }
         .cb-fila-acc { margin-left:auto; }
     }
+    /* Aviso: la suma de los pagos pasa del total de la venta */
+    .cb-cuadre { margin-top:12px; padding:10px 12px; border-radius:10px; font-size:13px; line-height:1.45;
+                 background:#fdecea; color:#a1261b; border:1px solid #f5c2bc; }
+    .cb-modal input.is-invalido { border-color:#d93025 !important; }
+    .cb-modal button[type="submit"]:disabled { opacity:.5; cursor:not-allowed; }
+
     /* Ventana de eliminar pago: opciones automático / manual */
     .cb-opcion { display:flex !important; gap:10px; align-items:flex-start; padding:12px 14px; margin:10px 0 0;
                  border:1px solid var(--border); border-radius:10px; cursor:pointer; font-weight:400 !important; }

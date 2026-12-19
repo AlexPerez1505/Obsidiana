@@ -176,7 +176,11 @@ class CobroController extends Controller
     {
         $data = $request->validate(CobrosDeVenta::REGLAS_PARCIALIDAD_NUEVA);
 
-        $this->cobros->agregarParcialidad($venta, $data);
+        try {
+            $this->cobros->agregarParcialidad($venta, $data);
+        } catch (OperacionRechazada $e) {
+            return back()->withErrors([$e->campo => $e->getMessage()])->withInput();
+        }
 
         return back()->with('status', 'Parcialidad agregada.');
     }
