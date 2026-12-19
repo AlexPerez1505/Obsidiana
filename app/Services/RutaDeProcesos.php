@@ -182,10 +182,19 @@ class RutaDeProcesos
             return;
         }
 
+        // Lo que ya se empezó manda: la pieza está físicamente ahí. Si no se
+        // ha empezado nada, va el primer proceso en el orden de siempre
+        // (Ingeniería → Hojalatería → Limpieza). No se usa la columna
+        // `orden` sola porque definir() y agregar() la numeran distinto y
+        // podían empatar, dejando un proceso ya empezado fuera de la cola.
         $siguiente = $pieza->procesos()
             ->whereIn('estado', ['pendiente', 'en_curso'])
-            ->orderBy('orden')
-            ->orderBy('id')
+            ->get()
+            ->sortBy(fn (PiezaProceso $p) => [
+                $p->estado === 'en_curso' ? 0 : 1,
+                PiezaProceso::ordenDe($p->proceso),
+                $p->id,
+            ])
             ->first();
 
         $nuevo = $siguiente?->proceso ?? 'disponible';

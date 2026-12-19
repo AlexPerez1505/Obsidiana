@@ -79,13 +79,17 @@ class ColasDeProcesos
 
     /**
      * Los pasos que están en cola: una pieza aparece solo en el proceso
-     * donde está parada, no en todos los que le faltan.
+     * donde está parada, no en todos los que le faltan. Un proceso que ya
+     * se empezó sale siempre, para que quien lo dejó a medias (guardó
+     * avance) lo encuentre al volver.
      */
     public function pasosEnCola(): Builder
     {
         return PiezaProceso::query()
             ->whereIn('estado', ['pendiente', 'en_curso'])
-            ->whereHas('pieza', fn ($q) => $q->whereColumn('producto_seriales.estado', 'pieza_procesos.proceso'))
+            ->where(fn ($w) => $w->where('estado', 'en_curso')
+                ->orWhereHas('pieza', fn ($q) => $q->whereColumn('producto_seriales.estado', 'pieza_procesos.proceso')))
+            ->whereHas('pieza', fn ($q) => $q->where('estado', '!=', 'baja'))
             ->orderBy('estado')          // en_curso primero
             ->orderBy('created_at');
     }
