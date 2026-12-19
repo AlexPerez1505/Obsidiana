@@ -117,8 +117,37 @@
         return escritos;
     }
 
+    /*
+     * Búsqueda "como Google": cada palabra se busca por separado, en
+     * cualquier orden y en cualquier parte del texto, sin importar acentos
+     * ni letras que suenan igual ("dias" encuentra "Díaz", "ernan" a
+     * "Hernández"). Mismas reglas que App\Support\BusquedaLibre.
+     */
+    var SONIDOS = [['ll', 'y'], ['qu', 'k'], ['ce', 'se'], ['ci', 'si'], ['z', 's'], ['v', 'b'], ['h', '']];
+    function normalizar(t) {
+        t = (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        SONIDOS.forEach(function (s) { t = t.split(s[0]).join(s[1]); });
+        return t;
+    }
+    function palabras(t) {
+        return (t || '').trim().split(/\s+/)
+            .map(function (p) { return normalizar(p.replace(/^[.,;:()"']+|[.,;:()"']+$/g, '')); })
+            .filter(function (p) { return p !== ''; });
+    }
+    function coincide(fila, buscadas) {
+        if (!buscadas.length) return true;
+        var base = fila.dataset.buscar || '';
+        // Se normaliza una vez por fila; si la fila cambia (tiempo real), se rehace.
+        if (fila._buscarBase !== base) { fila._buscarBase = base; fila._buscarNorm = normalizar(base); }
+        for (var i = 0; i < buscadas.length; i++) {
+            if (fila._buscarNorm.indexOf(buscadas[i]) === -1) return false;
+        }
+        return true;
+    }
+
     function filtrar() {
         var texto = buscar ? (buscar.value || '').toLowerCase().trim() : '';
+        var buscadas = palabras(texto);
         var prefs = marcados('pref');
         var estados = estadosActivos();
         var fDesde = desde ? desde.value : '';
@@ -149,7 +178,7 @@
             var d = fila.dataset;
             var ok = true;
 
-            if (texto && (d.buscar || '').indexOf(texto) === -1) ok = false;
+            if (!coincide(fila, buscadas)) ok = false;
 
             if (ok) {
                 for (var g in seleccion) {

@@ -251,14 +251,9 @@ class OrdenServicioController extends Controller
             return response()->json(['clientes' => []]);
         }
 
-        $digitos = preg_replace('/\D+/', '', $q);
-        $lista = Customer::query()
-            ->where(function ($w) use ($q, $digitos) {
-                $w->whereRaw("CONCAT_WS(' ', nombre, apellido) LIKE ?", ['%'.$q.'%']);
-                if (strlen($digitos) >= 4) {
-                    $w->orWhere('telefono', 'like', '%'.$digitos.'%');
-                }
-            })
+        $lista = \App\Support\BusquedaLibre::aplicar(
+            Customer::query(), ['nombre', 'apellido', 'telefono', 'gmail', 'rfc', 'municipio', 'estado'], $q
+        )
             ->orderBy('nombre')->limit(15)->get(['id', 'nombre', 'apellido', 'telefono', 'gmail', 'municipio', 'estado']);
 
         return response()->json(['clientes' => $lista->map(fn ($c) => [

@@ -68,20 +68,11 @@ class ClienteController extends Controller
 
         $query = Customer::visiblesPara($request->user())
             ->with(['asesor', 'tipoEquipo', 'congress', 'seguimientos'])
-            ->when(filled($filtros['buscar'] ?? null), function (Builder $q) use ($filtros) {
-                $texto = '%'.$filtros['buscar'].'%';
-
-                $q->where(function (Builder $sub) use ($texto) {
-                    $sub->where('nombre', 'like', $texto)
-                        ->orWhere('apellido', 'like', $texto)
-                        ->orWhereRaw("CONCAT_WS(' ', nombre, apellido) LIKE ?", [$texto])
-                        ->orWhere('gmail', 'like', $texto)
-                        ->orWhere('telefono', 'like', $texto)
-                        ->orWhere('rfc', 'like', $texto)
-                        ->orWhere('direccion', 'like', $texto)
-                        ->orWhereHas('asesor', fn (Builder $a) => $a->where('name', 'like', $texto));
-                });
-            })
+            // Como Google: cada palabra en cualquier campo, sin importar
+            // acentos ni letras que suenan igual ("dias" encuentra "Díaz").
+            ->when(filled($filtros['buscar'] ?? null), fn (Builder $q) => \App\Support\BusquedaLibre::aplicar(
+                $q, ['nombre', 'apellido', 'gmail', 'telefono', 'rfc', 'direccion'], $filtros['buscar']
+            ))
             ->when(filled($filtros['etapa'] ?? null), fn (Builder $q) => $q->where('etapa', $filtros['etapa']))
             ->when(isset($filtros['activo']), fn (Builder $q) => $q->where('activo', $request->boolean('activo')))
             ->when(isset($filtros['recibe_promocion']), fn (Builder $q) => $q->where('recibe_promocion', $request->boolean('recibe_promocion')))

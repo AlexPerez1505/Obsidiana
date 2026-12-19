@@ -33,15 +33,11 @@ class BuscadorCotizador
             // cliente dispararía una consulta por venta.
             ->with(['congress', 'tipoEquipo', 'asesor', 'ventas.cobros', 'ventas.pagos'])
             ->withCount('cotizaciones')
-            ->when($q !== '', function ($query) use ($q) {
-                $query->where(function ($sub) use ($q) {
-                    $sub->where('nombre', 'like', "%{$q}%")
-                        ->orWhere('apellido', 'like', "%{$q}%")
-                        ->orWhere('gmail', 'like', "%{$q}%")
-                        ->orWhere('telefono', 'like', "%{$q}%")
-                        ->orWhere('rfc', 'like', "%{$q}%");
-                });
-            })
+            // Como Google: cada palabra en cualquier campo, sin importar
+            // acentos ni letras que suenan igual ("dias" encuentra "Díaz").
+            ->when($q !== '', fn ($query) => \App\Support\BusquedaLibre::aplicar(
+                $query, ['nombre', 'apellido', 'gmail', 'telefono', 'rfc', 'direccion'], $q
+            ))
             ->when($id, fn ($query) => $query->whereKey($id))
             ->orderBy('nombre')->orderBy('apellido')
             ->skip((max(1, $pagina) - 1) * self::CLIENTES_POR_PAGINA)

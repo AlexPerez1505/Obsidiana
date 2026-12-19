@@ -132,7 +132,7 @@ class AgendaController extends Controller
         }
 
         $lista = Customer::visiblesPara($request->user())->where('activo', true)
-            ->where(fn ($w) => $w->whereRaw("CONCAT_WS(' ', nombre, apellido) LIKE ?", ['%'.$q.'%'])->orWhere('telefono', 'like', '%'.$q.'%')->orWhere('gmail', 'like', '%'.$q.'%'))
+            ->tap(fn ($w) => \App\Support\BusquedaLibre::aplicar($w, ['nombre', 'apellido', 'telefono', 'gmail', 'rfc'], $q))
             ->orderBy('nombre')->limit(15)->get(['id', 'nombre', 'apellido', 'etapa', 'telefono'])
             ->map(fn ($c) => ['id' => $c->id, 'nombre' => trim($c->nombre.' '.$c->apellido), 'etapa' => $c->etapa, 'telefono' => $c->telefono]);
 

@@ -268,13 +268,9 @@ class PaqueteriaController extends Controller
             return response()->json(['clientes' => []]);
         }
 
-        $like = '%'.$q.'%';
-        $clientes = \App\Models\Customer::query()
-            ->where(function ($w) use ($like) {
-                $w->whereRaw("CONCAT_WS(' ', nombre, apellido) LIKE ?", [$like])
-                    ->orWhere('telefono', 'like', $like)
-                    ->orWhere('gmail', 'like', $like);
-            })
+        $clientes = \App\Support\BusquedaLibre::aplicar(
+            \App\Models\Customer::query(), ['nombre', 'apellido', 'telefono', 'gmail', 'rfc'], $q
+        )
             ->orderBy('nombre')
             ->limit(12)
             ->get()

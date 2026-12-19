@@ -69,7 +69,7 @@
     <div class="f-toolbar">
         <div class="f-search">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="text" id="fBuscar" placeholder="Buscar por nombre, correo, telefono, direccion o asesor" autocomplete="off">
+            <input type="text" id="fBuscar" placeholder="Buscar: nombre, apellido, correo, teléfono, ciudad, asesor…" autocomplete="off">
         </div>
 
         {{-- Panel principal de filtros --}}
@@ -248,7 +248,7 @@
         // Los mismos atributos alimentan la tabla y las tarjetas, asi que se arman una sola vez.
         $datos = function (array $fila) {
             return [
-                'data-buscar' => mb_strtolower($fila['nombre'] . ' ' . ($fila['modelo']->gmail ?? '') . ' ' . ($fila['modelo']->telefono ?? '') . ' ' . ($fila['modelo']->direccion ?? '') . ' ' . $fila['congreso'] . ' ' . $fila['asesor']),
+                'data-buscar' => mb_strtolower($fila['nombre'] . ' ' . ($fila['modelo']->gmail ?? '') . ' ' . ($fila['modelo']->telefono ?? '') . ' ' . ($fila['modelo']->rfc ?? '') . ' ' . ($fila['modelo']->direccion ?? '') . ' ' . ($fila['modelo']->municipio ?? '') . ' ' . ($fila['modelo']->estado ?? '') . ' ' . $fila['congreso'] . ' ' . $fila['asesor'] . ' ' . $fila['categoria']),
                 'data-direccion' => mb_strtolower($fila['modelo']->direccion ?? ''),
                 'data-etapa' => $fila['modelo']->etapa ?: 'cliente',
                 'data-seguimiento' => $fila['modelo']->proximoSeguimiento() ? '1' : '0',
