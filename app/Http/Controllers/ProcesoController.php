@@ -218,6 +218,26 @@ class ProcesoController extends Controller
             ->with('status', "Avance guardado. Puedes seguir mañana donde te quedaste.");
     }
 
+    /** Guardado automático de lo que se lleva (checklist, resumen, nota y fotos de hoy). */
+    public function borrador(Request $request, PiezaProceso $paso): JsonResponse
+    {
+        $data = $request->validate(ColasDeProcesos::REGLAS_AVANCE);
+
+        $razones = $this->colas->guardarBorrador(
+            $paso,
+            $data['checklist'] ?? [],
+            $data['trabajo_realizado'] ?? null,
+            $data['nota'] ?? null,
+            $data['fotos_paths'] ?? []
+        );
+
+        if ($razones) {
+            return response()->json(['ok' => false, 'message' => implode(' ', $razones)], 422);
+        }
+
+        return response()->json(['ok' => true, 'hora' => now()->timezone(config('agenda.timezone', 'America/Mexico_City'))->format('H:i')]);
+    }
+
     /** Recibe un pedazo de una foto de avance o de cierre (sin límite de tamaño ni formato). */
     public function subirFotoChunk(Request $request, FotoPorPedazos $fotos): JsonResponse
     {

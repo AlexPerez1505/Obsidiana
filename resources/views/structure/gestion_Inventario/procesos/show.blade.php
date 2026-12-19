@@ -9,6 +9,9 @@
     $abierto = in_array($paso->estado, ['pendiente', 'en_curso'], true);
     // Lo contestado en avances anteriores se queda marcado.
     $borrador = $paso->checklist_salida ?? [];
+    // Lo de hoy que se fue guardando solo (nota y fotos) y aún no va a la bitácora.
+    $hoy = $paso->borrador_avance ?? [];
+    $fotosHoy = (array) old('fotos_paths', $hoy['fotos_paths'] ?? []);
     $totalPuntos = collect($checklist)->sum(fn ($s) => count($s['puntos']));
     // Lo que el navegador sabe pintar; lo demás (tiff, raw...) sale con su
     // extensión en lugar de una imagen rota, pero sigue contando y abriéndose.
@@ -25,6 +28,11 @@
     <style>
         /* ===== Encabezado: la pieza, sus datos y, si nadie la toma, el botón ===== */
         .pv-cab { margin-bottom:18px; }
+        .pv-auto { display:flex; align-items:center; gap:8px; margin:0 0 12px; font-size:12.5px; color:var(--muted); }
+        .pv-auto-punto { width:8px; height:8px; border-radius:50%; background:#16a34a; flex:none; }
+        .pv-auto[data-estado=pendiente] .pv-auto-punto, .pv-auto[data-estado=guardando] .pv-auto-punto { background:#d97706; }
+        .pv-auto[data-estado=error] { color:#dc2626; }
+        .pv-auto[data-estado=error] .pv-auto-punto { background:#dc2626; }
         .pv-cab-top { display:flex; align-items:center; gap:8px 14px; flex-wrap:wrap; }
         .pv-cab-top .cod { font-family:ui-monospace,Consolas,monospace; font-size:16px; font-weight:800; letter-spacing:.03em; }
         .pv-cab-top .eq { flex:1; min-width:160px; color:var(--muted); font-size:14px; }
@@ -259,7 +267,7 @@
                     <p class="campo-nota pv-sec-nota">
                         Todos los puntos tienen que quedar en <b>Sí</b>. Si algo sigue mal, la pieza no sale
                         del proceso: se queda aquí hasta que quede. No hace falta hacerlo todo hoy:
-                        con <b>Guardar avance</b> se queda lo que llevas y sigues otro día.
+                        todo lo que marcas <b>se guarda solo</b> y al volver a entrar sigue aquí.
                     </p>
 
                     @foreach ($checklist as $llaveGrupo => $grupo)
@@ -307,7 +315,7 @@
                         <x-ui.form-group label="Nota del avance" for="nota">
                             <textarea id="nota" name="nota" rows="3" maxlength="3000"
                                       placeholder="Ej. se desarmó la carcasa y se lijó el golpe; mañana va la pintura"
-                                      @disabled(! $abierto)>{{ old('nota') }}</textarea>
+                                      @disabled(! $abierto)>{{ old('nota', $hoy['nota'] ?? '') }}</textarea>
                         </x-ui.form-group>
 
                         <label class="ev-soltar" data-ev-soltar>
@@ -321,7 +329,7 @@
 
                         <div class="ev-minis" data-ev-minis>
                             {{-- Si el servidor regresó el formulario, las fotos ya subidas se conservan. --}}
-                            @foreach ((array) old('fotos_paths', []) as $ruta)
+                            @foreach ($fotosHoy as $ruta)
                                 <div class="ev-mini" data-ev-previa="{{ $ruta }}"></div>
                             @endforeach
                         </div>
@@ -352,8 +360,15 @@
                             </span>
                         </div>
 
+                        @if ($abierto)
+                            <p class="pv-auto" data-auto>
+                                <span class="pv-auto-punto"></span>
+                                <span data-auto-txt>{{ ! empty($hoy['guardado']) ? 'Guardado automáticamente · '.\Illuminate\Support\Carbon::parse($hoy['guardado'])->timezone(config('agenda.timezone', 'America/Mexico_City'))->format('H:i') : 'Todo se guarda solo mientras trabajas' }}</span>
+                            </p>
+                        @endif
+
                         <div class="pv-botones">
-                            {{-- Guardar avance no exige nada: guarda lo que haya. --}}
+                            {{-- Guardar avance pasa lo de hoy a la bitácora; lo demás ya se guarda solo. --}}
                             <button type="submit" class="btn btn--ghost" data-guardar-avance
                                     formaction="{{ route('inventory.procesos.avance', $paso) }}" @disabled(! $abierto) @if (! $abierto) data-cerrado @endif>
                                 Guardar avance
@@ -533,50 +548,79 @@
             });
 
             /* ==========================================================
-               Respaldo en el celular de lo que aún no se guarda.
+               Guardado automático.
 
-               En el celular, al abrir la cámara el navegador a veces cierra
-               la página y al volver se perdían las fotos ya subidas y la
-               nota. Se guardan aquí hasta que el avance quede guardado.
+               Cada cambio (checklist, notas, resumen, fotos ya subidas) se
+               guarda solo en el servidor un momento después. Al volver a
+               entrar, desde el celular o la computadora, aparece todo como
+               se dejó. «Guardar avance» solo lo pasa a la bitácora.
             ========================================================== */
-            const RESPALDO = 'obs-avance-{{ $paso->id }}';
-            const notaCampo = form.querySelector('#nota');
             const abierto = @json((bool) $abierto);
-            const recienGuardado = @json(session()->has('status') && ! $errors->any());
-            const HACE_3_DIAS = 3 * 86400000;
+            const URL_BORRADOR = @json(route('inventory.procesos.borrador', $paso));
+            const autoTxt = form.querySelector('[data-auto-txt]');
+            const auto = form.querySelector('[data-auto]');
+            let listoParaGuardar = false;
+            let espera = null;
+            let enviando = false;
+            let otraVez = false;
+            let pendiente = false;
 
-            try {
-                Object.keys(localStorage).filter(k => k.startsWith('obs-avance-')).forEach(function (k) {
-                    const r = JSON.parse(localStorage.getItem(k) || '{}');
-                    if (!r.t || Date.now() - r.t > HACE_3_DIAS) localStorage.removeItem(k);
-                });
-                if (recienGuardado || !abierto) localStorage.removeItem(RESPALDO);
-            } catch (e) {}
-
-            function respaldar() {
-                try {
-                    const paths = fotos.filter(f => f.path).map(f => f.path);
-                    const nota = notaCampo ? notaCampo.value : '';
-                    if (!paths.length && !nota.trim()) { localStorage.removeItem(RESPALDO); return; }
-                    localStorage.setItem(RESPALDO, JSON.stringify({ t: Date.now(), paths, nota }));
-                } catch (e) {}
+            function datosBorrador() {
+                const fd = new FormData(form);
+                fd.delete('evidencias[]');
+                return fd;
             }
 
-            if (abierto && !fotos.length) {
-                try {
-                    const r = JSON.parse(localStorage.getItem(RESPALDO) || 'null');
-                    if (r) {
-                        (r.paths || []).forEach(function (path) {
-                            fotos.push({ path, url: ObsFotos.urlDisco + path, nombre: path.split('/').pop() });
-                        });
-                        if (notaCampo && !notaCampo.value.trim() && r.nota) notaCampo.value = r.nota;
-                        if ((r.paths || []).length && window.showToast) {
-                            window.showToast('Recuperamos ' + r.paths.length + ' foto(s) que aún no se guardaban. Toca «Guardar avance» para guardarlas.', 'ok');
-                        }
-                    }
-                } catch (e) {}
+            function estado(txt, clase) {
+                if (!autoTxt) return;
+                autoTxt.textContent = txt;
+                auto.dataset.estado = clase || '';
             }
-            notaCampo?.addEventListener('input', respaldar);
+
+            async function guardarYa() {
+                if (!abierto) return;
+                if (enviando) { otraVez = true; return; }
+                clearTimeout(espera);
+                enviando = true; pendiente = false;
+                estado('Guardando…', 'guardando');
+                try {
+                    const r = await fetch(URL_BORRADOR, {
+                        method: 'POST', body: datosBorrador(),
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    });
+                    const j = await r.json().catch(() => ({}));
+                    if (!r.ok || !j.ok) throw new Error(j.message || (r.status === 419 ? 'La sesión caducó, recarga la página.' : 'No se pudo guardar.'));
+                    estado('Guardado automáticamente · ' + j.hora, 'ok');
+                } catch (e) {
+                    pendiente = true;
+                    estado(e.message + ' Se reintenta solo.', 'error');
+                    espera = setTimeout(guardarYa, 8000);
+                }
+                enviando = false;
+                if (otraVez) { otraVez = false; guardarYa(); }
+            }
+
+            function autoguardar() {
+                if (!abierto || !listoParaGuardar) return;
+                pendiente = true;
+                estado('Cambios sin guardar…', 'pendiente');
+                clearTimeout(espera);
+                espera = setTimeout(guardarYa, 900);
+            }
+
+            form.addEventListener('change', function (e) { if (!e.target.matches('[data-ev-input]')) autoguardar(); });
+            form.addEventListener('input', function (e) { if (e.target.matches('textarea, input[type=text]')) autoguardar(); });
+
+            // Si cierra la pestaña o cambia de app con algo pendiente, se manda igual.
+            function despedida() {
+                if (!abierto || !pendiente) return;
+                try { navigator.sendBeacon(URL_BORRADOR, datosBorrador()); pendiente = false; } catch (e) {}
+            }
+            document.addEventListener('visibilitychange', function () { if (document.hidden) despedida(); });
+            window.addEventListener('pagehide', despedida);
+
+            // Al guardar avance o terminar, ya no hace falta.
+            form.addEventListener('submit', function () { clearTimeout(espera); pendiente = false; listoParaGuardar = false; });
 
             function pintarFotos() {
                 minis.innerHTML = '';
@@ -629,7 +673,7 @@
                     minis.appendChild(caja);
                 });
 
-                respaldar();
+                autoguardar();
 
                 const n = fotos.length;
                 cuenta.textContent = n === 0 ? textoBase : (n === 1 ? '1 foto' : n + ' fotos') + ' de hoy · toca para agregar más';
@@ -726,6 +770,7 @@
 
             puntos.forEach(p => p.addEventListener('change', revisar));
             pintarFotos();
+            listoParaGuardar = true;
         });
         </script>
     @endpush

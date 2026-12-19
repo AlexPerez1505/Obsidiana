@@ -55,6 +55,7 @@ class PiezaProceso extends Model
         'checklist_salida',
         'evidencias',
         'trabajo_realizado',
+        'borrador_avance',
     ];
 
     protected function casts(): array
@@ -65,6 +66,7 @@ class PiezaProceso extends Model
             'terminado_en' => 'datetime',
             'checklist_salida' => 'array',
             'evidencias' => 'array',
+            'borrador_avance' => 'array',
         ];
     }
 

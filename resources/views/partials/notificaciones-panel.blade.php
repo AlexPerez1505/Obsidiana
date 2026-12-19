@@ -38,17 +38,21 @@
                 <span>Notificaciones de hoy</span>
                 <button type="button" class="np-x" data-np-cerrar aria-label="Cerrar">×</button>
             </div>
-            <div class="np-dest-num" data-np-total>0</div>
-            <div class="np-dest-sub"><span data-np-sub>sin leer</span></div>
-            <div class="np-dest-pie">
-                <span class="np-vivo"><i></i> En vivo · <span data-np-hora>—</span></span>
-                <button type="button" class="np-link" data-np-todas>Ver todas ›</button>
+            <div class="np-dest-caja">
+                <div class="np-dest-num"><span data-np-total>0</span><small>sin leer</small></div>
+                <div class="np-vivo"><i></i><span data-np-hora>—</span></div>
             </div>
+            <button type="button" class="np-dest-pie" data-np-todas>
+                <span>Ver todas las notificaciones</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 6 15 12 9 18"/></svg>
+            </button>
         </section>
 
         {{-- 2. Contadores por tipo --}}
         <section class="np-card np-conts" data-np-fija>
+            <h3 class="np-tit">Sin leer por tipo</h3>
             <div class="np-grid" data-np-contadores></div>
+            <p class="np-resumen" data-np-sub></p>
             <div class="np-acc">
                 <button type="button" class="np-link" data-np-leertodas>Marcar todas leídas</button>
                 <button type="button" class="np-link np-link--gris" data-np-borrarleidas>Borrar leídas</button>
@@ -77,48 +81,55 @@
     .np-badge.np-pulso { animation:np-pulso .6s ease; }
     @keyframes np-pulso { 0% { transform:scale(1); } 40% { transform:scale(1.35); } 100% { transform:scale(1); } }
 
-    .np-fondo { position:fixed; inset:0; z-index:1090; background:rgba(15,23,42,.28); }
+    .np-fondo { position:fixed; inset:0; z-index:1090; background:rgba(15,23,42,.22); }
     .np-fondo[hidden] { display:none; }
-    .np { position:fixed; top:0; right:0; bottom:0; z-index:1100; width:340px; max-width:100vw; background:var(--bg, #f3f4f6);
-          border-left:1px solid var(--border, #e5e7eb); box-shadow:-12px 0 40px rgba(15,23,42,.14); display:flex; flex-direction:column;
-          transform:translateX(0); transition:transform .28s cubic-bezier(.2,.8,.2,1); }
-    .np[hidden] { display:flex; transform:translateX(105%); visibility:hidden; transition:transform .24s ease, visibility 0s .24s; }
+    .np { position:fixed; top:0; right:0; bottom:0; z-index:1100; width:356px; max-width:100vw; background:transparent;
+          display:flex; flex-direction:column; transform:translateX(0); transition:transform .28s cubic-bezier(.2,.8,.2,1); }
+    .np[hidden] { display:flex; transform:translateX(110%); visibility:hidden; transition:transform .24s ease, visibility 0s .24s; }
     .np-asa { display:none; }
 
-    .np-scroll { flex:1; min-height:0; overflow-y:auto; padding:12px; scrollbar-width:none; overscroll-behavior:contain; }
+    /* Sin contenedor: solo las tarjetas flotando sobre la pantalla. */
+    .np-scroll { flex:1; min-height:0; overflow-y:auto; padding:12px 16px 12px 4px; scrollbar-width:none; overscroll-behavior:contain; }
     .np-scroll::-webkit-scrollbar { display:none; }
-    .np-card { position:sticky; background:var(--surface, #fff); color:var(--text, #0f172a); border-radius:10px; padding:16px; margin-bottom:12px;
-               box-shadow:0 1px 2px rgba(15,23,42,.06), 0 0 0 1px rgba(15,23,42,.05);
-               transform-origin:50% 0; will-change:transform, opacity; transition:box-shadow .2s; }
+    .np-card { position:sticky; background:var(--surface, #fff); color:var(--text, #0f172a); border-radius:16px; padding:16px; margin-bottom:12px;
+               box-shadow:0 8px 24px rgba(15,23,42,.14), 0 0 0 1px rgba(15,23,42,.04);
+               transform-origin:50% 0; will-change:transform; transition:box-shadow .2s; }
     /* Al quedar tapada se apaga el contenido, no el fondo: así no se transparenta el mazo. */
     .np-card > * { opacity:var(--np-dim, 1); }
-    .np-card.np-encima { box-shadow:0 -10px 24px -6px rgba(15,23,42,.22), 0 0 0 1px rgba(15,23,42,.06); }
+    .np-card.np-encima { box-shadow:0 -12px 28px -6px rgba(15,23,42,.28), 0 0 0 1px rgba(15,23,42,.05); }
     .np-relleno { height:40vh; }
 
-    .np-dest { background:#FFE600; color:#1f2937; }
-    .np-dest-cab { display:flex; align-items:center; justify-content:space-between; font-size:13px; font-weight:700; }
-    .np-x { border:0; background:rgba(0,0,0,.08); width:28px; height:28px; border-radius:50%; font-size:18px; line-height:1; cursor:pointer; color:inherit; }
-    .np-dest-num { font-size:44px; font-weight:800; line-height:1.05; margin-top:6px; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
-    .np-dest-sub { font-size:13px; font-weight:600; opacity:.75; }
-    .np-dest-pie { display:flex; align-items:center; justify-content:space-between; margin-top:12px; font-size:12px; }
-    .np-vivo { display:inline-flex; align-items:center; gap:6px; font-weight:600; }
-    .np-vivo i { width:8px; height:8px; border-radius:50%; background:#e11d48; animation:np-latido 1.4s ease-in-out infinite; }
-    @keyframes np-latido { 0%, 100% { opacity:1; transform:scale(1); } 50% { opacity:.35; transform:scale(.8); } }
-    .np-link { border:0; background:none; padding:0; font:inherit; font-size:12.5px; font-weight:700; color:var(--primary, #2563eb); cursor:pointer; }
-    .np-dest .np-link { color:#1f2937; text-decoration:underline; text-underline-offset:3px; }
-    .np-link--gris { color:var(--muted, #64748b); font-weight:600; }
+    .np-dest { background:#FFE600; color:#1a1a1a; padding:0; overflow:hidden; }
+    .np-dest-cab { display:flex; align-items:center; justify-content:space-between; padding:14px 16px 10px; font-size:15px; font-weight:700; }
+    .np-x { border:0; background:rgba(0,0,0,.07); width:28px; height:28px; border-radius:50%; font-size:18px; line-height:1; cursor:pointer; color:inherit; }
+    .np-dest-caja { margin:0 12px; background:rgba(0,0,0,.045); border-radius:10px; padding:18px 12px 14px; text-align:center; }
+    .np-dest-num { display:flex; align-items:baseline; justify-content:center; gap:8px; }
+    .np-dest-num span { font-size:50px; font-weight:800; line-height:1; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+    .np-dest-num small { font-size:15px; font-weight:600; opacity:.6; }
+    .np-vivo { display:inline-flex; align-items:center; gap:7px; margin-top:10px; font-size:12.5px; font-weight:500; }
+    .np-vivo i { width:9px; height:9px; border-radius:50%; background:#e11d48; box-shadow:0 0 0 3px rgba(225,29,72,.18); animation:np-latido 1.4s ease-in-out infinite; }
+    @keyframes np-latido { 0%, 100% { opacity:1; } 50% { opacity:.35; } }
+    .np-dest-pie { display:flex; width:100%; align-items:center; justify-content:space-between; margin-top:12px; padding:14px 16px; border:0; border-top:1px solid rgba(0,0,0,.1);
+                   background:none; font:inherit; font-size:14px; font-weight:600; color:inherit; cursor:pointer; text-align:left; }
+    .np-dest-pie svg { width:18px; height:18px; }
+    .np-dest-pie:hover { background:rgba(0,0,0,.04); }
 
+    .np-tit { margin:0 0 12px; font-size:15px; font-weight:700; }
+    .np-link { border:0; background:none; padding:0; font:inherit; font-size:12.5px; font-weight:700; color:var(--primary, #2563eb); cursor:pointer; }
+    .np-link--gris { color:var(--muted, #64748b); font-weight:600; }
     .np-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-    .np-cont { text-align:left; border:1px solid var(--border, #e5e7eb); background:var(--surface, #fff); color:inherit; border-radius:8px; padding:8px 10px; cursor:pointer; font:inherit; }
-    .np-cont small { display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--muted, #64748b); font-weight:600; }
-    .np-cont small i { width:7px; height:7px; border-radius:50%; }
-    .np-cont b { display:block; font-size:22px; font-weight:800; line-height:1.2; font-variant-numeric:tabular-nums; }
-    .np-cont.activo { border-color:currentColor; box-shadow:inset 0 0 0 1px currentColor; }
-    .np-cont.cero b { color:var(--muted, #94a3b8); font-weight:600; }
+    .np-cont { text-align:center; border:0; background:var(--surface-2, #f4f4f5); color:inherit; border-radius:8px; padding:12px 8px; cursor:pointer; font:inherit;
+               box-shadow:inset 0 0 0 1.5px transparent; transition:box-shadow .15s; }
+    .np-cont small { display:flex; align-items:center; justify-content:center; gap:6px; font-size:12.5px; color:var(--muted, #64748b); }
+    .np-cont small i { width:7px; height:7px; border-radius:50%; flex:none; }
+    .np-cont b { display:block; margin-top:4px; font-size:26px; font-weight:700; line-height:1.1; font-variant-numeric:tabular-nums; }
+    .np-cont.activo { box-shadow:inset 0 0 0 1.5px currentColor; }
+    .np-cont.cero b { color:var(--muted, #94a3b8); font-weight:500; }
+    .np-resumen { margin:10px 0 0; font-size:12px; color:var(--muted, #64748b); text-align:center; }
     .np-acc { display:flex; justify-content:space-between; margin-top:12px; }
 
     .np-item { display:grid; grid-template-columns:36px 1fr; gap:12px; overflow:hidden; }
-    .np-item::before { content:""; position:absolute; left:0; top:0; bottom:0; width:4px; border-radius:10px 0 0 10px; background:var(--np-color); opacity:0; }
+    .np-item::before { content:""; position:absolute; left:0; top:0; bottom:0; width:4px; border-radius:16px 0 0 16px; background:var(--np-color); opacity:0; }
     .np-item.nueva::before { opacity:1; }
     .np-ico { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; background:color-mix(in srgb, var(--np-color) 14%, transparent); color:var(--np-color); }
     .np-ico svg { width:18px; height:18px; }
@@ -156,9 +167,8 @@
 
     /* Celular: cajón desde abajo, conserva el apilado. */
     @media (max-width: 700px) {
-        .np { top:auto; left:0; width:100%; height:86vh; border-left:0; border-radius:18px 18px 0 0; box-shadow:0 -12px 40px rgba(15,23,42,.25); }
+        .np { top:auto; left:0; width:100%; height:88vh; }
         .np[hidden] { transform:translateY(105%); }
-        .np-asa { display:block; width:42px; height:5px; border-radius:5px; background:rgba(100,116,139,.45); margin:8px auto 0; flex:none; }
         .np-scroll { padding:10px 12px calc(12px + env(safe-area-inset-bottom)); }
         .np-toasts { left:12px; right:12px; bottom:12px; align-items:stretch; }
         .np-toast { width:auto; }
@@ -266,8 +276,10 @@
 
     function pintar(nuevasIds) {
         panel.querySelector('[data-np-total]').textContent = datos.sin_leer;
-        panel.querySelector('[data-np-sub]').textContent = (datos.sin_leer === 1 ? 'sin leer' : 'sin leer') + ' · ' + datos.hoy + ' llegaron hoy · ' + datos.total + ' en total';
-        panel.querySelector('[data-np-hora]').textContent = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        panel.querySelector('[data-np-sub]').textContent = datos.hoy + ' llegaron hoy · ' + datos.total + ' en total';
+        const ahora = new Date();
+        panel.querySelector('[data-np-hora]').textContent = ahora.toLocaleDateString('es-MX', { day: 'numeric', month: 'long' }) + ', '
+            + ahora.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
         pintarBadge(datos.sin_leer);
         pintarContadores();
         pintarFeed(nuevasIds);

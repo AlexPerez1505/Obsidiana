@@ -159,6 +159,7 @@ class ColasDeProcesos
 
         try {
             $this->ruta->terminar($paso, $checklist, array_merge($previas, $subidas), $trabajoRealizado);
+            $paso->forceFill(['borrador_avance' => null])->save();
         } catch (\RuntimeException $e) {
             Storage::disk($disco)->delete($subidas);
 
@@ -206,6 +207,7 @@ class ColasDeProcesos
         $paso->update([
             'checklist_salida' => ChecklistProceso::limpiar($paso, $checklistRecibido ?? []),
             'trabajo_realizado' => filled($trabajoRealizado) ? $trabajoRealizado : $paso->trabajo_realizado,
+            'borrador_avance' => null,
         ]);
 
         $evidencias = array_merge($previas, $subidas);
@@ -219,6 +221,47 @@ class ColasDeProcesos
                 'evidencias' => $evidencias ?: null,
             ]);
         }
+
+        return [];
+    }
+
+    /**
+     * Guardado automático mientras se trabaja: el checklist, el resumen y lo
+     * que va del avance de hoy (nota y fotos ya subidas) quedan guardados sin
+     * tocar ningún botón. No escribe en la bitácora: eso lo hace «Guardar
+     * avance». Al volver a entrar, desde cualquier equipo, sale todo igual.
+     *
+     * @param  array<int, string>  $fotosPaths
+     * @return array<int, string>  razones por las que no se guardó (vacío = se guardó)
+     */
+    public function guardarBorrador(PiezaProceso $paso, ?array $checklistRecibido, ?string $trabajoRealizado, ?string $nota, array $fotosPaths): array
+    {
+        if (in_array($paso->estado, ['terminado', 'omitido'], true)) {
+            return ['Este proceso ya se cerró.'];
+        }
+
+        // Solo las fotos que de verdad existen; una a medias no tumba el resto.
+        $fotos = collect($fotosPaths)
+            ->map(fn ($ruta) => $this->fotos->resolver(trim((string) $ruta)))
+            ->filter()->unique()->values()->all();
+
+        $nota = trim((string) $nota);
+
+        if ($paso->estado === 'pendiente') {
+            $this->ruta->iniciar($paso, auth()->id());
+            $paso->refresh();
+        }
+
+        $paso->update([
+            'checklist_salida' => ChecklistProceso::limpiar($paso, $checklistRecibido ?? []),
+            'trabajo_realizado' => filled($trabajoRealizado) ? trim($trabajoRealizado) : null,
+            'borrador_avance' => ($nota !== '' || $fotos) ? [
+                'nota' => $nota !== '' ? $nota : null,
+                'fotos_paths' => $fotos,
+                'user_id' => auth()->id(),
+                'guardado' => now()->toIso8601String(),
+            ] : null,
+        ]);
 
         return [];
     }
