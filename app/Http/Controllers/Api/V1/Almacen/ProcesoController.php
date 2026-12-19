@@ -56,7 +56,7 @@ class ProcesoController extends Controller
             'responsable_id' => ['nullable', 'integer'],
         ]);
 
-        $query = $this->colas->pasosEnCola()
+        $query = $this->colas->pasosEnCola($request->user())
             ->with(['pieza.producto', 'pieza.procesos', 'responsable'])
             ->when($filtros['proceso'] ?? null, fn ($q, $p) => $q->where('proceso', $p))
             ->when($filtros['estado'] ?? null, fn ($q, $e) => $q->where('estado', $e))
@@ -68,7 +68,7 @@ class ProcesoController extends Controller
                     ->where('marca', 'like', "%{$texto}%")
                     ->orWhere('modelo', 'like', "%{$texto}%"))));
 
-        $todas = $this->colas->pasosEnCola()->get();
+        $todas = $this->colas->pasosEnCola($request->user())->get();
         $listas = $this->colas->listas();
 
         return PiezaProcesoResource::collection($query->paginate($this->porPagina($request)))
@@ -88,6 +88,7 @@ class ProcesoController extends Controller
      */
     public function show(PiezaProceso $paso): PiezaProcesoResource
     {
+        abort_unless(ColasDeProcesos::leToca(request()->user(), $paso), 403, 'Este proceso no está asignado a ti.');
         $paso->load(['pieza.producto', 'pieza.procesos', 'pieza.entrada', 'responsable', 'cerradoPor']);
 
         return (new PiezaProcesoResource($paso))->additional([
@@ -106,6 +107,7 @@ class ProcesoController extends Controller
      */
     public function iniciar(Request $request, PiezaProceso $paso): PiezaProcesoResource
     {
+        abort_unless(ColasDeProcesos::leToca(request()->user(), $paso), 403, 'Este proceso no está asignado a ti.');
         if ($razon = $this->colas->razonParaNoIniciar($paso)) {
             abort(409, $razon);
         }
@@ -127,6 +129,7 @@ class ProcesoController extends Controller
      */
     public function terminar(Request $request, PiezaProceso $paso): PiezaProcesoResource
     {
+        abort_unless(ColasDeProcesos::leToca(request()->user(), $paso), 403, 'Este proceso no está asignado a ti.');
         if ($razon = $this->colas->razonParaNoCerrar($paso)) {
             abort(409, $razon);
         }
@@ -156,6 +159,7 @@ class ProcesoController extends Controller
      */
     public function omitir(Request $request, PiezaProceso $paso): PiezaProcesoResource
     {
+        abort_unless(ColasDeProcesos::leToca(request()->user(), $paso), 403, 'Este proceso no está asignado a ti.');
         if ($razon = $this->colas->razonParaNoCerrar($paso)) {
             abort(409, $razon);
         }

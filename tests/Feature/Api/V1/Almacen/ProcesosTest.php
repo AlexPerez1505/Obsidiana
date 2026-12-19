@@ -48,8 +48,15 @@ class ProcesosTest extends TestCase
     public function test_la_cola_muestra_solo_donde_esta_parada_la_pieza_con_su_resumen(): void
     {
         $pieza = $this->pieza();
+        $yo = $this->usuarioApi(['procesos.ver']);
 
-        $res = $this->conToken($this->usuarioApi(['procesos.ver']))->getJson('/api/v1/procesos');
+        // Sin asignar, alguien que no es admin no ve nada: lo reparte un admin.
+        $this->conToken($this->usuarioApi(['procesos.ver']))->getJson('/api/v1/procesos')
+            ->assertOk()->assertJsonCount(0, 'data');
+
+        $this->paso($pieza, 'hojalateria')->update(['responsable_id' => $yo->id]);
+
+        $res = $this->conToken($yo)->getJson('/api/v1/procesos');
 
         $res->assertOk()
             ->assertJsonCount(1, 'data')
@@ -59,7 +66,7 @@ class ProcesosTest extends TestCase
             ->assertJsonPath('resumen.en_cola', 1)
             ->assertJsonPath('resumen.en_curso', 0);
 
-        $this->conToken($this->usuarioApi(['procesos.ver']))
+        $this->conToken($yo)
             ->getJson('/api/v1/procesos?proceso=limpieza')
             ->assertJsonCount(0, 'data');
     }
@@ -67,8 +74,14 @@ class ProcesosTest extends TestCase
     public function test_el_detalle_trae_el_checklist_del_paso(): void
     {
         $paso = $this->paso($this->pieza(), 'hojalateria');
+        $yo = $this->usuarioApi(['procesos.ver']);
 
-        $this->conToken($this->usuarioApi(['procesos.ver']))
+        // Lo de otro (o sin asignar) no se abre.
+        $this->conToken($yo)->getJson("/api/v1/procesos/{$paso->id}")->assertForbidden();
+
+        $paso->update(['responsable_id' => $yo->id]);
+
+        $this->conToken($yo)
             ->getJson("/api/v1/procesos/{$paso->id}")
             ->assertOk()
             ->assertJsonPath('data.id', $paso->id)
@@ -85,6 +98,10 @@ class ProcesosTest extends TestCase
         $paso = $this->paso($pieza, 'hojalateria');
         $user = $this->usuarioApi(['procesos.ver', 'procesos.trabajar', 'procesos.descartar']);
         $api = $this->conToken($user);
+
+        // Sin que se la asignen no puede ni tomarla.
+        $api->postJson("/api/v1/procesos/{$paso->id}/iniciar")->assertForbidden();
+        $paso->update(['responsable_id' => $user->id]);
 
         // Sin tomarla no se cierra.
         $api->post("/api/v1/procesos/{$paso->id}/terminar", [
@@ -131,6 +148,7 @@ class ProcesosTest extends TestCase
 
         // La limpieza no hacía falta: se descarta con motivo y queda en stock.
         $limpieza = $this->paso($pieza, 'limpieza');
+        $limpieza->update(['responsable_id' => $user->id]);
         $api->postJson("/api/v1/procesos/{$limpieza->id}/iniciar")->assertOk();
         $api->postJson("/api/v1/procesos/{$limpieza->id}/omitir", ['motivo' => 'corto'])
             ->assertStatus(422)

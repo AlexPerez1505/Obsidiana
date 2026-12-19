@@ -39,7 +39,7 @@ class ProcesoController extends Controller
 
     public function index(): View
     {
-        $pasos = $this->colas->pasosEnCola()
+        $pasos = $this->colas->pasosEnCola(auth()->user())
             ->with(['pieza.producto', 'pieza.procesos', 'responsable'])
             ->get();
 
@@ -132,6 +132,7 @@ class ProcesoController extends Controller
     /** La pantalla de trabajo de una pieza en un proceso. */
     public function show(Request $request, PiezaProceso $paso): View
     {
+        abort_unless(ColasDeProcesos::leToca(auth()->user(), $paso), 403, 'Este proceso no está asignado a ti.');
         $paso->load(['pieza.producto', 'pieza.procesos', 'pieza.entrada', 'responsable', 'cerradoPor', 'avances.autor']);
 
         return view('structure.gestion_Inventario.procesos.show', [
@@ -157,6 +158,7 @@ class ProcesoController extends Controller
     /** Alguien tomó la pieza y empezó a trabajarla. */
     public function iniciar(PiezaProceso $paso): RedirectResponse
     {
+        abort_unless(ColasDeProcesos::leToca(auth()->user(), $paso), 403, 'Este proceso no está asignado a ti.');
         $this->ruta->iniciar($paso, auth()->id());
 
         return back()->with('status', "{$paso->pieza->codigo}: {$paso->nombre()} en curso, a tu nombre.");
@@ -170,6 +172,7 @@ class ProcesoController extends Controller
      */
     public function terminar(Request $request, PiezaProceso $paso): RedirectResponse
     {
+        abort_unless(ColasDeProcesos::leToca(auth()->user(), $paso), 403, 'Este proceso no está asignado a ti.');
         $data = $request->validate(ColasDeProcesos::reglasCierre(), ColasDeProcesos::MENSAJES_CIERRE);
 
         $razones = $this->colas->cerrar(
@@ -199,6 +202,7 @@ class ProcesoController extends Controller
      */
     public function avance(Request $request, PiezaProceso $paso): RedirectResponse
     {
+        abort_unless(ColasDeProcesos::leToca(auth()->user(), $paso), 403, 'Este proceso no está asignado a ti.');
         $data = $request->validate(ColasDeProcesos::reglasAvance());
 
         $razones = $this->colas->guardarAvance(
@@ -221,6 +225,7 @@ class ProcesoController extends Controller
     /** Guardado automático de lo que se lleva (checklist, resumen, nota y fotos de hoy). */
     public function borrador(Request $request, PiezaProceso $paso): JsonResponse
     {
+        abort_unless(ColasDeProcesos::leToca(auth()->user(), $paso), 403, 'Este proceso no está asignado a ti.');
         $data = $request->validate(ColasDeProcesos::REGLAS_AVANCE);
 
         $razones = $this->colas->guardarBorrador(
@@ -259,6 +264,7 @@ class ProcesoController extends Controller
     /** Descarta un paso que al verlo de cerca no hacía falta. */
     public function omitir(Request $request, PiezaProceso $paso): RedirectResponse
     {
+        abort_unless(ColasDeProcesos::leToca(auth()->user(), $paso), 403, 'Este proceso no está asignado a ti.');
         $data = $request->validate(ColasDeProcesos::REGLAS_OMITIR, ColasDeProcesos::MENSAJES_OMITIR);
 
         $this->ruta->omitir($paso, $data['motivo']);

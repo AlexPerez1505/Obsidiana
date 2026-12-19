@@ -5,6 +5,7 @@ namespace App\Services\Almacen;
 use App\Models\PiezaProceso;
 use App\Models\PiezaProcesoAvance;
 use App\Models\ProductoSerial;
+use App\Models\User;
 use App\Services\Inventario\FotoPorPedazos;
 use App\Services\RutaDeProcesos;
 use App\Support\ChecklistProceso;
@@ -82,16 +83,26 @@ class ColasDeProcesos
      * donde está parada, no en todos los que le faltan. Un proceso que ya
      * se empezó sale siempre, para que quien lo dejó a medias (guardó
      * avance) lo encuentre al volver.
+     *
+     * Con $para, alguien que no es admin solo ve lo que tiene asignado: lo
+     * sin asignar lo reparte un administrador.
      */
-    public function pasosEnCola(): Builder
+    public function pasosEnCola(?User $para = null): Builder
     {
         return PiezaProceso::query()
+            ->when($para && ! $para->isAdmin(), fn ($q) => $q->where('responsable_id', $para->id))
             ->whereIn('estado', ['pendiente', 'en_curso'])
             ->where(fn ($w) => $w->where('estado', 'en_curso')
                 ->orWhereHas('pieza', fn ($q) => $q->whereColumn('producto_seriales.estado', 'pieza_procesos.proceso')))
             ->whereHas('pieza', fn ($q) => $q->where('estado', '!=', 'baja'))
             ->orderBy('estado')          // en_curso primero
             ->orderBy('created_at');
+    }
+
+    /** ¿Le toca a esta persona? Un admin puede con todo; los demás, solo con lo suyo. */
+    public static function leToca(?User $user, PiezaProceso $paso): bool
+    {
+        return $user && ($user->isAdmin() || (int) $paso->responsable_id === (int) $user->id);
     }
 
     /** Lo que ya salió de sus procesos y espera a que alguien lo note. */
