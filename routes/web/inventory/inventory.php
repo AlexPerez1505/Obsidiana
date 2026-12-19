@@ -103,6 +103,10 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
         ->middleware('can:procesos.trabajar')->name('inventory.procesos.terminar');
     Route::post('/gestion-inventario/procesos/{paso}/avance', [ProcesoController::class, 'avance'])
         ->middleware('can:procesos.trabajar')->name('inventory.procesos.avance');
+    Route::post('/gestion-inventario/procesos/{paso}/refacciones', [ProcesoController::class, 'tomarRefaccion'])
+        ->middleware('can:procesos.trabajar')->name('inventory.procesos.refacciones.store');
+    Route::delete('/gestion-inventario/procesos/{paso}/refacciones/{refaccion}', [ProcesoController::class, 'quitarRefaccion'])
+        ->middleware('can:procesos.trabajar')->whereNumber('refaccion')->name('inventory.procesos.refacciones.quitar');
     Route::post('/gestion-inventario/procesos/{paso}/borrador', [ProcesoController::class, 'borrador'])
         ->middleware('can:procesos.trabajar')->name('inventory.procesos.borrador');
     Route::post('/gestion-inventario/procesos/foto-chunk', [ProcesoController::class, 'subirFotoChunk'])

@@ -54,7 +54,20 @@
                 @foreach ($o->trabajos as $t)
                     <tr>
                         <td><span class="badge {{ $t->tipo === 'refaccion' ? 'badge--info' : 'badge--plain' }}">{{ $t->tipo === 'refaccion' ? 'Refacción' : 'Trabajo' }}</span></td>
-                        <td>{{ $t->descripcion }}</td>
+                        <td>
+                            {{ $t->descripcion }}
+                            @if ($t->tipo === 'refaccion' && $t->origen)
+                                @if ($t->origen === 'comprar' && $t->llego_en)
+                                    <span class="rt-origen rt-origen--llego">Comprada · llegó {{ $t->llego_en->format('d/m') }}</span>
+                                @else
+                                    <span class="rt-origen rt-origen--{{ $t->origen }}">{{ \App\Services\Almacen\TomaDeRefacciones::ORIGENES[$t->origen] }}</span>
+                                @endif
+                                @if ($t->origen === 'comprar' && ! $t->llego_en)
+                                    <form method="POST" action="{{ route('gestion.servicios.refacciones.llego', ['tipo' => 'st', 'id' => $t->id]) }}" style="display:inline;">@csrf
+                                        <button type="submit" class="st-link" style="border:0;background:none;padding:0;font:inherit;font-size:12px;font-weight:700;color:var(--primary);cursor:pointer;">Ya llegó</button></form>
+                                @endif
+                            @endif
+                        </td>
                         <td style="text-align:right;">{{ $t->cantidad ? rtrim(rtrim(number_format((float) $t->cantidad, 2), '0'), '.') : '' }}</td>
                         <td class="st-sub"><x-ui.usuario :u="$t->autor" /> · {{ $t->created_at?->format('d/m H:i') }}</td>
                         <td>
@@ -70,20 +83,20 @@
     @endif
 
     @if ($editaRep)
+        <span class="st-etq" style="display:block; margin:4px 0 6px;">Trabajo realizado</span>
         <form method="POST" action="{{ route('st.trabajos.store', $o) }}" class="st-privado rp-form">
             @csrf
-            <div class="rp-tipo">
-                <label class="rc-check"><input type="radio" name="tipo" value="trabajo" checked> Trabajo realizado</label>
-                <label class="rc-check"><input type="radio" name="tipo" value="refaccion"> Refacción usada</label>
-            </div>
+            <input type="hidden" name="tipo" value="trabajo">
             <div class="rp-fila">
-                <input type="text" name="descripcion" maxlength="500" required placeholder="Ej. Se cambió la tarjeta de video y se calibró el balance de blancos" list="rpCatalogo" data-rp-desc data-no-mayus>
-                <input type="number" name="cantidad" min="1" max="999" value="1" title="Cantidad (solo refacciones)" data-rp-cant hidden>
-                <input type="hidden" name="refaccion_id" data-rp-ref>
+                <input type="text" name="descripcion" maxlength="500" required placeholder="Ej. Se cambió la tarjeta de video y se calibró el balance de blancos" data-rp-desc data-no-mayus>
                 <button type="submit" class="btn">Agregar</button>
             </div>
-            <datalist id="rpCatalogo">@foreach ($refacciones as $r)<option value="{{ $r->name }}" data-id="{{ $r->id }}"></option>@endforeach</datalist>
         </form>
+
+        <span class="st-etq" style="display:block; margin:16px 0 6px;">Refacciones</span>
+        <div class="st-privado">
+            @include('partials.refacciones-tomar', ['accion' => route('st.trabajos.store', $o), 'catalogo' => $refacciones, 'ocultos' => ['tipo' => 'refaccion'], 'ancla' => 'rtSt'])
+        </div>
     @endif
 
     {{-- Evidencia de la reparación --}}
@@ -129,30 +142,8 @@
 
 <style>
     .rp-form { display:grid; gap:10px; }
-    .rp-tipo { display:flex; gap:18px; flex-wrap:wrap; }
-    .rp-tipo .rc-check { margin:0; }
     .rp-fila { display:flex; gap:8px; }
     .rp-fila [data-rp-desc] { flex:1; }
-    .rp-fila [data-rp-cant] { width:90px; }
 </style>
 
-@push('scripts')
-<script>
-(function () {
-    var form = document.querySelector('.rp-form');
-    if (!form) return;
-    var cat = {};
-    document.querySelectorAll('#rpCatalogo option').forEach(function (o) { cat[o.value] = o.dataset.id; });
-    function tipo() {
-        var ref = form.tipo.value === 'refaccion';
-        form.querySelector('[data-rp-cant]').hidden = !ref;
-        form.querySelector('[data-rp-desc]').placeholder = ref ? 'Refacción (del catálogo o escrita)' : 'Ej. Se cambió la tarjeta de video y se calibró el balance de blancos';
-    }
-    form.querySelectorAll('[name=tipo]').forEach(function (r) { r.addEventListener('change', tipo); });
-    form.querySelector('[data-rp-desc]').addEventListener('input', function () {
-        form.querySelector('[data-rp-ref]').value = form.tipo.value === 'refaccion' ? (cat[this.value] || '') : '';
-    });
-})();
-</script>
-@endpush
 @endif

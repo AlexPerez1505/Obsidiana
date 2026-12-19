@@ -320,7 +320,7 @@ class OrdenServicioController extends Controller
             'puedeValidar' => $user->can('st.validar') && (int) $orden->ingeniero_id !== (int) $user->id,
             'verCostos' => $user->can('st.ver_costos'),
             'mismoEnvio' => $orden->delMismoEnvio(),
-            'refacciones' => Refaccion::query()->orderBy('name')->limit(500)->get(['id', 'name', 'stock', 'price']),
+            'refacciones' => Refaccion::query()->orderBy('name')->limit(1000)->get(['id', 'name', 'subtype', 'stock', 'price']),
             'resultados' => OrdenServicioPrueba::RESULTADOS,
         ]);
     }

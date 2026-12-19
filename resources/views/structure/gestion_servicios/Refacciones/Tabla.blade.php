@@ -33,6 +33,36 @@
         </x-ui.kpi>
     </div>
 
+    {{-- Lo que los ingenieros pidieron comprar (sin autorización previa). --}}
+    @if ($porComprar->isNotEmpty())
+        <div class="card" style="padding:16px; margin-bottom:16px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
+                <h3 style="margin:0; font-size:15px;">Por comprar <span class="badge badge--warn" style="margin-left:6px;">{{ $porComprar->count() }}</span></h3>
+                <span style="font-size:12.5px; color:var(--muted);">Lo pidieron los ingenieros; al llegar, marca «Ya llegó».</span>
+            </div>
+            <div style="overflow-x:auto;">
+                <table class="cl-table">
+                    <thead><tr><th style="text-align:left;">Refacción</th><th style="text-align:right;">Cant.</th><th style="text-align:left;">Para</th><th style="text-align:left;">Pidió</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach ($porComprar as $p)
+                            <tr>
+                                <td><b>{{ $p['descripcion'] }}</b></td>
+                                <td style="text-align:right;">{{ $p['cantidad'] }}</td>
+                                <td><a href="{{ $p['url'] }}">{{ $p['donde'] }}</a></td>
+                                <td style="font-size:12.5px;"><x-ui.usuario :u="$p['autor']" /> · {{ $p['fecha']?->format('d/m H:i') }}</td>
+                                <td style="text-align:right;">
+                                    <form method="POST" action="{{ route('gestion.servicios.refacciones.llego', ['tipo' => $p['tipo'], 'id' => $p['id']]) }}">@csrf
+                                        <button type="submit" class="btn btn--ghost" style="padding:5px 10px; font-size:12.5px;">Ya llegó</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @endif
+
     <div class="f-toolbar">
         <div class="f-search">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>

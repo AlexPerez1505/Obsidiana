@@ -133,7 +133,7 @@ class ProcesoController extends Controller
     public function show(Request $request, PiezaProceso $paso): View
     {
         abort_unless(ColasDeProcesos::leToca(auth()->user(), $paso), 403, 'Este proceso no está asignado a ti.');
-        $paso->load(['pieza.producto', 'pieza.procesos', 'pieza.entrada', 'responsable', 'cerradoPor', 'avances.autor']);
+        $paso->load(['pieza.producto', 'pieza.procesos', 'pieza.entrada', 'responsable', 'cerradoPor', 'avances.autor', 'refacciones.autor']);
 
         return view('structure.gestion_Inventario.procesos.show', [
             'paso' => $paso,
@@ -143,6 +143,7 @@ class ProcesoController extends Controller
                 ->where('estado', 'pendiente')
                 ->where('id', '!=', $paso->id),
             'volverUrl' => $this->returnUrl($request, route('inventory.procesos.index')),
+            'catalogoRefacciones' => app(\App\Services\Almacen\TomaDeRefacciones::class)->catalogo(),
         ]);
     }
 
@@ -220,6 +221,39 @@ class ProcesoController extends Controller
 
         return redirect()->route('inventory.procesos.show', $paso)
             ->with('status', "Avance guardado. Puedes seguir mañana donde te quedaste.");
+    }
+
+    /** El ingeniero toma una refacción sin esperar autorización (inventario, fuera o por comprar). */
+    public function tomarRefaccion(Request $request, PiezaProceso $paso, \App\Services\Almacen\TomaDeRefacciones $toma): RedirectResponse
+    {
+        abort_unless(ColasDeProcesos::leToca(auth()->user(), $paso), 403, 'Este proceso no está asignado a ti.');
+        abort_if($paso->resuelto(), 422, 'Este proceso ya se cerró.');
+        $d = $request->validate(\App\Services\Almacen\TomaDeRefacciones::reglas(), \App\Services\Almacen\TomaDeRefacciones::MENSAJES);
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($toma, $paso, $d) {
+            $paso->refacciones()->create($toma->tomar($d) + ['user_id' => auth()->id()]);
+        });
+
+        return redirect(route('inventory.procesos.show', $paso).'#refacciones')->with('status', match ($d['origen']) {
+            'inventario' => 'Refacción tomada: ya se descontó del inventario.',
+            'comprar' => 'Refacción anotada para comprar. Sale en «Por comprar» de Refacciones.',
+            default => 'Refacción anotada.',
+        });
+    }
+
+    public function quitarRefaccion(PiezaProceso $paso, int $refaccion, \App\Services\Almacen\TomaDeRefacciones $toma): RedirectResponse
+    {
+        abort_unless(ColasDeProcesos::leToca(auth()->user(), $paso), 403, 'Este proceso no está asignado a ti.');
+        abort_if($paso->resuelto(), 422, 'Este proceso ya se cerró.');
+        $r = $paso->refacciones()->findOrFail($refaccion);
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($toma, $r) {
+            $toma->devolver($r->origen, $r->refaccion_id, $r->cantidad);
+            $r->delete();
+        });
+
+        return redirect(route('inventory.procesos.show', $paso).'#refacciones')
+            ->with('status', $r->origen === 'inventario' ? 'Se quitó y regresó al inventario.' : 'Se quitó la refacción.');
     }
 
     /** Guardado automático de lo que se lleva (checklist, resumen, nota y fotos de hoy). */

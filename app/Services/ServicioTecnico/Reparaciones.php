@@ -6,6 +6,7 @@ use App\Models\CriterioValidacion;
 use App\Models\OrdenServicio;
 use App\Models\OrdenServicioTrabajo;
 use App\Models\User;
+use App\Services\Almacen\TomaDeRefacciones;
 use App\Notifications\OrdenServicioAviso;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -21,7 +22,7 @@ class Reparaciones
 {
     public const GARANTIA_DIAS = 90;
 
-    public function __construct(private readonly OrdenesServicio $ordenes)
+    public function __construct(private readonly OrdenesServicio $ordenes, private readonly TomaDeRefacciones $toma)
     {
     }
 
@@ -48,15 +49,24 @@ class Reparaciones
         $this->ordenes->exigir(in_array($orden->estado, [OrdenServicio::EN_REPARACION, OrdenServicio::ESPERA_REFACCION, OrdenServicio::AMPLIACION_PENDIENTE], true),
             'Solo se registran trabajos durante la reparación.');
 
+        // Refacciones: el ingeniero las toma sin esperar autorización (TomaDeRefacciones).
+        if ($d['tipo'] === 'refaccion') {
+            return DB::transaction(function () use ($orden, $d, $quien) {
+                $r = $this->toma->tomar($d + ['origen' => 'fuera']);
+                $t = $orden->trabajos()->create($r + ['tipo' => 'refaccion', 'user_id' => $quien->id]);
+                $donde = ['inventario' => ' (del inventario)', 'fuera' => ' (fuera de inventario)', 'comprar' => ' (por comprar)'][$r['origen']];
+                $this->ordenes->evento($orden, $quien, 'trabajo', null, null, 'Refacción: '.$r['cantidad'].' × '.$t->descripcion.$donde);
+
+                return $t;
+            });
+        }
+
         $t = $orden->trabajos()->create([
-            'tipo' => $d['tipo'] === 'refaccion' ? 'refaccion' : 'trabajo',
+            'tipo' => 'trabajo',
             'descripcion' => trim($d['descripcion']),
-            'cantidad' => $d['tipo'] === 'refaccion' ? max(1, (float) ($d['cantidad'] ?? 1)) : null,
-            'refaccion_id' => $d['tipo'] === 'refaccion' ? ($d['refaccion_id'] ?? null) : null,
             'user_id' => $quien->id,
         ]);
-        $this->ordenes->evento($orden, $quien, 'trabajo', null, null,
-            ($t->tipo === 'refaccion' ? 'Refacción usada: '.rtrim(rtrim(number_format((float) $t->cantidad, 2), '0'), '.').' × ' : 'Trabajo: ').$t->descripcion);
+        $this->ordenes->evento($orden, $quien, 'trabajo', null, null, 'Trabajo: '.$t->descripcion);
 
         return $t;
     }
@@ -68,8 +78,12 @@ class Reparaciones
         $this->ordenes->exigir(in_array($orden->estado, [OrdenServicio::EN_REPARACION, OrdenServicio::ESPERA_REFACCION, OrdenServicio::AMPLIACION_PENDIENTE], true),
             'Ya no se pueden quitar trabajos: la orden pasó a validación.');
 
-        $t->delete();
-        $this->ordenes->evento($orden, $quien, 'trabajo_quitado', null, null, 'Se quitó del registro: '.$t->descripcion);
+        DB::transaction(function () use ($t) {
+            $this->toma->devolver($t->origen, $t->refaccion_id, $t->cantidad);
+            $t->delete();
+        });
+        $this->ordenes->evento($orden, $quien, 'trabajo_quitado', null, null, 'Se quitó del registro: '.$t->descripcion
+            .($t->origen === 'inventario' ? ' (regresó al inventario)' : ''));
     }
 
     public function esperarRefaccion(OrdenServicio $orden, array $d, User $quien): OrdenServicio

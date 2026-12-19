@@ -86,6 +86,11 @@ class PiezaProceso extends Model
     }
 
     /** Lo que se fue haciendo, día por día, del más reciente al primero. */
+    public function refacciones(): HasMany
+    {
+        return $this->hasMany(PiezaProcesoRefaccion::class)->orderBy('id');
+    }
+
     public function avances(): HasMany
     {
         return $this->hasMany(PiezaProcesoAvance::class, 'pieza_proceso_id')->latest()->latest('id');

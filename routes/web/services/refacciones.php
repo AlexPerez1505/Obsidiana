@@ -18,8 +18,17 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
         $serieRefacciones = \App\Support\KpiSerie::mensual($altas, acumulado: true);
         $serieStock = \App\Support\KpiSerie::mensual($altas, valor: fn ($r) => (float) $r->stock);
 
-        return view('structure.gestion_servicios.Refacciones.Tabla', compact('refacciones', 'totalRefacciones', 'totalStock', 'totalSubtypes', 'totalCompatible', 'serieRefacciones', 'serieStock'));
+        $porComprar = app(\App\Services\Almacen\TomaDeRefacciones::class)->porComprar();
+
+        return view('structure.gestion_servicios.Refacciones.Tabla', compact('refacciones', 'totalRefacciones', 'totalStock', 'totalSubtypes', 'totalCompatible', 'serieRefacciones', 'serieStock', 'porComprar'));
     })->name('gestion.servicios.refacciones.index');
+
+    // Una refacción que se pidió comprar (Servicio técnico o Procesos) ya llegó.
+    Route::post('/gestion-servicios/refacciones/por-comprar/{tipo}/{id}/llego', function (string $tipo, int $id) {
+        app(\App\Services\Almacen\TomaDeRefacciones::class)->llego($tipo, $id);
+
+        return back()->with('status', 'Marcada como comprada: ya llegó.');
+    })->whereIn('tipo', ['st', 'proceso'])->whereNumber('id')->name('gestion.servicios.refacciones.llego');
 
     Route::get('/gestion-servicios/refacciones/crear', function () {
         return view('structure.gestion_servicios.Refacciones.Formulario', [

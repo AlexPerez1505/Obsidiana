@@ -10,9 +10,14 @@ class OrdenServicioTrabajo extends Model
 {
     protected $table = 'orden_servicio_trabajos';
 
-    protected $fillable = ['orden_servicio_id', 'tipo', 'descripcion', 'cantidad', 'refaccion_id', 'user_id'];
+    protected $fillable = ['orden_servicio_id', 'tipo', 'descripcion', 'cantidad', 'refaccion_id', 'origen', 'llego_en', 'user_id'];
 
-    protected $casts = ['cantidad' => 'decimal:2'];
+    protected $casts = ['cantidad' => 'decimal:2', 'llego_en' => 'datetime'];
+
+    public function orden(): BelongsTo
+    {
+        return $this->belongsTo(OrdenServicio::class, 'orden_servicio_id');
+    }
 
     public function autor(): BelongsTo
     {

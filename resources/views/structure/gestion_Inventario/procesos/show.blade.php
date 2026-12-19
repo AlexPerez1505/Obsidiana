@@ -28,6 +28,14 @@
     <style>
         /* ===== Encabezado: la pieza, sus datos y, si nadie la toma, el botón ===== */
         .pv-cab { margin-bottom:18px; }
+        .pv-refs { display:grid; gap:8px; margin:10px 0 14px; }
+        .pv-ref { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; }
+        .pv-ref-txt { display:grid; gap:4px; min-width:0; }
+        .pv-ref-txt > span { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; color:var(--muted); }
+        .pv-ref-acc { display:flex; align-items:center; gap:6px; flex:none; }
+        .pv-ref-btn { padding:5px 10px; font-size:12.5px; }
+        .pv-ref-x { border:0; background:none; font-size:20px; line-height:1; color:var(--muted); cursor:pointer; padding:2px 6px; }
+        .pv-ref-x:hover { color:#dc2626; }
         .pv-auto { display:flex; align-items:center; gap:8px; margin:0 0 12px; font-size:12.5px; color:var(--muted); }
         .pv-auto-punto { width:8px; height:8px; border-radius:50%; background:#16a34a; flex:none; }
         .pv-auto[data-estado=pendiente] .pv-auto-punto, .pv-auto[data-estado=guardando] .pv-auto-punto { background:#d97706; }
@@ -380,6 +388,53 @@
                     </x-ui.card>
                 </div>
             </form>
+
+            {{-- ===================== Refacciones =====================
+                 El ingeniero toma del inventario (se descuenta), anota una que no
+                 está en inventario o la pide comprar, sin esperar autorización. --}}
+            @if ($abierto || $paso->refacciones->isNotEmpty())
+                <x-ui.card id="refacciones" style="margin-top:18px;">
+                    <x-ui.section-title style="margin:0 0 4px;">Refacciones</x-ui.section-title>
+                    <p class="campo-nota pv-sec-nota">Toma lo que necesites del inventario o pide lo que falte; no hace falta esperar autorización.</p>
+
+                    @if ($paso->refacciones->isNotEmpty())
+                        <div class="pv-refs">
+                            @foreach ($paso->refacciones as $ref)
+                                <div class="pv-ref">
+                                    <div class="pv-ref-txt">
+                                        <b>{{ $ref->cantidad }} × {{ $ref->descripcion }}</b>
+                                        <span>
+                                            @if ($ref->origen === 'comprar' && $ref->llego_en)
+                                                <span class="rt-origen rt-origen--llego">Comprada · llegó {{ $ref->llego_en->format('d/m') }}</span>
+                                            @else
+                                                <span class="rt-origen rt-origen--{{ $ref->origen }}">{{ \App\Services\Almacen\TomaDeRefacciones::ORIGENES[$ref->origen] ?? $ref->origen }}</span>
+                                            @endif
+                                            <x-ui.usuario :u="$ref->autor" /> · {{ $ref->created_at?->format('d/m H:i') }}
+                                        </span>
+                                    </div>
+                                    <div class="pv-ref-acc">
+                                        @if ($ref->origen === 'comprar' && ! $ref->llego_en)
+                                            <form method="POST" action="{{ route('gestion.servicios.refacciones.llego', ['tipo' => 'proceso', 'id' => $ref->id]) }}">@csrf
+                                                <button type="submit" class="btn btn--ghost pv-ref-btn">Ya llegó</button></form>
+                                        @endif
+                                        @if ($abierto)
+                                            <form method="POST" action="{{ route('inventory.procesos.refacciones.quitar', [$paso, $ref->id]) }}"
+                                                  data-confirm="Se quita «{{ $ref->descripcion }}».{{ $ref->origen === 'inventario' ? ' Regresa al inventario.' : '' }}" data-confirm-title="Quitar refacción" data-confirm-ok="Quitar" data-confirm-danger>
+                                                @csrf @method('DELETE')
+                                                <button type="submit" class="pv-ref-x" aria-label="Quitar">×</button>
+                                            </form>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    @if ($abierto)
+                        @include('partials.refacciones-tomar', ['accion' => route('inventory.procesos.refacciones.store', $paso), 'catalogo' => $catalogoRefacciones, 'ancla' => 'rtProc'])
+                    @endif
+                </x-ui.card>
+            @endif
 
             {{-- ===================== Bitácora =====================
                  Una portada por avance con la cuenta de fotos; al tocarla se

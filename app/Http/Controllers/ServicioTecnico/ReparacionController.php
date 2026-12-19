@@ -37,16 +37,23 @@ class ReparacionController extends Controller
     public function trabajo(Request $request, OrdenServicio $orden): RedirectResponse
     {
         $this->visible($request, $orden);
-        $d = $request->validate([
-            'tipo' => ['required', Rule::in(['trabajo', 'refaccion'])],
-            'descripcion' => ['required', 'string', 'max:500'],
-            'cantidad' => ['nullable', 'numeric', 'min:1', 'max:999'],
-            'refaccion_id' => ['nullable', 'integer', 'exists:refacciones,id'],
-        ], ['descripcion.required' => 'Describe el trabajo o la refacción.']);
+        $d = $request->input('tipo') === 'refaccion'
+            ? $request->validate(['tipo' => ['required']] + \App\Services\Almacen\TomaDeRefacciones::reglas(), \App\Services\Almacen\TomaDeRefacciones::MENSAJES)
+            : $request->validate([
+                'tipo' => ['required', Rule::in(['trabajo', 'refaccion'])],
+                'descripcion' => ['required', 'string', 'max:500'],
+            ], ['descripcion.required' => 'Describe el trabajo.']);
 
         $this->reparaciones->registrar($orden, $d, $request->user());
 
-        return redirect(route('st.show', $orden).'#reparacion')->with('status', $d['tipo'] === 'refaccion' ? 'Se registró la refacción usada.' : 'Se registró el trabajo.');
+        $aviso = match ($d['origen'] ?? null) {
+            'inventario' => 'Refacción tomada: ya se descontó del inventario.',
+            'comprar' => 'Refacción anotada para comprar. Sale en «Por comprar» de Refacciones.',
+            'fuera' => 'Refacción anotada.',
+            default => 'Se registró el trabajo.',
+        };
+
+        return redirect(route('st.show', $orden).'#reparacion')->with('status', $aviso);
     }
 
     public function quitarTrabajo(Request $request, OrdenServicio $orden, OrdenServicioTrabajo $trabajo): RedirectResponse
