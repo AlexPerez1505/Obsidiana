@@ -1,3 +1,4 @@
+@include('partials.archivos-acumulados')
 @php
     // Pagos del calendario con su saldo actual: la vista previa de "cómo se reparte" los usa
     $planPagos = $venta->pagos->map(fn ($p) => ['id' => $p->id, 'nombre' => $p->nombre, 'saldo' => round($p->saldo(), 2)])->values();
@@ -172,7 +173,7 @@
                 <span data-nombre>Comprobante, captura o ficha de depósito</span>
                 <small>Imagen o PDF · hasta 5 archivos</small>
             </label>
-            <input type="file" id="cbEvidencias" name="evidencias[]" multiple required
+            <input type="file" id="cbEvidencias" name="evidencias[]" multiple required data-acumular data-max="5"
                    accept="image/*,.pdf" class="cb-file">
         </div>
 
@@ -355,7 +356,7 @@
                 <span data-nombre>Comprobante, captura o ficha de depósito</span>
                 <small>Imagen o PDF · hasta 5 archivos</small>
             </label>
-            <input type="file" id="cbXEvidencias" name="evidencias[]" multiple accept="image/*,.pdf" class="cb-file">
+            <input type="file" id="cbXEvidencias" name="evidencias[]" multiple accept="image/*,.pdf" class="cb-file" data-acumular data-max="5">
         </div>
 
         <div class="cb-modal-foot">
@@ -553,7 +554,7 @@
                 mEditCobro.querySelector('[data-tope]').textContent = 'Máximo $' + (parseFloat(d.tope) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 });
                 document.getElementById('cbXRef').value = d.referencia || '';
                 document.getElementById('cbXNota').value = d.nota || '';
-                document.getElementById('cbXEvidencias').value = '';
+                window.limpiarArchivos(document.getElementById('cbXEvidencias'));
                 mEditCobro.querySelector('[data-drop] [data-nombre]').textContent = 'Comprobante, captura o ficha de depósito';
                 var evs = [];
                 try { evs = JSON.parse(d.evidencias || '[]'); } catch (e) { evs = []; }
@@ -768,7 +769,7 @@
         });
         zona.addEventListener('drop', function (e) {
             if (!e.dataTransfer.files.length) return;
-            input.files = e.dataTransfer.files;
+            window.sumarArchivos(input, e.dataTransfer.files);
             mostrar(input.files);
         });
     }

@@ -1,3 +1,4 @@
+@include('partials.archivos-acumulados')
 {{--
     Pagos por aprobar.
       $venta          → bloque de una venta (lista + botón "Subir pago").
@@ -161,7 +162,7 @@
                 @include('structure.commercial_management.cobros._formas_pago')
                 <label>Nota <small>(opcional)</small><input type="text" name="nota" maxlength="255" value="{{ old('nota') }}" placeholder="Ej. lo depositó la secretaria del doctor"></label>
                 <label><span data-cp-arch-t>Comprobante</span> <small data-cp-arch-s>(obligatorio · foto o PDF, hasta 5)</small>
-                    <input type="file" name="archivos[]" multiple accept="image/*,application/pdf" data-cp-archivos required>
+                    <input type="file" name="archivos[]" multiple accept="image/*,application/pdf" data-cp-archivos required data-acumular data-max="5">
                 </label>
                 <p class="cp-nota" style="margin:4px 0 0;">Queda <b>por aprobar</b>: no se suma al saldo hasta que lo valide {{ ComprobantesDePago::quienValida($venta) }}, a quien le llega el aviso.</p>
             </div>
