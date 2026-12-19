@@ -168,6 +168,9 @@ class CobrosDeVenta
             'nota' => ['nullable', 'string', 'max:255'],
             'evidencias' => ['nullable', 'array', 'max:5'],
             'evidencias.*' => ['file', 'mimes:jpg,jpeg,png,webp,pdf'],
+            // Comprobantes que ya tenía y se quitan (siempre debe quedar uno).
+            'quitar_evidencias' => ['nullable', 'array'],
+            'quitar_evidencias.*' => ['integer'],
         ];
     }
 
@@ -210,6 +213,12 @@ class CobrosDeVenta
             $desglose = null;
         }
 
+        // Comprobantes a quitar: solo los de este cobro, y siempre queda al menos uno.
+        $quitar = $cobro->evidencias()->whereIn('id', array_map('intval', (array) ($data['quitar_evidencias'] ?? [])))->get();
+        if ($quitar->isNotEmpty() && $cobro->evidencias()->count() - $quitar->count() + count($evidencias) < 1) {
+            throw OperacionRechazada::datoInvalido('evidencias', 'Debe quedar al menos un comprobante del pago: agrega otro antes de quitar el que tiene.');
+        }
+
         $antes = [
             'fecha' => $cobro->fecha?->format('d/m/Y'),
             'monto' => $montoAntes,
@@ -218,7 +227,7 @@ class CobrosDeVenta
             'nota' => $cobro->nota,
         ];
 
-        DB::transaction(function () use ($venta, $cobro, $data, $evidencias, $monto, $montoAntes, $metodo, $desglose, $antes) {
+        DB::transaction(function () use ($venta, $cobro, $data, $evidencias, $quitar, $monto, $montoAntes, $metodo, $desglose, $antes) {
             $desde = $cobro->venta_pago_id;
 
             $cobro->fill([
@@ -235,6 +244,13 @@ class CobrosDeVenta
                     'archivo' => $archivo->store(self::CARPETA, 'public'),
                     'nombre' => $archivo->getClientOriginalName(),
                 ]);
+            }
+
+            foreach ($quitar as $ev) {
+                if (Storage::disk('public')->exists($ev->archivo)) {
+                    Storage::disk('public')->delete($ev->archivo);
+                }
+                $ev->delete();
             }
 
             $cambios = [];
@@ -254,6 +270,9 @@ class CobrosDeVenta
             }
             if ($evidencias) {
                 $cambios[] = count($evidencias).' comprobante(s) agregado(s)';
+            }
+            if ($quitar->isNotEmpty()) {
+                $cambios[] = $quitar->count().' comprobante(s) quitado(s): '.$quitar->map(fn ($e) => $e->nombre ?: basename($e->archivo))->implode(', ');
             }
 
             VentaBitacora::registrar(

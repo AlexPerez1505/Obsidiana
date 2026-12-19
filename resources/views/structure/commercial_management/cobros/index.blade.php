@@ -248,7 +248,8 @@
                                         data-referencia="{{ $c->referencia }}"
                                         data-nota="{{ $c->nota }}"
                                         data-tope="{{ number_format($venta->saldo() + (float) $c->monto, 2, '.', '') }}"
-                                        data-hasta="{{ $c->editableHasta()->format('d/m/Y H:i') }}">
+                                        data-hasta="{{ $c->editableHasta()->format('d/m/Y H:i') }}"
+                                        data-evidencias="{{ json_encode($c->evidencias->map(fn ($ev) => ['id' => $ev->id, 'url' => asset('storage/' . $ev->archivo), 'nombre' => $ev->nombre ?: basename($ev->archivo), 'imagen' => (bool) preg_match('/\.(jpe?g|png|webp|gif)$/i', $ev->archivo)])->values()) }}">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
                                 </button>
                             @endif

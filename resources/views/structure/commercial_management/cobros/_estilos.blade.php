@@ -152,5 +152,16 @@
         .cb-fila { flex-wrap:wrap; }
         .cb-fila-acc { margin-left:auto; }
     }
+    /* Comprobantes que ya tiene un pago (ventana de editar) */
+    .cb-ev-lista { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; margin:8px 0 4px; }
+    .cb-ev { position:relative; border:1px solid var(--border); border-radius:10px; overflow:hidden; background:var(--surface); }
+    .cb-ev a { display:block; color:inherit; text-decoration:none; }
+    .cb-ev img { display:block; width:100%; height:110px; object-fit:cover; background:var(--surface-2, #f4f5f7); }
+    .cb-ev .cb-ev-pdf { display:flex; align-items:center; justify-content:center; height:110px; background:var(--surface-2, #f4f5f7); color:var(--muted); font-weight:700; font-size:13px; }
+    .cb-ev .cb-ev-nom { padding:6px 8px; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .cb-ev .cb-ev-quitar { position:absolute; top:6px; right:6px; border:0; border-radius:7px; padding:3px 8px; font-size:12px; cursor:pointer;
+                           background:rgba(255,255,255,.92); color:var(--danger, #c0392b); box-shadow:0 1px 3px rgba(0,0,0,.15); }
+    .cb-ev.is-quitado { opacity:.45; }
+    .cb-ev.is-quitado .cb-ev-quitar { color:var(--text); }
     @media (prefers-reduced-motion:reduce) { .cb-mini, .cb-drop { transition:none; } }
 </style>

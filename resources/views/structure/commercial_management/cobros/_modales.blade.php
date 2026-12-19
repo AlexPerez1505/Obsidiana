@@ -299,7 +299,11 @@
             <label for="cbXNota" class="cb-mt">Nota</label>
             <input type="text" id="cbXNota" name="nota" maxlength="255" placeholder="Opcional">
 
-            <label for="cbXEvidencias" class="cb-mt">Agregar comprobante <small>(opcional; los que ya tiene se quedan)</small></label>
+            <div class="cb-mt" style="font-size:13px; font-weight:600;">Comprobante actual</div>
+            <div class="cb-ev-lista" data-ev-lista></div>
+            <p class="cb-nota" data-ev-aviso hidden style="color:var(--danger, #c0392b);">Debe quedar al menos un comprobante: agrega otro antes de quitar este.</p>
+
+            <label for="cbXEvidencias" class="cb-mt">Agregar comprobante <small>(opcional)</small></label>
             <label class="cb-drop" for="cbXEvidencias" data-drop>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
                 <span data-nombre>Comprobante, captura o ficha de depósito</span>
@@ -466,6 +470,9 @@
                 document.getElementById('cbXNota').value = d.nota || '';
                 document.getElementById('cbXEvidencias').value = '';
                 mEditCobro.querySelector('[data-drop] [data-nombre]').textContent = 'Comprobante, captura o ficha de depósito';
+                var evs = [];
+                try { evs = JSON.parse(d.evidencias || '[]'); } catch (e) { evs = []; }
+                pintarEvidencias(evs);
 
                 var esDiv = d.metodo === 'dividido';
                 opDividido.hidden = !esDiv;
@@ -478,10 +485,56 @@
             });
         });
 
-        document.getElementById('cbXEvidencias').addEventListener('change', function () {
+        // Comprobantes que ya tiene: se ven y se pueden quitar, pero siempre
+        // tiene que quedar al menos uno (uno de antes o uno nuevo).
+        var listaEv = mEditCobro.querySelector('[data-ev-lista]');
+        var avisoEv = mEditCobro.querySelector('[data-ev-aviso]');
+        var inEvid = document.getElementById('cbXEvidencias');
+
+        function quedan() {
+            var viejos = listaEv.querySelectorAll('.cb-ev:not(.is-quitado)').length;
+            return viejos + inEvid.files.length;
+        }
+
+        function pintarEvidencias(evs) {
+            listaEv.textContent = '';
+            avisoEv.hidden = true;
+            if (!evs.length) {
+                listaEv.innerHTML = '<p class="cb-nota" style="margin:0;">Este pago no tiene comprobante.</p>';
+                return;
+            }
+            evs.forEach(function (ev) {
+                var caja = document.createElement('div');
+                caja.className = 'cb-ev';
+                caja.innerHTML = '<a href="' + esc(ev.url) + '" target="_blank" rel="noopener" title="Abrir ' + esc(ev.nombre) + '">'
+                    + (ev.imagen ? '<img src="' + esc(ev.url) + '" alt="" loading="lazy">' : '<div class="cb-ev-pdf">PDF</div>')
+                    + '<div class="cb-ev-nom">' + esc(ev.nombre) + '</div></a>'
+                    + '<button type="button" class="cb-ev-quitar">Quitar</button>'
+                    + '<input type="hidden" name="quitar_evidencias[]" value="' + ev.id + '" disabled>';
+                var btn = caja.querySelector('.cb-ev-quitar');
+                var oculto = caja.querySelector('input');
+                btn.addEventListener('click', function () {
+                    var quitado = caja.classList.contains('is-quitado');
+                    if (!quitado && quedan() <= 1) { avisoEv.hidden = false; return; }
+                    caja.classList.toggle('is-quitado', !quitado);
+                    oculto.disabled = quitado;
+                    btn.textContent = quitado ? 'Quitar' : 'Deshacer';
+                    avisoEv.hidden = true;
+                });
+                listaEv.appendChild(caja);
+            });
+        }
+
+        inEvid.addEventListener('change', function () {
             var n = this.files.length;
             mEditCobro.querySelector('[data-drop] [data-nombre]').textContent = n === 1 ? this.files[0].name
                 : (n ? n + ' archivos elegidos' : 'Comprobante, captura o ficha de depósito');
+            // Si quitó comprobantes y luego vació los nuevos, se regresa uno para no quedar en cero.
+            if (quedan() === 0) {
+                var uno = listaEv.querySelector('.cb-ev.is-quitado .cb-ev-quitar');
+                if (uno) uno.click();
+            }
+            avisoEv.hidden = true;
         });
     }
 
