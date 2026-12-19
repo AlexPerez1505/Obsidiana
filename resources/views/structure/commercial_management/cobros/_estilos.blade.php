@@ -152,6 +152,16 @@
         .cb-fila { flex-wrap:wrap; }
         .cb-fila-acc { margin-left:auto; }
     }
+    /* Ventana de eliminar pago: opciones automático / manual */
+    .cb-opcion { display:flex !important; gap:10px; align-items:flex-start; padding:12px 14px; margin:10px 0 0;
+                 border:1px solid var(--border); border-radius:10px; cursor:pointer; font-weight:400 !important; }
+    .cb-opcion:has(input:checked) { border-color:var(--accent, #0a6cff); background:var(--surface-2, #f6f8fb); }
+    .cb-opcion input { margin-top:3px; }
+    .cb-opcion > span > b { display:block; font-size:14px; }
+    .cb-opcion small { display:block; color:var(--muted); font-size:12.5px; margin-top:2px; }
+    .cb-opcion.is-off { opacity:.5; cursor:not-allowed; }
+    .cb-reparto-lista { display:flex; flex-direction:column; gap:2px; margin-top:8px; font-size:12.5px; }
+
     /* Comprobantes que ya tiene un pago (ventana de editar) */
     .cb-ev-lista { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; margin:8px 0 4px; }
     .cb-ev { position:relative; border:1px solid var(--border); border-radius:10px; overflow:hidden; background:var(--surface); }

@@ -138,12 +138,15 @@
                             @endif
 
                             @unless ($p->tieneCobros())
-                                <form method="POST" action="{{ route('commercial.ventas.cobros.parcialidad.eliminar', [$venta, $p]) }}" style="display:inline;">
-                                    @csrf @method('DELETE')
-                                    <button type="submit" class="cb-mini cb-mini--danger" title="Eliminar" @disabled(auth()->user()->cannot('cobranza.eliminar'))>
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
-                                    </button>
-                                </form>
+                                {{-- Abre la ventana que pregunta cómo cubrir lo que deja de cobrarse. --}}
+                                <button type="button" class="cb-mini cb-mini--danger" title="Eliminar" @disabled(auth()->user()->cannot('cobranza.eliminar'))
+                                        data-eliminar-parcialidad
+                                        data-url="{{ route('commercial.ventas.cobros.parcialidad.eliminar', [$venta, $p]) }}"
+                                        data-id="{{ $p->id }}"
+                                        data-nombre="{{ $p->nombre }}"
+                                        data-monto="{{ number_format((float) $p->monto, 2, '.', '') }}">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+                                </button>
                             @endunless
                         </div>
                     </div>

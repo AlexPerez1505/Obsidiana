@@ -252,6 +252,51 @@
     </form>
 </dialog>
 
+{{-- ===================== Eliminar un pago del calendario ===================== --}}
+@php
+    // Pagos que todavía no reciben ningún cobro: entre ellos se puede repartir lo eliminado.
+    $pagosSinCobro = $venta->pagos->reject(fn ($p) => $p->tieneCobros())
+        ->map(fn ($p) => ['id' => $p->id, 'nombre' => $p->nombre, 'monto' => round((float) $p->monto, 2)])->values();
+@endphp
+<dialog class="cb-modal" id="modalEliminarParcialidad">
+    <form method="POST" class="cb-modal-box" data-form data-sin-cobro="{{ json_encode($pagosSinCobro) }}">
+        @csrf @method('DELETE')
+
+        <div class="cb-modal-head">
+            <h3>Eliminar «<span data-nombre></span>»</h3>
+            <button type="button" class="cb-x" data-cerrar aria-label="Cerrar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <div class="cb-modal-body">
+            <p style="margin-top:0;">Este pago es de <b data-monto></b>. Al quitarlo, el calendario deja de cubrir esa cantidad y <b>los montos de los otros pagos se tienen que cambiar</b>. ¿Cómo quieres hacerlo?</p>
+
+            <label class="cb-opcion" data-op-auto>
+                <input type="radio" name="ajuste" value="auto" checked>
+                <span>
+                    <b>Automático</b>
+                    <small>Se reparte entre los pagos que faltan por pagar (los que no tienen ningún cobro). Lo ya pagado no se toca.</small>
+                    <span class="cb-reparto-lista" data-reparto-auto></span>
+                </span>
+            </label>
+            <label class="cb-opcion">
+                <input type="radio" name="ajuste" value="manual">
+                <span>
+                    <b>Lo ajusto yo a mano</b>
+                    <small>Solo se elimina este pago; después cambias los montos con el lápiz de cada pago.</small>
+                </span>
+            </label>
+            <p class="cb-nota" data-sin-pendientes hidden style="color:var(--danger, #c0392b);">No queda ningún otro pago sin cobros donde repartirlo: tendrás que agregar un pago o ajustarlo a mano.</p>
+        </div>
+
+        <div class="cb-modal-foot">
+            <button type="button" class="erp-btn ghost sm" data-cerrar>Cancelar</button>
+            <button type="submit" class="erp-btn sm" style="background:var(--danger, #c0392b); border-color:var(--danger, #c0392b);">Eliminar pago</button>
+        </div>
+    </form>
+</dialog>
+
 {{-- ===================== Editar un pago recibido (primeras 24 h) ===================== --}}
 <dialog class="cb-modal" id="modalEditarCobro">
     <form method="POST" enctype="multipart/form-data" class="cb-modal-box" data-form>
@@ -431,6 +476,44 @@
             mostrarReparto();
         });
     });
+
+    // Eliminar un pago del calendario: preguntar cómo cubrir lo que deja.
+    var mElimPar = document.getElementById('modalEliminarParcialidad');
+    if (mElimPar) {
+        var fElim = mElimPar.querySelector('[data-form]');
+        var sinCobro = [];
+        try { sinCobro = JSON.parse(fElim.dataset.sinCobro || '[]'); } catch (e) { sinCobro = []; }
+        var dineroE = function (n) { return '$' + n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+
+        document.querySelectorAll('[data-eliminar-parcialidad]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                var d = b.dataset, monto = parseFloat(d.monto) || 0;
+                fElim.action = d.url;
+                mElimPar.querySelector('[data-nombre]').textContent = d.nombre;
+                mElimPar.querySelector('[data-monto]').textContent = dineroE(monto);
+
+                // Vista previa del reparto: partes iguales en centavos, el último absorbe el redondeo.
+                var otros = sinCobro.filter(function (p) { return String(p.id) !== String(d.id); });
+                var auto = mElimPar.querySelector('input[value="auto"]');
+                var caja = mElimPar.querySelector('[data-reparto-auto]');
+                mElimPar.querySelector('[data-sin-pendientes]').hidden = otros.length > 0;
+                mElimPar.querySelector('[data-op-auto]').classList.toggle('is-off', !otros.length);
+                auto.disabled = !otros.length;
+                (otros.length ? auto : mElimPar.querySelector('input[value="manual"]')).checked = true;
+
+                if (otros.length) {
+                    var cent = Math.round(monto * 100), cada = Math.floor(cent / otros.length);
+                    caja.innerHTML = otros.map(function (p, i) {
+                        var suma = (i === otros.length - 1 ? cent - cada * (otros.length - 1) : cada) / 100;
+                        return '<span>' + esc(p.nombre) + ': ' + dineroE(p.monto) + ' → <b>' + dineroE(p.monto + suma) + '</b></span>';
+                    }).join('');
+                } else {
+                    caja.textContent = '';
+                }
+                abrir(mElimPar);
+            });
+        });
+    }
 
     // Editar un pago recibido (primeras 24 h): se llena la ventana con lo que tiene.
     var mEditCobro = document.getElementById('modalEditarCobro');

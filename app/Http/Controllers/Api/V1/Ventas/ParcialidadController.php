@@ -77,12 +77,15 @@ class ParcialidadController extends Controller
      * Eliminar una parcialidad.
      *
      * Solo si no tiene cobros (409): primero hay que cancelar sus cobros.
+     * `ajuste=auto` reparte su monto entre las parcialidades sin cobros;
+     * sin él (o `manual`) solo se elimina y los montos se ajustan a mano.
      */
-    public function destroy(Venta $venta, VentaPago $parcialidad): JsonResponse
+    public function destroy(\Illuminate\Http\Request $request, Venta $venta, VentaPago $parcialidad): JsonResponse
     {
         $this->asegurarDeLaVenta($venta, $parcialidad);
+        $ajuste = $request->input('ajuste') === 'auto' ? 'auto' : 'manual';
 
-        return response()->json(['message' => $this->cobros->eliminarParcialidad($venta, $parcialidad)]);
+        return response()->json(['message' => $this->cobros->eliminarParcialidad($venta, $parcialidad, $ajuste)]);
     }
 
     /**

@@ -182,12 +182,15 @@ class CobroController extends Controller
     }
 
     /** Elimina una parcialidad, solo si no tiene dinero encima. */
-    public function eliminarParcialidad(Venta $venta, VentaPago $pago): RedirectResponse
+    public function eliminarParcialidad(Request $request, Venta $venta, VentaPago $pago): RedirectResponse
     {
         abort_if($pago->venta_id !== $venta->id, 404);
 
+        // auto: repartir entre los pagos sin cobros; manual: solo eliminar.
+        $ajuste = $request->input('ajuste') === 'auto' ? 'auto' : 'manual';
+
         try {
-            return back()->with('status', $this->cobros->eliminarParcialidad($venta, $pago));
+            return back()->with('status', $this->cobros->eliminarParcialidad($venta, $pago, $ajuste));
         } catch (OperacionRechazada $e) {
             return back()->withErrors([$e->campo => $e->getMessage()]);
         }

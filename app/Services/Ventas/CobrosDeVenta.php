@@ -396,18 +396,61 @@ class CobrosDeVenta
         return 'Parcialidad actualizada.';
     }
 
-    /** Elimina una parcialidad, solo si no tiene dinero encima. */
-    public function eliminarParcialidad(Venta $venta, VentaPago $pago): string
+    /**
+     * Elimina una parcialidad sin cobros. Lo que cubría se tiene que mover a
+     * otros pagos: con $ajuste = 'auto' se reparte en partes iguales entre
+     * los pagos que no tienen ningún cobro (lo ya pagado no se toca); con
+     * 'manual' solo se elimina y el usuario cambia los montos a mano.
+     */
+    public function eliminarParcialidad(Venta $venta, VentaPago $pago, string $ajuste = 'manual'): string
     {
         if ($pago->tieneCobros()) {
             throw OperacionRechazada::conflicto('Esa parcialidad ya tiene cobros; cancela primero sus cobros.', 'plan');
         }
 
         $nombre = $pago->nombre;
-        $pago->delete();
+        $monto = round((float) $pago->monto, 2);
 
-        VentaBitacora::registrar($venta, 'parcialidad_eliminada', "Se eliminó «{$nombre}»");
+        $destino = $ajuste === 'auto'
+            ? $venta->pagos()->where('id', '!=', $pago->id)->orderBy('orden')->orderBy('id')->get()
+                ->reject(fn (VentaPago $p) => $p->tieneCobros())->values()
+            : collect();
 
-        return 'Parcialidad eliminada.';
+        if ($ajuste === 'auto' && $destino->isEmpty() && $monto > 0) {
+            throw OperacionRechazada::conflicto('No queda ningún otro pago sin cobros donde repartir $'.number_format($monto, 2).'. Agrega un pago o elige ajustarlo a mano.', 'plan');
+        }
+
+        $detalle = [];
+        DB::transaction(function () use ($venta, $pago, $nombre, $monto, $destino, &$detalle) {
+            $pago->delete();
+
+            // Partes iguales en centavos; el último absorbe el centavo del redondeo.
+            if ($destino->isNotEmpty() && $monto > 0) {
+                $centavos = (int) round($monto * 100);
+                $cada = intdiv($centavos, $destino->count());
+                foreach ($destino as $i => $p) {
+                    $suma = ($i === $destino->count() - 1 ? $centavos - $cada * ($destino->count() - 1) : $cada) / 100;
+                    $p->monto = round((float) $p->monto + $suma, 2);
+                    $p->save();
+                    $detalle[] = "«{$p->nombre}» +$".number_format($suma, 2);
+                }
+            }
+
+            VentaBitacora::registrar(
+                $venta,
+                'parcialidad_eliminada',
+                "Se eliminó «{$nombre}» ($".number_format($monto, 2).')'
+                    .($detalle ? '; se repartió automático: '.implode(', ', $detalle) : '; los montos se ajustan a mano'),
+                ['monto' => $monto, 'ajuste' => $detalle ? 'auto' : 'manual']
+            );
+        });
+
+        if ($detalle) {
+            return 'Pago eliminado. Sus $'.number_format($monto, 2).' se repartieron entre '.count($detalle).' pago(s) pendiente(s).';
+        }
+
+        return $monto > 0
+            ? 'Pago eliminado. Ajusta los montos de los demás pagos: faltan $'.number_format($monto, 2).' por cubrir en el calendario.'
+            : 'Pago eliminado.';
     }
 }
