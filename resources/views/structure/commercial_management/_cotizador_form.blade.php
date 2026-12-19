@@ -217,6 +217,7 @@
                             <div class="cot-line"><span>Subtotal</span><b id="tSubtotal">$0.00</b></div>
                             <div class="cot-line"><span>Descuento</span><b id="tDescuento">-$0.00</b></div>
                             <div class="cot-line" id="tCuponLinea" style="display:none; color:var(--green, #15803d);"><span>Cupón <span id="tCuponCodigo"></span></span><b id="tCupon">-$0.00</b></div>
+                            <div class="cot-line"><span>Envío</span><b id="tEnvio">$0.00</b></div>
                             <div class="cot-line"><span>IVA</span><b id="tIva">$0.00</b></div>
                             <div class="cot-line cot-line-strong"><span>Total</span><b id="tTotal">$0.00</b></div>
                         </div>
@@ -1261,7 +1262,7 @@
         const total = Math.round((base + iva) * 100) / 100;
         const valorACuenta = valorCuenta();
         const contrato = Math.round(Math.max(0, total - valorACuenta) * 100) / 100;
-        return { subtotal, descuento, cupon, iva, total, valorACuenta, contrato };
+        return { subtotal, descuento, cupon, envio, iva, total, valorACuenta, contrato };
     }
     // Lo que vale todo el equipo a cuenta: la suma de cada renglón.
     function valorCuenta() {
@@ -1275,6 +1276,7 @@
         $('tCupon').textContent = '-' + money(d.cupon);
         $('tCuponCodigo').textContent = state.cupon && state.cupon.valido ? '(' + state.cupon.codigo + ')' : '';
         revisarCupon();
+        $('tEnvio').textContent = money(d.envio);
         $('tIva').textContent = money(d.iva);
         $('tTotal').textContent = money(d.total);
         $('tCuentaLinea').style.display = d.valorACuenta > 0 ? '' : 'none';
