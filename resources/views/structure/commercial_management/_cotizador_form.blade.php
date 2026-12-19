@@ -390,6 +390,10 @@
     .cot-congreso-resumen b { color:var(--text); margin-left:4px; }
     .cot-link { padding:0; border:0; background:none; color:var(--primary); font-family:inherit;
                 font-size:12px; font-weight:600; cursor:pointer; text-decoration:underline; }
+    .cot-serie-busca { position:relative; margin-bottom:10px; max-width:420px; }
+    .cot-serie-busca svg { position:absolute; left:11px; top:50%; width:16px; height:16px; transform:translateY(-50%); color:var(--muted); pointer-events:none; }
+    .cot-serie-busca .cot-input { padding-left:34px; width:100%; }
+    .cot-serie-nada { margin:8px 0 0; color:var(--danger); font-size:12.5px; }
     .cot-piezas { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:8px; }
     .cot-pieza { display:flex; align-items:center; gap:9px; padding:8px 11px; cursor:pointer;
                  border:1px solid var(--border); border-radius:9px; background:var(--surface);
@@ -698,11 +702,13 @@
         const tr = document.createElement('tr');
         const elegidas = it.seriales || [];
 
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const chips = it.piezas.map(p => {
             const puesta = elegidas.includes(p.id);
             const detalle = [p.no_serie, p.condicion === 'usado' ? 'usado' : null].filter(Boolean).join(' · ');
+            const texto = [p.no_serie, p.codigo].filter(Boolean).join(' ').toLowerCase();
 
-            return `<label class="cot-pieza ${puesta ? 'puesta' : ''}">
+            return `<label class="cot-pieza ${puesta ? 'puesta' : ''}" data-pieza-texto="${esc(texto)}">
                         <input type="checkbox" data-pieza="${idx}" value="${p.id}" ${puesta ? 'checked' : ''}>
                         <span class="cod">${p.codigo || 'sin etiqueta'}</span>
                         ${detalle ? `<span class="det">${detalle}</span>` : ''}
@@ -721,7 +727,13 @@
                     <span style="flex:1;"></span>
                     <button type="button" class="cot-link" data-piezas-cerrar="${idx}">Cerrar</button>
                 </div>
+                <div class="cot-serie-busca">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.5" y2="16.5"/></svg>
+                    <input type="text" class="cot-input" data-serie-busca="${idx}" value="${esc(it.buscaSerie || '')}"
+                           placeholder="Escribe o escanea el número de serie y da Enter" autocomplete="off" aria-label="Buscar número de serie">
+                </div>
                 <div class="cot-piezas">${chips}</div>
+                <p class="cot-serie-nada" data-serie-nada="${idx}" hidden>Ninguna pieza disponible tiene esa serie.</p>
                 <p style="margin:10px 0 0; color:var(--muted); font-size:12.5px;">
                     Si no eliges ninguna, el sistema toma las más antiguas.
                 </p>
@@ -1065,6 +1077,56 @@
 
             renderItems();
         }));
+
+        // Buscador de serie: al teclear se quedan solo las piezas que la
+        // contienen; con Enter (o la pistola, que manda Enter) se marca la que
+        // coincide exacto o, si solo queda una, esa.
+        body.querySelectorAll('input[data-serie-busca]').forEach(inp => {
+            const i = +inp.dataset.serieBusca;
+            const caja = inp.closest('td');
+            const filtrarSeries = () => {
+                const q = inp.value.trim().toLowerCase();
+                state.items[i].buscaSerie = inp.value;
+                let visibles = 0;
+                caja.querySelectorAll('[data-pieza-texto]').forEach(l => {
+                    const ok = !q || l.dataset.piezaTexto.includes(q);
+                    l.style.display = ok ? '' : 'none';
+                    if (ok) visibles++;
+                });
+                caja.querySelector('[data-serie-nada]').hidden = visibles > 0;
+                return q;
+            };
+            inp.addEventListener('input', filtrarSeries);
+            inp.addEventListener('keydown', e => {
+                if (e.key === 'Escape') { inp.value = ''; filtrarSeries(); return; }
+                if (e.key !== 'Enter') return;
+                e.preventDefault();
+                const q = filtrarSeries();
+                if (!q) return;
+                const it = state.items[i];
+                const exacta = it.piezas.find(p => [p.no_serie, p.codigo].some(v => String(v || '').toLowerCase() === q));
+                const visibles = it.piezas.filter(p => [p.no_serie, p.codigo].filter(Boolean).join(' ').toLowerCase().includes(q));
+                const pieza = exacta || (visibles.length === 1 ? visibles[0] : null);
+                if (!pieza) {
+                    if (typeof showToast === 'function') showToast(visibles.length ? 'Hay varias piezas con eso: escribe la serie completa o márcala.' : 'Ninguna pieza disponible tiene esa serie.', 'warn');
+                    return;
+                }
+                const elegidas = it.seriales || [];
+                if (elegidas.includes(pieza.id)) {
+                    if (typeof showToast === 'function') showToast('Esa pieza ya estaba elegida.', 'warn');
+                } else {
+                    it.seriales = [...elegidas, pieza.id];
+                }
+                it.buscaSerie = '';
+                it.enfocarSerie = true;
+                renderItems();
+            });
+            filtrarSeries();
+            if (state.items[i].enfocarSerie) {
+                state.items[i].enfocarSerie = false;
+                inp.focus();
+            }
+        });
 
         recalc();
     }
