@@ -109,23 +109,17 @@ class CalendarioPagos
             return ['ajustadas' => 0, 'diferencia' => $diferencia, 'sin_donde' => true];
         }
 
-        // En pesos cerrados: cada una sube (o baja) lo mismo en pesos enteros
-        // y los centavos, los de la diferencia y los que ya traían, se juntan
-        // en la última sin cobrar.
-        $porCada = (int) ($diferencia / $libres->count());
+        // Cada una sube (o baja) lo mismo, con sus decimales; la última solo
+        // absorbe el centavo del redondeo para que la suma cuadre exacta.
+        $porCada = ($diferencia >= 0 ? floor(round($diferencia * 100) / $libres->count()) : ceil(round($diferencia * 100) / $libres->count())) / 100;
 
         DB::transaction(function () use ($libres, $porCada, $diferencia) {
-            $nuevos = [];
             $acumulado = 0.0;
             foreach ($libres as $i => $pago) {
                 $ajuste = $i === $libres->count() - 1 ? round($diferencia - $acumulado, 2) : $porCada;
-                $nuevos[$i] = max(0, round((float) $pago->monto + $ajuste, 2));
+                $pago->monto = max(0, round((float) $pago->monto + $ajuste, 2));
+                $pago->save();
                 $acumulado = round($acumulado + $ajuste, 2);
-            }
-
-            foreach (\App\Services\CalculadoraCotizacion::cerrarCentavos($nuevos) as $i => $monto) {
-                $libres[$i]->monto = $monto;
-                $libres[$i]->save();
             }
         });
 

@@ -55,15 +55,9 @@
         if (!f) return;
         const base = {{ round($venta->montoExigible(), 2) }};
         const din = n => '$' + n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        // Igual que el servidor: las mensualidades quedan en pesos cerrados y
-        // los centavos se juntan en la última marcada.
+        // Igual que el servidor: cada mensualidad lleva su propio IVA.
         function cerrados(marcadas) {
-            const cent = marcadas.map(c => Math.round((parseFloat(c.dataset.monto) + parseFloat(c.dataset.iva)) * 100));
-            let sobra = 0;
-            const res = cent.map((v, i) => { if (i === cent.length - 1) return v; const k = Math.floor(v / 100) * 100; sobra += v - k; return k; });
-            if (res.length) res[res.length - 1] += sobra;
-            const ivas = res.map((v, i) => v / 100 - parseFloat(marcadas[i].dataset.monto));
-            return ivas.some(v => v < -0.001) ? marcadas.map(c => parseFloat(c.dataset.iva)) : ivas;
+            return marcadas.map(c => parseFloat(c.dataset.iva));
         }
         function pintar() {
             const todas = [...f.querySelectorAll('[data-iva]')];

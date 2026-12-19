@@ -66,17 +66,9 @@ class IvaEnMensualidades
                 throw ValidationException::withMessages(['iva' => 'Elige al menos una mensualidad pendiente sin IVA.']);
             }
 
-            // Pesos cerrados: las mensualidades quedan sin centavos y lo que
-            // sobra se junta en la última elegida (el IVA total no cambia).
+            // Cada mensualidad lleva su propio IVA, con sus decimales.
             $elegidas = $elegidas->values();
-            $nuevos = \App\Services\CalculadoraCotizacion::cerrarCentavos(
-                $elegidas->map(fn ($x) => round((float) $x['pago']->monto + $x['iva'], 2))->all()
-            );
-            $ivas = $elegidas->map(fn ($x, $i) => round($nuevos[$i] - (float) $x['pago']->monto, 2));
-            if ($ivas->contains(fn ($v) => $v < 0)) {
-                // Caso raro (IVA de centavos en una mensualidad con centavos): sin cerrar.
-                $ivas = $elegidas->map(fn ($x) => $x['iva']);
-            }
+            $ivas = $elegidas->map(fn ($x) => $x['iva']);
 
             $total = 0.0;
             $detalle = [];

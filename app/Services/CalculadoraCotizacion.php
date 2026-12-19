@@ -148,11 +148,10 @@ class CalculadoraCotizacion
         $countLibres = count($libres);
 
         if ($countLibres > 0) {
-            // Cuotas en cifras redondas (5,997 en 3 → 2,000 · 2,000 · 1,997);
-            // el último libre se lleva el ajuste con sus centavos.
-            $cuota = self::cuotaRedonda($restante, $countLibres);
+            // Partes iguales con sus decimales (1,000 en 3 → 333.33 · 333.33 ·
+            // 333.34); el último libre solo absorbe el centavo del redondeo.
+            $cuota = floor(round($restante * 100) / $countLibres) / 100;
             foreach ($libres as $pos => $idx) {
-                // El último libre absorbe el residuo por redondeo.
                 if ($pos === $countLibres - 1) {
                     $asignado = round($restante - $cuota * ($countLibres - 1), 2);
                 } else {
@@ -160,13 +159,6 @@ class CalculadoraCotizacion
                 }
                 $pagos[$idx]['monto'] = max(0, $asignado);
             }
-        }
-
-        // Pesos cerrados: los centavos de todos (también de los que se
-        // capturaron a mano o por porcentaje) se juntan en el último pago.
-        $cerrados = self::cerrarCentavos(array_column($pagos, 'monto'));
-        foreach ($cerrados as $idx => $monto) {
-            $pagos[$idx]['monto'] = $monto;
         }
 
         // Recalcula porcentajes reales sobre el total del contrato.
@@ -177,67 +169,6 @@ class CalculadoraCotizacion
         }
 
         return $pagos;
-    }
-
-    /**
-     * La cuota de los primeros pagos en cifra redonda: a la centena (al
-     * diez si es menor de 1,000; al peso si es menor de 100). Si redondear
-     * dejaría el último pago en menos de la mitad de una cuota, se usa una
-     * unidad más chica. El último pago se lleva la diferencia.
-     */
-    public static function cuotaRedonda(float $restante, int $pagos): float
-    {
-        if ($pagos <= 1 || $restante <= 0) {
-            return max(0, floor($restante));
-        }
-
-        $base = $restante / $pagos;
-        foreach ([100, 10, 1] as $unidad) {
-            if ($unidad > 1 && $base < $unidad * 10) {
-                continue;
-            }
-            $cuota = round($base / $unidad) * $unidad;
-            $ultimo = $restante - $cuota * ($pagos - 1);
-            if ($ultimo >= $base / 2) {
-                return (float) $cuota;
-            }
-        }
-
-        return (float) floor($base);
-    }
-
-    /**
-     * Deja todos los montos en pesos cerrados y junta los centavos en el
-     * último, sin cambiar la suma: [2000.77, 2000.77, 2000.76] →
-     * [2000, 2000, 2002.30]. Se hace en centavos enteros para no arrastrar
-     * errores de punto flotante.
-     *
-     * @param  array<int, float>  $montos
-     * @return array<int, float>
-     */
-    public static function cerrarCentavos(array $montos): array
-    {
-        $llaves = array_keys($montos);
-        if (count($llaves) < 2) {
-            return array_map(fn ($m) => round((float) $m, 2), $montos);
-        }
-
-        $ultimo = end($llaves);
-        $sobrante = 0;
-        $resultado = [];
-        foreach ($montos as $k => $m) {
-            $centavos = (int) round((float) $m * 100);
-            if ($k === $ultimo) {
-                continue;
-            }
-            $cerrado = intdiv(max(0, $centavos), 100) * 100;
-            $sobrante += $centavos - $cerrado;
-            $resultado[$k] = (float) ($cerrado / 100);
-        }
-        $resultado[$ultimo] = (float) (((int) round((float) $montos[$ultimo] * 100) + $sobrante) / 100);
-
-        // Mismo orden de llaves que se recibió.
-        return array_replace(array_fill_keys($llaves, 0.0), $resultado);
     }
 
     private function nombrePago(int $i): string

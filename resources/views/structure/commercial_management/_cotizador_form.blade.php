@@ -1327,9 +1327,9 @@
         state.pagos.forEach((p, i) => { if (p.bloqueado) sumBloq += p.monto; else libres.push(i); });
         const restante = Math.round((contrato - sumBloq) * 100) / 100;
         if (libres.length) {
-            // Cuotas en cifras redondas (5,997 en 3 → 2,000 · 2,000 · 1,997);
-            // el último libre se lleva el ajuste con sus centavos. Igual que el servidor.
-            const cuota = cuotaRedonda(restante, libres.length);
+            // Partes iguales con sus decimales; el último libre solo absorbe
+            // el centavo del redondeo. Igual que el servidor.
+            const cuota = Math.floor(Math.round(restante * 100) / libres.length) / 100;
             libres.forEach((idx, pos) => {
                 state.pagos[idx].monto = pos === libres.length - 1
                     ? Math.round((restante - cuota * (libres.length - 1)) * 100) / 100
@@ -1337,35 +1337,7 @@
                 if (state.pagos[idx].monto < 0) state.pagos[idx].monto = 0;
             });
         }
-        // Pesos cerrados: todos los centavos (también los de montos capturados
-        // a mano o por porcentaje) se juntan en el último pago. Igual que el servidor.
-        cerrarCentavos(state.pagos);
         state.pagos.forEach(p => { p.porcentaje = contrato > 0 ? Math.round(p.monto / contrato * 10000) / 100 : 0; });
-    }
-    // A la centena (al diez si es menor de 1,000; al peso si es menor de 100);
-    // si el último quedaría en menos de media cuota, se usa una unidad más chica.
-    function cuotaRedonda(restante, n) {
-        if (n <= 1 || restante <= 0) return Math.max(0, Math.floor(restante));
-        const base = restante / n;
-        for (const unidad of [100, 10, 1]) {
-            if (unidad > 1 && base < unidad * 10) continue;
-            const cuota = Math.round(base / unidad) * unidad;
-            if (restante - cuota * (n - 1) >= base / 2) return cuota;
-        }
-        return Math.floor(base);
-    }
-    function cerrarCentavos(pagos) {
-        if (pagos.length < 2) return;
-        let sobrante = 0;
-        pagos.forEach((p, i) => {
-            if (i === pagos.length - 1) return;
-            const c = Math.round((+p.monto || 0) * 100);
-            const cerrado = Math.floor(Math.max(0, c) / 100) * 100;
-            sobrante += c - cerrado;
-            p.monto = cerrado / 100;
-        });
-        const u = pagos[pagos.length - 1];
-        u.monto = (Math.round((+u.monto || 0) * 100) + sobrante) / 100;
     }
     function addPago() {
         const frecuencia = Math.max(1, parseInt(state.frecuenciaDias) || 30);
