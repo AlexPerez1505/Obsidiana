@@ -24,6 +24,12 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
     // Campana de notificaciones
     Route::get('/notificaciones/{id}/abrir', [\App\Http\Controllers\NotificacionController::class, 'abrir'])->name('notificaciones.abrir');
     Route::post('/notificaciones/leer-todas', [\App\Http\Controllers\NotificacionController::class, 'leerTodas'])->name('notificaciones.leerTodas');
+    // Panel en vivo: leer no borra; solo se borra cuando el usuario lo pide.
+    Route::get('/notificaciones/panel', [\App\Http\Controllers\NotificacionController::class, 'panel'])->name('notificaciones.panel');
+    Route::delete('/notificaciones/leidas', [\App\Http\Controllers\NotificacionController::class, 'borrarLeidas'])->name('notificaciones.borrarLeidas');
+    Route::post('/notificaciones/{id}/leer', [\App\Http\Controllers\NotificacionController::class, 'leer'])->name('notificaciones.leer');
+    Route::post('/notificaciones/{id}/no-leida', [\App\Http\Controllers\NotificacionController::class, 'noLeida'])->name('notificaciones.noLeida');
+    Route::delete('/notificaciones/{id}', [\App\Http\Controllers\NotificacionController::class, 'borrar'])->name('notificaciones.borrar');
 
     // Perfil
     Route::get('/perfil', [ProfileController::class, 'edit'])->name('profile.edit');

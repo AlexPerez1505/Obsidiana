@@ -88,16 +88,7 @@
 
     {{-- Evidencia de la reparación --}}
     @if ($esIngeniero && $enReparacion)
-        <form method="POST" action="{{ route('st.evidencias.store', $o) }}" enctype="multipart/form-data" class="st-privado" style="margin-top:12px; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
-            @csrf
-            <input type="hidden" name="etapa" value="reparacion">
-            <select name="momento" style="width:auto;">
-                @foreach (OSE::MOMENTOS as $k => $t)<option value="{{ $k }}">{{ $t }}</option>@endforeach
-            </select>
-            <input type="file" name="archivos[]" multiple accept="image/*,video/*,application/pdf" required style="flex:1; min-width:200px;">
-            <label class="st-sub" style="display:flex; gap:6px; align-items:center; margin:0;"><input type="checkbox" name="publica" value="1" checked> Compartir con el cliente</label>
-            <button type="submit" class="btn btn--ghost">Subir evidencia</button>
-        </form>
+        @include('structure.servicio_tecnico._subir_evidencia', ['etapa' => 'reparacion', 'momentos' => OSE::MOMENTOS, 'publica' => true])
     @endif
     @foreach (OSE::MOMENTOS as $k => $t)
         @php $grupo = $evRep->where('momento', $k); @endphp

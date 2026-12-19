@@ -78,23 +78,23 @@
         @if ($ordenes->isEmpty())
             <div class="st-vacio">{{ $hayFiltros ? 'No hay órdenes con esos filtros.' : 'Todavía no hay órdenes de servicio técnico.' }}</div>
         @else
-            <table class="st-tabla">
+            <table class="st-tabla st-tabla--tarjetas">
                 <thead><tr><th>Folio</th><th>Equipo</th><th>Cliente</th><th>Atendió</th><th>Ingeniero</th><th>Estado</th><th>Cobro</th><th>Recibida</th></tr></thead>
                 <tbody>
                     @foreach ($ordenes as $o)
                         <tr class="st-fila" data-href="{{ route('st.show', $o) }}">
                             <td><a class="st-folio" href="{{ route('st.show', $o) }}">{{ $o->folio }}</a>
                                 @if ($o->guia_entrada)<span class="st-sub">Guía {{ $o->guia_entrada }}</span>@endif</td>
-                            <td>{{ $o->equipo?->nombre() }}<span class="st-sub">{{ $o->equipo?->serie ? 'Serie '.$o->equipo->serie : 'Sin serie' }}</span></td>
-                            <td>{{ $o->clienteTexto() }}</td>
-                            <td><x-ui.usuario :u="$o->receptor" vacio="—" /></td>
-                            <td><x-ui.usuario :u="$o->ingeniero" vacio="—" /></td>
-                            <td><span class="badge badge--{{ $o->estadoTono() }}">{{ $o->estadoLabel() }}</span>
+                            <td class="st-c-ancho">{{ $o->equipo?->nombre() }}<span class="st-sub">{{ $o->equipo?->serie ? 'Serie '.$o->equipo->serie : 'Sin serie' }}</span></td>
+                            <td class="st-c-ancho" data-k="Cliente">{{ $o->clienteTexto() }}</td>
+                            <td data-k="Atendió"><x-ui.usuario :u="$o->receptor" vacio="—" /></td>
+                            <td data-k="Ingeniero"><x-ui.usuario :u="$o->ingeniero" vacio="—" /></td>
+                            <td data-k="Estado"><span class="badge badge--{{ $o->estadoTono() }}">{{ $o->estadoLabel() }}</span>
                                 @if ($o->estado_entrega === 'enviado')<span class="st-sub">Enviado</span>@endif</td>
                             @php [$ct, $cto] = $o->estadoCobro(); @endphp
-                            <td>@if (in_array($o->estado, ['lista_devolucion', 'entregada'], true) || $o->venta)<span class="badge badge--{{ $cto }}">{{ $ct }}</span>
+                            <td data-k="Cobro">@if (in_array($o->estado, ['lista_devolucion', 'entregada'], true) || $o->venta)<span class="badge badge--{{ $cto }}">{{ $ct }}</span>
                                 @if ($o->saldo() > 0)<span class="st-sub">${{ number_format($o->saldo(), 2) }}</span>@endif @else<span class="st-sub">—</span>@endif</td>
-                            <td style="white-space:nowrap;">{{ $o->recibida_en?->format('d/m/Y') }}<span class="st-sub">{{ $o->recibida_en?->diffForHumans() }}</span></td>
+                            <td data-k="Recibida" style="white-space:nowrap;">{{ $o->recibida_en?->format('d/m/Y') }}<span class="st-sub">{{ $o->recibida_en?->diffForHumans() }}</span></td>
                         </tr>
                     @endforeach
                 </tbody>

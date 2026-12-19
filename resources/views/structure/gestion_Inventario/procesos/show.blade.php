@@ -245,7 +245,7 @@
         <div class="pv-trabajo">
             {{-- ===================== La verificación ===================== --}}
             <form method="POST" action="{{ route('inventory.procesos.terminar', $paso) }}"
-                  enctype="multipart/form-data" id="form-cierre" class="pv-form" @disabled(! $enCurso)>
+                  enctype="multipart/form-data" id="form-cierre" class="pv-form" data-live="off" @disabled(! $enCurso)>
                 @csrf
 
                 <x-ui.card>
@@ -532,6 +532,52 @@
                 return { path, url: ObsFotos.urlDisco + path, nombre: path.split('/').pop() };
             });
 
+            /* ==========================================================
+               Respaldo en el celular de lo que aún no se guarda.
+
+               En el celular, al abrir la cámara el navegador a veces cierra
+               la página y al volver se perdían las fotos ya subidas y la
+               nota. Se guardan aquí hasta que el avance quede guardado.
+            ========================================================== */
+            const RESPALDO = 'obs-avance-{{ $paso->id }}';
+            const notaCampo = form.querySelector('#nota');
+            const abierto = @json((bool) $abierto);
+            const recienGuardado = @json(session()->has('status') && ! $errors->any());
+            const HACE_3_DIAS = 3 * 86400000;
+
+            try {
+                Object.keys(localStorage).filter(k => k.startsWith('obs-avance-')).forEach(function (k) {
+                    const r = JSON.parse(localStorage.getItem(k) || '{}');
+                    if (!r.t || Date.now() - r.t > HACE_3_DIAS) localStorage.removeItem(k);
+                });
+                if (recienGuardado || !abierto) localStorage.removeItem(RESPALDO);
+            } catch (e) {}
+
+            function respaldar() {
+                try {
+                    const paths = fotos.filter(f => f.path).map(f => f.path);
+                    const nota = notaCampo ? notaCampo.value : '';
+                    if (!paths.length && !nota.trim()) { localStorage.removeItem(RESPALDO); return; }
+                    localStorage.setItem(RESPALDO, JSON.stringify({ t: Date.now(), paths, nota }));
+                } catch (e) {}
+            }
+
+            if (abierto && !fotos.length) {
+                try {
+                    const r = JSON.parse(localStorage.getItem(RESPALDO) || 'null');
+                    if (r) {
+                        (r.paths || []).forEach(function (path) {
+                            fotos.push({ path, url: ObsFotos.urlDisco + path, nombre: path.split('/').pop() });
+                        });
+                        if (notaCampo && !notaCampo.value.trim() && r.nota) notaCampo.value = r.nota;
+                        if ((r.paths || []).length && window.showToast) {
+                            window.showToast('Recuperamos ' + r.paths.length + ' foto(s) que aún no se guardaban. Toca «Guardar avance» para guardarlas.', 'ok');
+                        }
+                    }
+                } catch (e) {}
+            }
+            notaCampo?.addEventListener('input', respaldar);
+
             function pintarFotos() {
                 minis.innerHTML = '';
 
@@ -582,6 +628,8 @@
                     caja.appendChild(quitar);
                     minis.appendChild(caja);
                 });
+
+                respaldar();
 
                 const n = fotos.length;
                 cuenta.textContent = n === 0 ? textoBase : (n === 1 ? '1 foto' : n + ' fotos') + ' de hoy · toca para agregar más';

@@ -35,6 +35,8 @@ class ObsVivo
         'p/*/calcular', 'promociones/cupones/comprobar', 'promociones/campanas/audiencia',
         // Mensajería lleva su propio tiempo real (mensajeria/sync).
         'mensajeria/*',
+        // Leer o borrar avisos de la campana solo le importa a quien los lee.
+        'notificaciones/*',
     ];
 
     private static bool $pendiente = false;

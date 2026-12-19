@@ -237,13 +237,7 @@
                 @endif
 
                 @if ($esIngeniero && ! $o->cancelada())
-                    <form method="POST" action="{{ route('st.evidencias.store', $o) }}" enctype="multipart/form-data" class="st-privado" style="margin-top:16px; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
-                        @csrf
-                        <input type="hidden" name="etapa" value="diagnostico">
-                        <input type="file" name="archivos[]" multiple accept="image/*,video/*,application/pdf" required style="flex:1; min-width:200px;">
-                        <label class="st-sub" style="display:flex; gap:6px; align-items:center;"><input type="checkbox" name="publica" value="1"> Compartir con el cliente</label>
-                        <button type="submit" class="btn btn--ghost">Subir evidencia</button>
-                    </form>
+                    @include('structure.servicio_tecnico._subir_evidencia', ['etapa' => 'diagnostico', 'publica' => false])
                 @endif
                 <div style="margin-top:14px;">
                     @include('structure.servicio_tecnico._galeria', ['lista' => $o->evidencias->where('etapa', 'diagnostico'), 'editable' => $esIngeniero || $user->can('st.asignar')])

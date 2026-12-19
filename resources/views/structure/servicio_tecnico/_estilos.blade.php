@@ -67,7 +67,39 @@
     .rc-cto-res[hidden] { display:none; }
     .st-vacio { padding:22px; text-align:center; color:var(--muted); font-size:13.5px; }
     .st-grid { display:grid; grid-template-columns:minmax(0, 1fr) 320px; gap:18px; align-items:start; }
-    @media (max-width: 1100px) { .st-grid { grid-template-columns:1fr; } }
+    .st-grid > * { min-width:0; }
+    @media (max-width: 1100px) { .st-grid { grid-template-columns:minmax(0, 1fr); } }
+
+    /* ===== Celular =====
+       Nada se sale de la pantalla: las tablas anchas se deslizan dentro de
+       su tarjeta, los botones ocupan el ancho y las listas de órdenes se
+       vuelven tarjetas (cada celda con su etiqueta). */
+    @media (max-width: 700px) {
+        .st-grid { gap:12px; }
+        .st-grid .card { padding:14px; }
+        .st-grid table { display:block; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+        .st-cab { gap:10px; }
+        .st-cab h2 { font-size:18px; }
+        .st-cab > :last-child { width:100%; display:grid !important; grid-template-columns:1fr 1fr; gap:8px; }
+        .st-cab > :last-child > * { width:100%; justify-content:center; margin:0; }
+        .st-pasos { margin-top:12px; scrollbar-width:none; }
+        .st-pasos::-webkit-scrollbar { display:none; }
+        .st-paso { min-width:auto; flex:0 0 auto; padding:6px 10px; }
+        .st-datos { grid-template-columns:1fr 1fr; gap:10px 14px; }
+        .st-sec-cab { flex-wrap:wrap; }
+        .st-acciones { justify-content:stretch; }
+        .st-acciones > * { flex:1 1 auto; justify-content:center; }
+        .st-fotos { grid-template-columns:repeat(3, 1fr); }
+        .st-foto img, .st-foto-doc { height:90px; }
+
+        .st-tabla--tarjetas, .st-tabla--tarjetas tbody { display:block; }
+        .st-tabla--tarjetas thead { display:none; }
+        .st-tabla--tarjetas tr { display:grid; grid-template-columns:1fr auto; gap:4px 10px; padding:12px 14px; border-bottom:1px solid var(--border); }
+        .st-tabla--tarjetas td { display:block; padding:0; border:0; max-width:none !important; font-size:13px; }
+        .st-tabla--tarjetas td[data-k]::before { content:attr(data-k); display:block; font-size:11px; color:var(--muted); font-weight:600; }
+        .st-tabla--tarjetas td.st-c-ancho { grid-column:1 / -1; }
+        .st-tabla--tarjetas td.st-c-der { text-align:right; }
+    }
     .et-opciones { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; }
     .et-opcion { display:flex; align-items:flex-start; gap:10px; padding:12px 14px; border:1px solid var(--border); border-radius:12px; cursor:pointer; background:var(--surface); }
     .et-opcion:has(input:checked) { border-color:var(--primary); background:var(--primary-soft); }

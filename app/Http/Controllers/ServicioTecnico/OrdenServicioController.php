@@ -78,7 +78,14 @@ class OrdenServicioController extends Controller
                 'Por reparar (cliente aprobó)' => $mias->where('estado', OrdenServicio::APROBADA),
                 'En reparación' => $mias->filter(fn ($o) => in_array($o->estado, [OrdenServicio::EN_REPARACION, OrdenServicio::AMPLIACION_PENDIENTE], true) && ! $o->regresadaDeValidacion()),
                 'Esperando refacción' => $mias->where('estado', OrdenServicio::ESPERA_REFACCION),
-                'Esperando al cliente' => $mias->whereIn('estado', [OrdenServicio::DIAGNOSTICO_PUBLICADO, OrdenServicio::ESPERANDO_DECISION])->take(15),
+                'Esperando al cliente' => $mias->whereIn('estado', [OrdenServicio::DIAGNOSTICO_PUBLICADO, OrdenServicio::ESPERANDO_DECISION]),
+                'En validación' => $mias->where('estado', OrdenServicio::EN_VALIDACION),
+                // Lo que no cae arriba y sigue abierto no se pierde de vista.
+                'Otras abiertas' => $mias->filter(fn ($o) => ! in_array($o->estado, [
+                    OrdenServicio::ASIGNADA, OrdenServicio::EN_DIAGNOSTICO, OrdenServicio::APROBADA, OrdenServicio::EN_REPARACION,
+                    OrdenServicio::AMPLIACION_PENDIENTE, OrdenServicio::ESPERA_REFACCION, OrdenServicio::DIAGNOSTICO_PUBLICADO,
+                    OrdenServicio::ESPERANDO_DECISION, OrdenServicio::EN_VALIDACION, OrdenServicio::ENTREGADA, OrdenServicio::CANCELADA,
+                ], true) && ! $o->regresadaDeValidacion()),
             ],
         ]);
     }
@@ -413,22 +420,34 @@ class OrdenServicioController extends Controller
         return back()->with('status', 'Se publicó el diagnóstico. El cliente ya lo puede ver en su seguimiento.');
     }
 
-    public function subirEvidencias(Request $request, OrdenServicio $orden): RedirectResponse
+    public function subirEvidencias(Request $request, OrdenServicio $orden): RedirectResponse|\Illuminate\Http\JsonResponse
     {
         $this->visible($request, $orden);
+        // Videos del celular pesan mucho: hasta 200 MB por archivo.
         $d = $request->validate([
             'etapa' => ['required', Rule::in(['recepcion', 'diagnostico', 'reparacion'])],
             'momento' => ['nullable', Rule::in(array_keys(\App\Models\OrdenServicioEvidencia::MOMENTOS)), 'required_if:etapa,reparacion'],
             'publica' => ['nullable', 'boolean'],
-            'archivos' => ['required', 'array', 'min:1', 'max:20'],
-            'archivos.*' => ['file', 'mimes:jpg,jpeg,png,webp,heic,heif,pdf,mp4,mov', 'max:30720'],
-        ], ['archivos.required' => 'Elige al menos un archivo.']);
+            'archivos' => ['required', 'array', 'min:1', 'max:30'],
+            'archivos.*' => ['file', 'mimes:jpg,jpeg,png,webp,gif,heic,heif,pdf,mp4,mov,m4v,3gp,webm', 'max:204800'],
+        ], [
+            'archivos.required' => 'Elige al menos un archivo.',
+            'archivos.max' => 'Máximo 30 archivos a la vez.',
+            'archivos.*.max' => 'Un archivo pesa más de 200 MB.',
+            'archivos.*.mimes' => 'Solo fotos, videos o PDF.',
+            'archivos.*.uploaded' => 'Un archivo no se pudo subir. Vuelve a intentarlo.',
+        ]);
 
         $user = $request->user();
         abort_unless($d['etapa'] === 'recepcion' ? $user->can('st.recibir') : ((int) $orden->ingeniero_id === (int) $user->id || $user->isAdmin()), 403);
 
         $n = $this->ordenes->agregarEvidencias($orden, $request->file('archivos', []), $d['etapa'], $request->boolean('publica'), $user,
             $d['etapa'] === 'reparacion' ? $d['momento'] : null);
+
+        // La pantalla sube los archivos de uno en uno y avisa al terminar.
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'n' => $n]);
+        }
 
         return redirect(route('st.show', $orden).($d['etapa'] === 'reparacion' ? '#reparacion' : ''))->with('status', 'Se agregaron '.$n.' archivo(s).');
     }
