@@ -40,7 +40,7 @@ class OrdenServicioController extends Controller
         $q = trim((string) $request->query('q'));
         $ordenes = (clone $base)
             ->with(['customer', 'equipo', 'ingeniero', 'receptor', 'venta.cobros'])
-            ->when($request->query('estado'), fn ($w, $e) => $w->whereIn('estado', explode(',', (string) $e)))
+            ->when($request->query('estado'), fn ($w, $e) => $e === 'sin_reparar' ? $w->where('sin_reparar', true) : $w->whereIn('estado', explode(',', (string) $e)))
             ->when($request->query('ingeniero'), fn ($w, $i) => $i === 'sin' ? $w->whereNull('ingeniero_id') : $w->where('ingeniero_id', $i))
             ->when($request->query('saldo') === 'con', fn ($w) => $w->whereHas('venta', fn ($v) => $v->where('estado', '!=', 'cancelada')
                 ->whereRaw('total > (SELECT COALESCE(SUM(c.monto), 0) FROM cobros c WHERE c.venta_id = ventas.id)')))
@@ -488,7 +488,7 @@ class OrdenServicioController extends Controller
 
         $this->ordenes->cancelar($orden, $d['motivo'], $request->user());
 
-        return back()->with('status', 'Se canceló la orden.');
+        return back()->with('status', 'Se canceló la orden. El proceso terminó: solo falta devolver el equipo.');
     }
 
     private function visible(Request $request, OrdenServicio $orden): void

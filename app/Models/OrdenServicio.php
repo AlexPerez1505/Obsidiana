@@ -51,15 +51,24 @@ class OrdenServicio extends Model
         self::CANCELADA => ['Cancelada', 'Orden cancelada', 'plain', ''],
     ];
 
-    /** Transiciones permitidas: estado actual → estados a los que puede pasar. */
+    /** Estados desde los que se puede cancelar (antes de empezar a reparar). */
+    public const CANCELABLES = [
+        self::RECIBIDA, self::ASIGNADA, self::EN_DIAGNOSTICO, self::DIAGNOSTICO_PUBLICADO, self::ESPERANDO_DECISION, self::APROBADA, self::RECHAZADA,
+    ];
+
+    /**
+     * Transiciones permitidas: estado actual → estados a los que puede pasar.
+     * Si se cancela o el cliente no aprueba, el proceso termina ahí: pasa
+     * directo a LISTA_DEVOLUCION con sin_reparar, y solo falta devolverlo.
+     */
     public const TRANSICIONES = [
-        self::RECIBIDA => [self::ASIGNADA, self::CANCELADA],
-        self::ASIGNADA => [self::ASIGNADA, self::EN_DIAGNOSTICO, self::CANCELADA],
-        self::EN_DIAGNOSTICO => [self::ASIGNADA, self::DIAGNOSTICO_PUBLICADO, self::CANCELADA],
-        self::DIAGNOSTICO_PUBLICADO => [self::ASIGNADA, self::ESPERANDO_DECISION, self::CANCELADA],
-        self::ESPERANDO_DECISION => [self::APROBADA, self::RECHAZADA, self::ESPERANDO_DECISION, self::CANCELADA],
-        self::APROBADA => [self::EN_REPARACION, self::CANCELADA],
-        self::RECHAZADA => [self::ESPERANDO_DECISION, self::LISTA_DEVOLUCION],
+        self::RECIBIDA => [self::ASIGNADA, self::LISTA_DEVOLUCION],
+        self::ASIGNADA => [self::ASIGNADA, self::EN_DIAGNOSTICO, self::LISTA_DEVOLUCION],
+        self::EN_DIAGNOSTICO => [self::ASIGNADA, self::DIAGNOSTICO_PUBLICADO, self::LISTA_DEVOLUCION],
+        self::DIAGNOSTICO_PUBLICADO => [self::ASIGNADA, self::ESPERANDO_DECISION, self::LISTA_DEVOLUCION],
+        self::ESPERANDO_DECISION => [self::APROBADA, self::ESPERANDO_DECISION, self::LISTA_DEVOLUCION],
+        self::APROBADA => [self::EN_REPARACION, self::LISTA_DEVOLUCION],
+        self::RECHAZADA => [self::LISTA_DEVOLUCION],
         self::EN_REPARACION => [self::ESPERA_REFACCION, self::AMPLIACION_PENDIENTE, self::EN_VALIDACION],
         self::ESPERA_REFACCION => [self::EN_REPARACION],
         self::AMPLIACION_PENDIENTE => [self::EN_REPARACION],
@@ -337,8 +346,25 @@ class OrdenServicio extends Model
         return in_array($estado, self::TRANSICIONES[$this->estado] ?? [], true);
     }
 
+    public function cancelable(): bool
+    {
+        return in_array($this->estado, self::CANCELABLES, true);
+    }
+
+    /** Por qué terminó sin reparar: se canceló o el cliente no aprobó el presupuesto. */
+    public function cierreSinRepararTexto(): string
+    {
+        return filled($this->motivo_cancelacion) ? 'Orden cancelada' : 'El cliente no aprobó la reparación';
+    }
+
     public function estadoLabel(): string
     {
+        if ($this->sin_reparar) {
+            $como = filled($this->motivo_cancelacion) ? 'Cancelada' : 'No aprobada';
+
+            return $como.($this->estado === self::ENTREGADA ? ' · devuelta' : ' · por devolver');
+        }
+
         return self::ESTADOS[$this->estado][0] ?? $this->estado;
     }
 
@@ -347,18 +373,29 @@ class OrdenServicio extends Model
         if ($this->estado === self::LISTA_DEVOLUCION && $this->estado_entrega === 'enviado') {
             return 'Enviado';
         }
+        if ($this->sin_reparar) {
+            return $this->estado === self::ENTREGADA ? 'Devuelto sin reparar' : 'Por devolver sin reparar';
+        }
 
         return self::ESTADOS[$this->estado][1] ?? $this->estadoLabel();
     }
 
     public function estadoTono(): string
     {
+        if ($this->sin_reparar) {
+            return $this->estado === self::ENTREGADA ? 'plain' : 'warn';
+        }
+
         return self::ESTADOS[$this->estado][2] ?? 'plain';
     }
 
     /** Lo que se le dice al cliente que sigue. */
     public function siguientePasoCliente(): string
     {
+        if ($this->sin_reparar && $this->estado === self::LISTA_DEVOLUCION && ! $this->siguiente_paso) {
+            return 'Nos pondremos en contacto para coordinar la devolución de tu equipo.';
+        }
+
         return $this->siguiente_paso ?: (self::ESTADOS[$this->estado][3] ?? '');
     }
 
@@ -378,9 +415,10 @@ class OrdenServicio extends Model
             self::AMPLIACION_PENDIENTE => 'El cliente decide el trabajo adicional',
             self::EN_VALIDACION => 'Validación técnica: pruebas de salida',
             self::LISTA_DEVOLUCION => match (true) {
+                $this->sin_reparar && ! $this->venta && ! $this->sin_cargos => 'Cobrar el diagnóstico (o cerrar sin cargos) y devolver el equipo',
                 ! $this->venta && ! $this->sin_cargos => 'Generar la venta (o cerrar sin cargos) y coordinar la devolución',
                 $this->estado_entrega === 'enviado' => 'Confirmar que el cliente lo recibió',
-                default => 'Entregar el equipo',
+                default => $this->sin_reparar ? 'Devolver el equipo al cliente' : 'Entregar el equipo',
             },
             self::ENTREGADA => $this->saldo() > 0 ? 'Cobrar el saldo pendiente' : 'Orden cerrada',
             self::CANCELADA => 'Sin acciones',
@@ -391,9 +429,23 @@ class OrdenServicio extends Model
     /** Clase de cada etapa en la barra: hecho, actual o pendiente. */
     public function pasos(): array
     {
-        $etapas = array_keys(self::PASOS);
+        $pasos = self::PASOS;
+        if ($this->sin_reparar) {
+            // El proceso terminó antes: no se marcan como hechas etapas que no pasaron.
+            unset($pasos['Reparación'], $pasos['Validación']);
+            if ($this->sin_cargos && $this->estado !== self::ENTREGADA) {
+                unset($pasos['Cobranza']);
+            }
+            if (! $this->diagnostico_publicado_en) {
+                unset($pasos['Diagnóstico']);
+            }
+            if ($this->presupuestos->where('estado', '!=', PresupuestoServicio::BORRADOR)->isEmpty()) {
+                unset($pasos['Presupuesto']);
+            }
+        }
+        $etapas = array_keys($pasos);
         $actual = null;
-        foreach (self::PASOS as $nombre => $estados) {
+        foreach ($pasos as $nombre => $estados) {
             if (in_array($this->estado, $estados, true)) {
                 $actual = array_search($nombre, $etapas, true);
             }
@@ -420,7 +472,7 @@ class OrdenServicio extends Model
     /** Ya publicado, pero la orden sigue abierta: se puede corregir. */
     public function diagnosticoCorregible(): bool
     {
-        return $this->diagnostico_publicado_en !== null
+        return $this->diagnostico_publicado_en !== null && ! $this->sin_reparar
             && ! in_array($this->estado, [self::ENTREGADA, self::CANCELADA], true);
     }
 

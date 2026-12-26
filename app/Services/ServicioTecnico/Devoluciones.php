@@ -185,6 +185,7 @@ class Devoluciones
         DB::transaction(function () use ($orden, $d, $path, $quien, $conSaldo) {
             $orden->update([
                 'entrega_modalidad' => 'paqueteria',
+                'condicion_devolucion' => $d['condicion'] ?? $orden->condicion_devolucion,
                 'paqueteria_salida' => $d['paqueteria'],
                 'guia_salida' => Str::upper(trim($d['guia'])),
                 'enviada_en' => now(),
@@ -237,6 +238,7 @@ class Devoluciones
         DB::transaction(function () use ($orden, $d, $firma, $acusePath, $quien, $conSaldo) {
             $orden->update([
                 'estado' => OrdenServicio::ENTREGADA, 'estado_entrega' => 'entregado', 'entrega_modalidad' => 'instalaciones',
+                'condicion_devolucion' => $d['condicion'] ?? $orden->condicion_devolucion,
                 'recibe_nombre' => $d['recibe_nombre'], 'recibe_firma_path' => $firma, 'acuse_path' => $acusePath,
                 'entregada_en' => now(), 'entregada_por' => $quien->id, 'entregada_con_saldo' => $conSaldo,
                 'siguiente_paso' => null, 'actualizada_cliente_en' => now(),

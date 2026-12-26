@@ -225,7 +225,6 @@ class ServicioTecnicoEtapa3Test extends TestCase
         $p = $ps->guardar($p, ['conceptos' => [['descripcion' => 'Reparación', 'precio_unitario' => 9000]], 'aplica_iva' => true, 'vigencia_hasta' => today()->addDay()->toDateString()], $this->coordinador);
         $ps->enviar($p, $this->coordinador);
         $ps->decidir($p->fresh(), PresupuestoServicio::RECHAZADO, ['nombre' => 'Dra. Ruiz', 'motivo' => 'Caro'], null);
-        app(Reparaciones::class)->devolverSinReparar($o->fresh(), ['motivo' => 'No autorizó', 'condicion' => 'Como llegó'], $this->coordinador);
 
         $this->actingAs($this->coordinador)->post(route('st.venta', $o))->assertRedirect();
         $v = $o->fresh()->venta;
@@ -233,19 +232,22 @@ class ServicioTecnicoEtapa3Test extends TestCase
         $this->assertSame(1, $v->items->count());
         $this->assertStringContainsString('Diagnóstico', $v->items->first()->nombre);
 
-        // Sin cargo aceptado: no hay venta posible, se cierra sin cargos y se entrega.
+        // Sin cargo aceptado: queda sin cargos sola y solo falta entregarla.
         $o2 = $this->diagnosticada(cargo: false);
         $p2 = $ps->nuevo($o2, 'base', $this->coordinador);
         $p2 = $ps->guardar($p2, ['conceptos' => [['descripcion' => 'Reparación', 'precio_unitario' => 9000]], 'vigencia_hasta' => today()->addDay()->toDateString()], $this->coordinador);
         $ps->enviar($p2, $this->coordinador);
         $ps->decidir($p2->fresh(), PresupuestoServicio::RECHAZADO, ['nombre' => 'X', 'motivo' => 'No'], null);
-        app(Reparaciones::class)->devolverSinReparar($o2->fresh(), ['motivo' => 'No autorizó', 'condicion' => 'Como llegó'], $this->coordinador);
 
         $this->actingAs($this->coordinador)->post(route('st.venta', $o2))->assertSessionHasErrors('orden');
-        $this->post(route('st.sin_cargos', $o2), ['motivo' => 'No se acordó cargo al recibir'])->assertRedirect();
         $this->assertSame(['Sin cargos', 'plain'], $o2->fresh()->estadoCobro());
-        $this->actingAs($this->mostrador)->post(route('st.entregar', $o2), ['modalidad' => 'instalaciones', 'recibe_nombre' => 'X', 'firma' => $this->firma()])
-            ->assertSessionHasNoErrors();
+        $entrega = ['modalidad' => 'instalaciones', 'recibe_nombre' => 'X', 'firma' => $this->firma()];
+        $this->actingAs($this->mostrador)->get(route('st.show', $o2))->assertOk()->assertSee('igual que al recibirlo');
+        $this->post(route('st.entregar', $o2), $entrega)->assertSessionHasErrors('condicion');
+        $this->post(route('st.entregar', $o2), $entrega + ['condicion' => 'Como llegó'])->assertSessionHasNoErrors();
+        $this->assertSame('Como llegó', $o2->fresh()->condicion_devolucion);
+        $this->assertSame('No aprobada · devuelta', $o2->fresh()->estadoLabel());
+        $this->get(route('st.show', $o2))->assertOk()->assertSee('Condición en que se devolvió');
         $this->assertSame(OrdenServicio::ENTREGADA, $o2->fresh()->estado);
         $this->assertNull($o2->fresh()->venta);
     }

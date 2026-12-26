@@ -112,8 +112,12 @@ class ServicioTecnicoEtapa1Test extends TestCase
         $this->actingAs($this->recepcion)->post(route('st.store'), $this->datos(['serie' => $serie]))
             ->assertSessionHasErrors(['serie' => "Este equipo ya tiene abierta la orden {$primera->folio}."]);
 
-        // Ya cerrada (cancelada), la misma serie vuelve a entrar sobre el mismo expediente.
+        // Cancelada pero sin devolver: el equipo sigue aquí, no se abre otra.
         $this->actingAs($this->coordinador)->post(route('st.cancelar', $primera), ['motivo' => 'Prueba de reingreso']);
+        $this->actingAs($this->recepcion)->post(route('st.store'), $this->datos(['serie' => $serie]))->assertSessionHasErrors('serie');
+
+        // Ya devuelta, la misma serie vuelve a entrar sobre el mismo expediente.
+        $primera->fresh()->update(['estado' => OrdenServicio::ENTREGADA, 'estado_entrega' => 'entregado']);
         $segunda = $this->recibir(['serie' => strtolower($serie)]);
 
         $this->assertSame($primera->equipo_cliente_id, $segunda->equipo_cliente_id);
@@ -271,7 +275,12 @@ class ServicioTecnicoEtapa1Test extends TestCase
         $this->actingAs($this->coordinador)->post(route('st.cancelar', $o), ['motivo' => ''])->assertSessionHasErrors('motivo');
         $this->actingAs($this->coordinador)->post(route('st.cancelar', $o), ['motivo' => 'El cliente lo recogió sin revisión'])->assertRedirect();
 
-        $this->assertSame(OrdenServicio::CANCELADA, $o->fresh()->estado);
+        $o->refresh();
+        $this->assertSame(OrdenServicio::LISTA_DEVOLUCION, $o->estado);
+        $this->assertTrue($o->sin_reparar);
+        $this->assertSame('Cancelada · por devolver', $o->estadoLabel());
+        $this->actingAs($this->coordinador)->post(route('st.cancelar', $o), ['motivo' => 'Otra vez cancelar'])->assertSessionHasErrors('orden');
+        $this->post(route('st.asignar', $o), ['ingeniero_id' => $this->ingeniero->id])->assertSessionHasErrors('orden');
         \Illuminate\Support\Facades\Auth::forgetGuards();
         $this->get(route('publico.servicio', $o->public_token))->assertSee('El cliente lo recogió sin revisión');
     }

@@ -133,19 +133,6 @@ class ReparacionController extends Controller
         return Storage::disk(OrdenesServicio::DISCO)->response($validacion->firma_path);
     }
 
-    public function sinReparar(Request $request, OrdenServicio $orden): RedirectResponse
-    {
-        $this->visible($request, $orden);
-        $d = $request->validate([
-            'motivo' => ['required', 'string', 'max:1000'],
-            'condicion' => ['required', 'string', 'max:2000'],
-        ], ['motivo.required' => 'Escribe el motivo.', 'condicion.required' => 'Describe en qué condición se devuelve el equipo.']);
-
-        $this->reparaciones->devolverSinReparar($orden, $d, $request->user());
-
-        return back()->with('status', 'Quedó lista para devolverse sin reparar. Se le avisó al cliente.');
-    }
-
     public function reporte(Request $request, OrdenServicio $orden)
     {
         $this->visible($request, $orden);

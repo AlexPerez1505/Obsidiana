@@ -24,6 +24,10 @@
             OS::ENTREGADA => 5,
             default => null,
         };
+        if ($o->sin_reparar) {
+            $etapas = ['Recibido', 'Por devolver', 'Devuelto'];
+            $etapa = $o->estado === OS::ENTREGADA ? 2 : 1;
+        }
         $tono = match ($o->estadoTono()) { 'ok', 'green' => 'ok', 'warn', 'amber' => 'warn', 'danger', 'red' => 'mal', default => '' };
         $con = config('medibuy.contacto');
         $tel = preg_replace('/\D+/', '', (string) ($con['telefono'] ?? ''));
@@ -196,7 +200,7 @@
     <span class="act">Actualizado el {{ ($o->actualizada_cliente_en ?? $o->updated_at)->translatedFormat('d \d\e F \a \l\a\s H:i') }}</span>
 
     @if ($etapa !== null)
-        <div class="ruta" aria-label="Avance del servicio">
+        <div class="ruta" style="grid-template-columns:repeat({{ count($etapas) }}, 1fr);" aria-label="Avance del servicio">
             @foreach ($etapas as $i => $nombre)
                 <div class="ruta-p {{ $i < $etapa ? 'hecho' : ($i === $etapa ? 'actual' : '') }}" @if ($i === $etapa) aria-current="step" @endif>
                     <i></i><span>{{ $nombre }}</span>
@@ -278,12 +282,12 @@
         </section>
     @endif
 
-    @if ($o->estado === OS::LISTA_DEVOLUCION && $o->sin_reparar)
+    @if ($o->sin_reparar)
         <section class="sec">
             <h2>Devolución sin reparar</h2>
             <div class="card">
-                <div class="k">Motivo</div><p class="txt">{{ $o->motivo_sin_reparar }}</p>
-                <div class="k">Condición en que se entrega</div><p class="txt">{{ $o->condicion_devolucion }}</p>
+                <div class="k">{{ $o->cierreSinRepararTexto() === 'Orden cancelada' ? 'Orden cancelada · Motivo' : 'Motivo' }}</div><p class="txt">{{ $o->motivo_sin_reparar }}</p>
+                @if ($o->condicion_devolucion)<div class="k">Condición en que se entrega</div><p class="txt">{{ $o->condicion_devolucion }}</p>@endif
             </div>
         </section>
     @endif
@@ -354,7 +358,7 @@
                 <a class="doc" href="{{ route('publico.servicio.presupuesto', [$o->public_token, $pe->id]) }}" target="_blank" rel="noopener">
                     <span class="ico">{!! $icoDoc !!}</span>
                     <span class="tx"><b>{{ $pe->esAmpliacion() ? 'Trabajo adicional' : 'Presupuesto' }} {{ $pe->folio }}</b>
-                        <small>{{ ['enviado' => 'Por decidir', 'aprobado' => 'Aprobado', 'rechazado' => 'Rechazado', 'vencido' => 'Vencido', 'sustituido' => 'Reemplazado'][$pe->estado] ?? $pe->estado }}</small></span>
+                        <small>{{ ['enviado' => 'Por decidir', 'aprobado' => 'Aprobado', 'rechazado' => 'Rechazado', 'vencido' => 'Vencido', 'sustituido' => 'Reemplazado', 'cancelado' => 'Cancelado'][$pe->estado] ?? $pe->estado }}</small></span>
                     <span class="fl">{!! $icoBajar !!}</span>
                 </a>
             @endforeach

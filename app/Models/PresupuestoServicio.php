@@ -21,6 +21,7 @@ class PresupuestoServicio extends Model
     public const RECHAZADO = 'rechazado';
     public const VENCIDO = 'vencido';
     public const SUSTITUIDO = 'sustituido';
+    public const CANCELADO = 'cancelado';
 
     public const ESTADOS = [
         self::BORRADOR => ['Borrador', 'plain'],
@@ -29,6 +30,7 @@ class PresupuestoServicio extends Model
         self::RECHAZADO => ['Rechazado', 'danger'],
         self::VENCIDO => ['Vencido', 'plain'],
         self::SUSTITUIDO => ['Sustituido', 'plain'],
+        self::CANCELADO => ['Cancelado', 'plain'],
     ];
 
     public const IVA = 0.16;

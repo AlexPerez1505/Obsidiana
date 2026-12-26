@@ -47,10 +47,13 @@ class DevolucionController extends Controller
             'guia' => ['nullable', 'string', 'max:80', 'required_if:modalidad,paqueteria'],
             'comprobante' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,heic,pdf', 'max:15360'],
             'con_saldo' => ['nullable', 'boolean'],
+            // Sin reparar: queda constancia de cómo se regresa el equipo.
+            'condicion' => [Rule::requiredIf((bool) $orden->sin_reparar), 'nullable', 'string', 'max:2000'],
         ], [
             'recibe_nombre.required_if' => 'Escribe quién recibe el equipo.',
             'paqueteria.required_if' => 'Escribe la paquetería.',
             'guia.required_if' => 'Escribe la guía.',
+            'condicion.required' => 'Describe en qué condición se devuelve el equipo.',
         ]);
 
         if ($d['modalidad'] === 'paqueteria') {

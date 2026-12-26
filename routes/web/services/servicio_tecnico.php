@@ -58,7 +58,6 @@ Route::middleware(['auth', 'verified', 'approved'])->prefix('servicio-tecnico')-
         Route::post('/reanudar', [ReparacionController::class, 'reanudar'])->middleware('can:st.diagnosticar')->name('reanudar');
         Route::post('/validacion/solicitar', [ReparacionController::class, 'aValidacion'])->middleware('can:st.diagnosticar')->name('validacion.solicitar');
         Route::post('/validacion', [ReparacionController::class, 'validar'])->middleware('can:st.validar')->name('validacion.store');
-        Route::post('/devolver-sin-reparar', [ReparacionController::class, 'sinReparar'])->middleware('can:st.asignar')->name('sin_reparar');
         Route::get('/reporte.pdf', [ReparacionController::class, 'reporte'])->middleware('can:st.ver')->name('reporte');
         Route::get('/validaciones/{validacion}/firma', [ReparacionController::class, 'firma'])->middleware('can:st.ver')->whereNumber('validacion')->name('validaciones.firma');
 

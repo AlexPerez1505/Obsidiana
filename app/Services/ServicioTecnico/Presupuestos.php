@@ -45,8 +45,8 @@ class Presupuestos
             $this->ordenes->exigir(in_array($orden->estado, [OrdenServicio::EN_REPARACION, OrdenServicio::ESPERA_REFACCION], true),
                 'El trabajo adicional se pide durante la reparación.');
         } else {
-            $this->ordenes->exigir(in_array($orden->estado, [OrdenServicio::DIAGNOSTICO_PUBLICADO, OrdenServicio::ESPERANDO_DECISION, OrdenServicio::RECHAZADA], true),
-                'El presupuesto se arma después de publicar el diagnóstico.');
+            $this->ordenes->exigir(in_array($orden->estado, [OrdenServicio::DIAGNOSTICO_PUBLICADO, OrdenServicio::ESPERANDO_DECISION], true),
+                $orden->sin_reparar ? 'La orden ya terminó: solo falta devolver el equipo.' : 'El presupuesto se arma después de publicar el diagnóstico.');
         }
 
         $abierto = $orden->presupuestos()->where('tipo', $tipo)->where('estado', PresupuestoServicio::BORRADOR)->first();
@@ -263,7 +263,11 @@ class Presupuestos
                     throw \Illuminate\Validation\ValidationException::withMessages(['presupuesto' => 'Este presupuesto ya venció. Te enviaremos uno actualizado.']);
                 }
                 $this->ordenes->exigir($fresco->estado === PresupuestoServicio::ENVIADO,
-                    $fresco->estado === PresupuestoServicio::SUSTITUIDO ? 'Hay una versión más reciente de este presupuesto: responde esa.' : 'Este presupuesto ya tiene respuesta.', 'presupuesto');
+                    match ($fresco->estado) {
+                        PresupuestoServicio::SUSTITUIDO => 'Hay una versión más reciente de este presupuesto: responde esa.',
+                        PresupuestoServicio::CANCELADO => 'La orden se canceló: este presupuesto ya no se puede responder.',
+                        default => 'Este presupuesto ya tiene respuesta.',
+                    }, 'presupuesto');
 
                 if ($evidencia) {
                     $ext = strtolower($evidencia->getClientOriginalExtension() ?: 'bin');
@@ -285,7 +289,7 @@ class Presupuestos
 
                 $aprobado = $decision === PresupuestoServicio::APROBADO;
                 $de = $orden->estado;
-                $a = $fresco->esAmpliacion() ? OrdenServicio::EN_REPARACION : ($aprobado ? OrdenServicio::APROBADA : OrdenServicio::RECHAZADA);
+                $a = $fresco->esAmpliacion() ? OrdenServicio::EN_REPARACION : ($aprobado ? OrdenServicio::APROBADA : OrdenServicio::LISTA_DEVOLUCION);
                 $orden->update(['estado' => $a, 'siguiente_paso' => null, 'actualizada_cliente_en' => now()]);
 
                 $quien = trim((string) ($d['nombre'] ?? '')) ?: 'el cliente';
@@ -294,6 +298,11 @@ class Presupuestos
                     .(! $aprobado && filled($d['motivo'] ?? null) ? '. Motivo: '.$d['motivo'] : '').'.';
                 $this->ordenes->evento($orden, $capturista, $aprobado ? 'presupuesto_aprobado' : 'presupuesto_rechazado', $de, $a, $texto, true,
                     ['presupuesto_id' => $fresco->id, 'total' => (float) $fresco->total]);
+
+                // No aprobó la reparación: el proceso termina aquí y solo se le devuelve el equipo.
+                if (! $aprobado && ! $fresco->esAmpliacion()) {
+                    $this->ordenes->terminarSinReparar($orden, (string) $d['motivo']);
+                }
             });
         } catch (\Throwable $e) {
             if ($guardada) {
@@ -307,7 +316,10 @@ class Presupuestos
         $titulo = ($p->esAmpliacion() ? 'Trabajo adicional ' : 'Presupuesto ').($p->estado === PresupuestoServicio::APROBADO ? 'aprobado' : 'rechazado').' · '.$orden->folio;
         $texto = $p->estado === PresupuestoServicio::APROBADO
             ? ($p->esAmpliacion() ? 'Ya se puede hacer el trabajo adicional.' : 'Ya se puede iniciar la reparación.')
-            : ($p->esAmpliacion() ? 'Sigue solo con el trabajo ya autorizado.' : 'Prepara la devolución (o una versión nueva si el cliente lo pide).');
+            : ($p->esAmpliacion() ? 'Sigue solo con el trabajo ya autorizado.' : 'El proceso terminó: solo falta devolver el equipo.');
+        if ($orden->sin_reparar) {
+            $this->ordenes->avisarCliente($orden, 'lista');
+        }
         $this->ordenes->avisarEquipo($orden, 'st.asignar', $titulo, $texto, $capturista);
         if ($orden->ingeniero && $orden->ingeniero->id !== $capturista?->id) {
             $this->ordenes->notificar($orden->ingeniero, new OrdenServicioAviso($orden, $titulo, $texto));

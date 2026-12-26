@@ -33,7 +33,7 @@
                         <div class="st-estados">
                             <span class="badge badge--{{ $o->estadoTono() }}" title="Estado técnico">{{ $o->estadoLabel() }}</span>
                             <span class="badge {{ $o->estado_entrega === 'entregado' ? 'badge--ok' : 'badge--plain' }}" title="Devolución">Devolución: {{ $o->cancelada() ? '—' : mb_strtolower($o->estadoEntregaLabel()).($o->sin_reparar ? ' (sin reparar)' : '') }}</span>
-                            @if ($o->totalAutorizado() > 0)
+                            @if (! $o->sin_reparar && $o->totalAutorizado() > 0)
                                 <span class="badge badge--ok" title="Presupuesto base + trabajos adicionales aprobados">Autorizado ${{ number_format($o->totalAutorizado(), 2) }}</span>
                             @endif
                             @php [$cobroTxtH, $cobroTonoH] = $o->estadoCobro(); @endphp
@@ -49,7 +49,7 @@
                         <a href="{{ route('st.comprobante', $o) }}" target="_blank" rel="noopener" class="btn btn--ghost">Comprobante</a>
                         <button type="button" class="btn btn--ghost" id="stCopiarLiga" data-url="{{ $o->urlCliente() }}">Liga del cliente</button>
                         @can('st.asignar')
-                            @unless ($o->cancelada())
+                            @unless ($o->cancelada() || $o->sin_reparar || $o->estado === OS::ENTREGADA)
                                 <button type="button" class="btn {{ $o->ingeniero_id ? 'btn--ghost' : '' }}" data-abrir="dlgAsignar">{{ $o->ingeniero_id ? 'Reasignar' : 'Asignar ingeniero' }}</button>
                             @endunless
                         @endcan
@@ -72,6 +72,10 @@
 
                 @if ($o->cancelada())
                     <x-ui.alert type="danger" style="margin:14px 0 0;">Orden cancelada. Motivo: {{ $o->motivo_cancelacion }}</x-ui.alert>
+                @endif
+
+                @if ($o->sin_reparar)
+                    <x-ui.alert type="danger" style="margin:14px 0 0;">{{ $o->cierreSinRepararTexto() }}. Motivo: {{ $o->motivo_sin_reparar }}{{ $o->estado === OS::LISTA_DEVOLUCION ? ' — El proceso terminó: solo falta devolver el equipo.' : '' }}</x-ui.alert>
                 @endif
 
                 <div class="st-pasos" aria-label="Etapas">
@@ -236,7 +240,7 @@
                     </p>
                 @endif
 
-                @if ($esIngeniero && ! $o->cancelada())
+                @if ($esIngeniero && ! $o->cancelada() && ! $o->sin_reparar)
                     @include('structure.servicio_tecnico._subir_evidencia', ['etapa' => 'diagnostico', 'publica' => false])
                 @endif
                 <div style="margin-top:14px;">
@@ -278,7 +282,7 @@
             </x-ui.card>
 
             @can('st.cancelar')
-                @if ($o->puedePasarA(OS::CANCELADA))
+                @if ($o->cancelable())
                     <button type="button" class="btn btn--ghost" data-abrir="dlgCancelar" style="margin-top:12px; width:100%; color:var(--danger);">Cancelar orden</button>
                 @endif
             @endcan
@@ -313,6 +317,7 @@
                 @csrf
                 <h3>Cancelar {{ $o->folio }}</h3>
                 <textarea data-no-mayus name="motivo" rows="3" minlength="5" maxlength="1000" required placeholder="¿Por qué se cancela? El cliente verá este motivo."></textarea>
+                <p class="st-sub" style="margin:0;">El proceso termina aquí: el equipo queda solo por devolver, sin reparar. No se puede deshacer.</p>
                 <div class="st-dialog-acc">
                     <button type="button" class="btn btn--ghost" data-cerrar>Volver</button>
                     <button type="submit" class="btn btn--danger">Cancelar orden</button>

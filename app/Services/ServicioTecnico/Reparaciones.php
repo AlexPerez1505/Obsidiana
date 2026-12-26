@@ -245,30 +245,6 @@ class Reparaciones
         return $orden;
     }
 
-    /** El presupuesto se rechazó: se deja constancia y queda lista para devolverse sin reparar. */
-    public function devolverSinReparar(OrdenServicio $orden, array $d, User $quien): OrdenServicio
-    {
-        $this->ordenes->exigir($orden->estado === OrdenServicio::RECHAZADA, 'Solo una orden con presupuesto rechazado se devuelve sin reparar.');
-
-        DB::transaction(function () use ($orden, $d, $quien) {
-            $orden->update([
-                'estado' => OrdenServicio::LISTA_DEVOLUCION,
-                'sin_reparar' => true,
-                'motivo_sin_reparar' => $d['motivo'],
-                'condicion_devolucion' => $d['condicion'],
-                'lista_devolucion_en' => now(),
-                'siguiente_paso' => null,
-                'actualizada_cliente_en' => now(),
-            ]);
-            $this->ordenes->evento($orden, $quien, 'devolucion_sin_reparar', OrdenServicio::RECHAZADA, OrdenServicio::LISTA_DEVOLUCION,
-                'Tu equipo se devolverá sin reparar. Motivo: '.$d['motivo'].'. Condición en que se entrega: '.$d['condicion'], true);
-        });
-
-        $this->ordenes->avisarCliente($orden->fresh(), 'lista');
-
-        return $orden->fresh();
-    }
-
     /** Guarda la firma dibujada, o copia la registrada del usuario. */
     private function firma(OrdenServicio $orden, array $d, User $quien): ?string
     {

@@ -127,6 +127,12 @@
                     <input type="text" name="guia" maxlength="80" placeholder="Número de guía" style="text-transform:uppercase;">
                     <div><span class="st-etq">Comprobante de envío (opcional)</span><input type="file" name="comprobante" accept="image/*,application/pdf"></div>
                 </div>
+                @if ($o->sin_reparar)
+                    <div style="margin-top:12px;">
+                        <span class="st-etq">Condición en que se devuelve (la ve el cliente)</span>
+                        <textarea data-no-mayus name="condicion" rows="2" maxlength="2000" required style="width:100%;">{{ old('condicion', $o->condicion_devolucion ?: 'Sin reparar, igual que al recibirlo'.($o->condicion_fisica ? ': '.$o->condicion_fisica : '.')) }}</textarea>
+                    </div>
+                @endif
                 @if ($o->saldo() > 0 && ! $o->credito_dias)
                     @can('st.entregar_con_saldo')
                         <label class="rc-check" style="margin-top:12px;"><input type="checkbox" name="con_saldo" value="1"> Autorizo entregar con saldo pendiente de {{ $money($o->saldo()) }}</label>
@@ -159,6 +165,7 @@
             @if ($o->recibe_nombre)<div class="st-dato"><div class="k">Recibió</div><div class="v">{{ $o->recibe_nombre }}</div></div>@endif
             <div class="st-dato"><div class="k">Registró</div><div class="v"><x-ui.usuario :u="$o->entregadaPor" vacio="—" /></div></div>
         </div>
+        @if ($o->sin_reparar && $o->condicion_devolucion)<div style="margin-top:12px;"><span class="st-etq">Condición en que se devolvió</span><p class="st-texto">{{ $o->condicion_devolucion }}</p></div>@endif
         @if ($o->entregada_con_saldo)<x-ui.alert style="margin:12px 0 0;">Se entregó con saldo pendiente{{ $o->credito_dias ? ' (crédito a '.$o->credito_dias.' días)' : '' }}.</x-ui.alert>@endif
         <div style="display:flex; gap:12px; align-items:center; margin-top:12px; flex-wrap:wrap;">
             @if ($o->recibe_firma_path)<img src="{{ route('st.devolucion.archivo', [$o, 'firma']) }}" alt="Firma de quien recibió" style="max-height:70px; border:1px solid var(--border); border-radius:8px; background:#fff;">@endif

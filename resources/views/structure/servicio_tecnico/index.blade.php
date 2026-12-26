@@ -13,7 +13,7 @@
             ['Esperando al cliente', [OS::DIAGNOSTICO_PUBLICADO, OS::ESPERANDO_DECISION, OS::AMPLIACION_PENDIENTE], 'amber', 'Presupuesto por enviar o por decidir'],
             ['En reparación', [OS::APROBADA, OS::EN_REPARACION, OS::ESPERA_REFACCION], 'blue', 'Aprobadas, en reparación o esperando refacción'],
             ['En validación', [OS::EN_VALIDACION], 'blue', 'Pruebas de salida pendientes'],
-            ['Listas para devolución', [OS::LISTA_DEVOLUCION, OS::RECHAZADA], 'green', 'Listas o por devolver sin reparar'],
+            ['Listas para devolución', [OS::LISTA_DEVOLUCION], 'green', 'Reparadas o por devolver sin reparar'],
             ['Entregadas', [OS::ENTREGADA], 'green', 'Ya regresaron al cliente'],
         ];
         $abiertas = $n(array_merge(...array_column(array_slice($grupos, 0, 6), 1)));
@@ -48,7 +48,8 @@
         <input type="search" name="q" value="{{ request('q') }}" placeholder="Folio, cliente, modelo, serie o guía" autocomplete="off">
         <select name="estado" aria-label="Estado">
             <option value="">Todos los estados</option>
-            @foreach (OS::ESTADOS as $clave => $e)
+            <option value="sin_reparar" @selected($estado === 'sin_reparar')>Canceladas o no aprobadas</option>
+            @foreach (\Illuminate\Support\Arr::except(OS::ESTADOS, [OS::RECHAZADA, OS::CANCELADA]) as $clave => $e)
                 <option value="{{ $clave }}" @selected($estado === $clave)>{{ $e[0] }}</option>
             @endforeach
         </select>

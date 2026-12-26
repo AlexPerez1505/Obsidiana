@@ -181,18 +181,47 @@ class ServicioTecnicoEtapa2Test extends TestCase
 
         $this->post(route('publico.servicio.decidir', [$o->public_token, $p->id]), ['decision' => 'rechazado', 'nombre' => 'Dra. Ruiz'])->assertSessionHasErrors('motivo');
         $this->post(route('publico.servicio.decidir', [$o->public_token, $p->id]), ['decision' => 'rechazado', 'nombre' => 'Dra. Ruiz', 'motivo' => 'Muy caro'])->assertRedirect();
-        $this->assertSame(OrdenServicio::RECHAZADA, $o->fresh()->estado);
-
         $this->actingAs($this->ingeniero)->post(route('st.reparacion.iniciar', $o))->assertSessionHasErrors('orden');
-        $this->actingAs($this->ingeniero)->post(route('st.sin_reparar', $o), ['motivo' => 'x', 'condicion' => 'y'])->assertForbidden();
-
-        $this->actingAs($this->coordinador)->post(route('st.sin_reparar', $o), ['motivo' => 'No autorizó', 'condicion' => 'Igual que al recibirlo'])->assertRedirect();
+        $this->actingAs($this->coordinador)->post(route('st.presupuestos.store', $o), ['tipo' => 'base'])->assertSessionHasErrors('orden');
+        $this->get(route('st.show', $o))->assertOk()->assertSee('solo falta devolver el equipo')->assertDontSee('Nueva versión');
         $o->refresh();
         $this->assertSame(OrdenServicio::LISTA_DEVOLUCION, $o->estado);
         $this->assertTrue($o->sin_reparar);
+        $this->assertSame('Muy caro', $o->motivo_sin_reparar);
+        $this->assertFalse($o->sin_cargos, 'El cargo de diagnóstico aceptado no se perdona solo');
 
-        $this->portal($o)->assertSee('Devolución sin reparar')->assertSee('Igual que al recibirlo')->assertDontSee('Reporte de servicio');
+        $this->portal($o)->assertSee('Devolución sin reparar')->assertSee('Muy caro')->assertDontSee('Reporte de servicio');
         $this->get(route('publico.servicio.reporte', $o->public_token))->assertNotFound();
+    }
+
+    public function test_cancelar_con_presupuesto_enviado_termina_el_proceso_y_ya_no_se_puede_aprobar(): void
+    {
+        $o = $this->ordenPublicada();
+        $p = $this->enviarPresupuesto($o);
+        $this->actingAs($this->coordinador)->post(route('st.cancelar', $o), ['motivo' => 'El cliente ya no quiso'])->assertSessionHasNoErrors();
+
+        $this->assertSame(PresupuestoServicio::CANCELADO, $p->fresh()->estado);
+        $this->portal($o)->assertOk()->assertSee('El cliente ya no quiso')->assertSee('Por devolver')->assertDontSee('Confirmar aprobación');
+        $this->aprobarEnPortal($o, $p)->assertSessionHasErrors('presupuesto');
+        $this->assertSame(OrdenServicio::LISTA_DEVOLUCION, $o->fresh()->estado);
+
+        $this->actingAs($this->coordinador)->get(route('st.show', $o))->assertOk()->assertSee('solo falta devolver el equipo')
+            ->assertDontSee('Registrar decisión')->assertDontSee('dlgSinReparar');
+        $this->get(route('st.index', ['estado' => 'sin_reparar']))->assertOk()->assertSee($o->folio);
+    }
+
+    public function test_cancelar_ya_aprobada_no_deja_repararla_y_en_reparacion_ya_no_se_cancela(): void
+    {
+        $o = $this->ordenPublicada();
+        $this->aprobarEnPortal($o, $this->enviarPresupuesto($o));
+        $this->actingAs($this->coordinador)->post(route('st.cancelar', $o), ['motivo' => 'Se arrepintió'])->assertSessionHasNoErrors();
+        $this->actingAs($this->ingeniero)->post(route('st.reparacion.iniciar', $o))->assertSessionHasErrors('orden');
+
+        $o2 = $this->ordenPublicada();
+        $this->aprobarEnPortal($o2, $this->enviarPresupuesto($o2));
+        $this->actingAs($this->ingeniero)->post(route('st.reparacion.iniciar', $o2))->assertSessionHasNoErrors();
+        $this->actingAs($this->coordinador)->post(route('st.cancelar', $o2), ['motivo' => 'Se arrepintió'])->assertSessionHasErrors('orden');
+        $this->assertSame(OrdenServicio::EN_REPARACION, $o2->fresh()->estado);
     }
 
     public function test_presupuesto_vencido_no_se_responde_y_la_version_nueva_lo_sustituye(): void

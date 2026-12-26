@@ -2,46 +2,16 @@
 @php
     use App\Models\OrdenServicio as OSv;
     $enValidacion = $o->estado === OSv::EN_VALIDACION;
-    $mostrarVal = $enValidacion || $o->validaciones->isNotEmpty() || $o->estado === OSv::RECHAZADA || ($o->estado === OSv::LISTA_DEVOLUCION && $o->sin_reparar);
+    $mostrarVal = $enValidacion || $o->validaciones->isNotEmpty();
     $tieneFirma = $user->tieneFirma();
 @endphp
 
 @if ($mostrarVal)
 <x-ui.card style="margin-top:18px;" id="validacion">
     <div class="st-sec-cab">
-        <h3>{{ $o->sin_reparar || $o->estado === OSv::RECHAZADA ? 'Devolución' : 'Validación técnica' }}</h3>
+        <h3>Validación técnica</h3>
         @if ($o->validada_en)<span class="badge badge--ok">Validada {{ $o->validada_en->format('d/m/Y H:i') }} · <x-ui.usuario :u="$o->validador" /></span>@endif
     </div>
-
-    {{-- Presupuesto rechazado: devolver sin reparar --}}
-    @if ($o->estado === OSv::RECHAZADA)
-        <p class="st-sub" style="margin:0 0 10px;">El cliente rechazó el presupuesto. Prepara la devolución sin reparar (o haz una versión nueva si lo pidió).
-            @if ($o->acepta_cargo_diagnostico) Cargo de diagnóstico aceptado al recibir: <b>${{ number_format((float) $o->cargo_diagnostico, 2) }}</b> (se cobra en la devolución). @else Sin cargos acordados al recibir. @endif
-        </p>
-        @can('st.asignar')
-            <button type="button" class="btn" data-abrir="dlgSinReparar">Preparar devolución sin reparar</button>
-            <dialog class="st-dialog" id="dlgSinReparar">
-                <form method="POST" action="{{ route('st.sin_reparar', $o) }}">
-                    @csrf
-                    <h3>Devolver sin reparar</h3>
-                    <textarea data-no-mayus name="motivo" rows="2" maxlength="1000" required placeholder="Motivo (lo ve el cliente). Ej. El cliente no autorizó la reparación."></textarea>
-                    <textarea data-no-mayus name="condicion" rows="3" maxlength="2000" required placeholder="Condición en que se devuelve. Ej. Igual que al recibirlo: rayón en la tapa, sin piezas faltantes; se armó como llegó."></textarea>
-                    <p class="st-sub" style="margin:0;">Al recibirlo: {{ $o->condicion_fisica }}</p>
-                    <div class="st-dialog-acc">
-                        <button type="button" class="btn btn--ghost" data-cerrar>Cancelar</button>
-                        <button type="submit" class="btn">Lista para devolución</button>
-                    </div>
-                </form>
-            </dialog>
-        @endcan
-    @endif
-
-    @if ($o->estado === OSv::LISTA_DEVOLUCION && $o->sin_reparar)
-        <div class="rgrid-2">
-            <div><span class="st-etq">Motivo</span><p class="st-texto">{{ $o->motivo_sin_reparar }}</p></div>
-            <div><span class="st-etq">Condición de devolución</span><p class="st-texto">{{ $o->condicion_devolucion }}</p></div>
-        </div>
-    @endif
 
     {{-- Formulario de validación --}}
     @if ($enValidacion)

@@ -10,6 +10,7 @@ use App\Models\Garantia;
 use App\Models\OrdenServicio;
 use App\Models\OrdenServicioEvidencia;
 use App\Models\OrdenServicioEvento;
+use App\Models\PresupuestoServicio;
 use App\Models\User;
 use App\Notifications\OrdenServicioAsignada;
 use App\Notifications\OrdenServicioAviso;
@@ -300,7 +301,7 @@ class OrdenesServicio
 
     public function asignar(OrdenServicio $orden, int $ingenieroId, ?string $nota, User $quien): OrdenServicio
     {
-        $this->exigir(! $orden->cancelada(), 'La orden está cancelada.');
+        $this->exigir(! $orden->cancelada() && ! $orden->sin_reparar, 'La orden ya terminó: solo falta devolver el equipo.');
         $ingeniero = $this->ingenieros()->firstWhere('id', $ingenieroId);
         $this->exigir((bool) $ingeniero, 'Elige a un ingeniero con permiso de diagnosticar.', 'ingeniero_id');
         $this->exigir((int) $orden->ingeniero_id !== $ingenieroId, 'La orden ya está asignada a '.$ingeniero->name.'.', 'ingeniero_id');
@@ -499,17 +500,57 @@ class OrdenesServicio
 
     /* ------------------------------- Cancelar ------------------------------- */
 
+    /** Cancela la orden: el proceso termina ahí y el equipo queda solo por devolver. */
     public function cancelar(OrdenServicio $orden, string $motivo, User $quien): OrdenServicio
     {
-        $this->exigir($orden->puedePasarA(OrdenServicio::CANCELADA), 'Esta orden ya no se puede cancelar.');
-
         DB::transaction(function () use ($orden, $motivo, $quien) {
-            $de = $orden->estado;
-            $orden->update(['estado' => OrdenServicio::CANCELADA, 'motivo_cancelacion' => $motivo, 'actualizada_cliente_en' => now()]);
-            $this->evento($orden, $quien, 'cancelada', $de, OrdenServicio::CANCELADA, 'Se canceló la orden. Motivo: '.$motivo, true);
+            // Presupuestos antes que la orden: el mismo orden de candados que al decidir.
+            $orden->presupuestos()->lockForUpdate()->get();
+            $de = OrdenServicio::query()->lockForUpdate()->findOrFail($orden->id);
+            $this->exigir($de->cancelable(), 'Esta orden ya no se puede cancelar.');
+
+            $orden->refresh();
+            $orden->update(['motivo_cancelacion' => $motivo]);
+            // Lo que el cliente tenía por responder ya no se puede aprobar.
+            $orden->presupuestos()->whereIn('estado', [PresupuestoServicio::ENVIADO, PresupuestoServicio::VENCIDO])
+                ->update(['estado' => PresupuestoServicio::CANCELADO]);
+            $this->evento($orden, $quien, 'cancelada', $de->estado, OrdenServicio::LISTA_DEVOLUCION, 'Se canceló la orden. Motivo: '.$motivo, true);
+            $this->terminarSinReparar($orden, $motivo);
         });
 
-        return $orden->fresh();
+        $orden->refresh();
+        $titulo = 'Orden cancelada · '.$orden->folio;
+        $texto = $orden->equipoTexto().': el proceso terminó, solo falta devolver el equipo. Motivo: '.Str::limit($motivo, 160);
+        $this->avisarCliente($orden, 'lista');
+        $this->avisarEquipo($orden, 'st.asignar', $titulo, $texto, $quien);
+        if ($orden->ingeniero && $orden->ingeniero->id !== $quien->id && ! $orden->ingeniero->can('st.asignar')) {
+            $this->notificar($orden->ingeniero, new OrdenServicioAviso($orden, $titulo, $texto));
+        }
+
+        return $orden;
+    }
+
+    /**
+     * Termina el proceso sin reparar (se canceló o el cliente no aprobó):
+     * lista para devolución. Si no se acordó cargo de diagnóstico queda sin
+     * cargos de una vez; si se acordó, se decide cobrarlo o no al devolver.
+     * Se llama dentro de la transacción de quien la termina.
+     */
+    public function terminarSinReparar(OrdenServicio $orden, string $motivo): void
+    {
+        $conCargo = $orden->acepta_cargo_diagnostico && (float) $orden->cargo_diagnostico > 0;
+
+        $orden->update([
+            'estado' => OrdenServicio::LISTA_DEVOLUCION,
+            'sin_reparar' => true,
+            'motivo_sin_reparar' => $motivo,
+            'lista_devolucion_en' => now(),
+            'siguiente_paso' => null,
+            'actualizada_cliente_en' => now(),
+        ] + ($conCargo ? [] : ['sin_cargos' => true, 'motivo_sin_cargos' => 'Se devuelve sin reparar y no se acordó cargo de diagnóstico.']));
+
+        $this->evento($orden, null, 'devolucion_sin_reparar', null, null,
+            'Te devolveremos tu equipo sin reparar.'.($conCargo ? '' : ' Este servicio no tiene cargos para ti.'), true);
     }
 
     /* -------------------------------- Apoyos -------------------------------- */

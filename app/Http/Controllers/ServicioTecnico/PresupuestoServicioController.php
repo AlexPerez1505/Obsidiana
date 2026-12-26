@@ -119,7 +119,9 @@ class PresupuestoServicioController extends Controller
 
         $this->presupuestos->decidir($presupuesto, $d['decision'], $d, $request->user(), $request->file('evidencia'), $request->ip(), $request->userAgent());
 
-        return back()->with('status', 'Se registró la decisión del cliente con su evidencia.');
+        return back()->with('status', $orden->fresh()->sin_reparar
+            ? 'Se registró que el cliente no aprobó. El proceso terminó: solo falta devolver el equipo.'
+            : 'Se registró la decisión del cliente con su evidencia.');
     }
 
     public function pdf(Request $request, OrdenServicio $orden, PresupuestoServicio $presupuesto)

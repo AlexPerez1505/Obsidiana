@@ -5,10 +5,10 @@
     use App\Models\PresupuestoConcepto as PC;
     use App\Models\PresupuestoDecision as PD;
     $lista = $o->presupuestos->sortByDesc('id');
-    $puedePresupuestar = $user->can('st.presupuestar');
+    $puedePresupuestar = $user->can('st.presupuestar') && ! $o->sin_reparar;
     $hayBorradorBase = $lista->contains(fn ($p) => $p->tipo === 'base' && $p->editable());
     $hayBorradorAmp = $lista->contains(fn ($p) => $p->tipo === 'ampliacion' && $p->editable());
-    $puedeBase = $puedePresupuestar && ! $hayBorradorBase && in_array($o->estado, [OSp::DIAGNOSTICO_PUBLICADO, OSp::ESPERANDO_DECISION, OSp::RECHAZADA], true);
+    $puedeBase = $puedePresupuestar && ! $hayBorradorBase && in_array($o->estado, [OSp::DIAGNOSTICO_PUBLICADO, OSp::ESPERANDO_DECISION], true);
     $puedeAmp = $puedePresupuestar && ! $hayBorradorAmp && in_array($o->estado, [OSp::EN_REPARACION, OSp::ESPERA_REFACCION], true);
     $mostrar = $lista->isNotEmpty() || $puedeBase;
     $money = fn ($n) => '$'.number_format((float) $n, 2);
@@ -164,7 +164,7 @@
                     <p class="st-sub" style="margin:0;">Úsalo cuando el cliente autorizó por otro canal. Queda en la bitácora con tu nombre y la evidencia.</p>
                     <div class="et-opciones">
                         <label class="et-opcion"><input type="radio" name="decision" value="aprobado" required><span><b>Aprobó</b><small>{{ $money($p->total) }}</small></span></label>
-                        <label class="et-opcion"><input type="radio" name="decision" value="rechazado"><span><b>Rechazó</b><small>Se prepara la devolución</small></span></label>
+                        <label class="et-opcion"><input type="radio" name="decision" value="rechazado"><span><b>Rechazó</b><small>{{ $p->esAmpliacion() ? 'Sigue solo lo ya autorizado' : 'Termina el proceso; solo se devuelve' }}</small></span></label>
                     </div>
                     <input type="text" name="nombre" maxlength="160" required placeholder="Quién autorizó (nombre del cliente)" value="{{ $o->contacto?->nombre }}">
                     <select name="canal" required>

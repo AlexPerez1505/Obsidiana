@@ -60,9 +60,9 @@ class OrdenServicioCliente extends Notification
         }
 
         if ($this->tipo === 'lista') {
-            return $m->subject('Tu equipo está listo · '.$o->folio.' · '.$o->equipoTexto())
+            return $m->subject(($o->sin_reparar ? 'Devolución de tu equipo · ' : 'Tu equipo está listo · ').$o->folio.' · '.$o->equipoTexto())
                 ->line($o->sin_reparar
-                    ? 'Tu '.$o->equipoTexto().' está listo para devolverse sin reparar, como lo decidiste.'
+                    ? (filled($o->motivo_cancelacion) ? 'Se canceló la orden de servicio' : 'Registramos que no se aprobó la reparación').' de tu '.$o->equipoTexto().'. Te lo devolveremos sin reparar.'
                     : 'Tu '.$o->equipoTexto().' pasó las pruebas finales y está listo para entregarse.')
                 ->line('Nos pondremos en contacto para coordinar la entrega.')
                 ->action('Ver el seguimiento', $o->urlCliente())
