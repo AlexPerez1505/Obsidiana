@@ -5,6 +5,8 @@
     $enReparacion = in_array($o->estado, [OSr::EN_REPARACION, OSr::ESPERA_REFACCION, OSr::AMPLIACION_PENDIENTE], true);
     $mostrarRep = $enReparacion || $o->trabajos->isNotEmpty() || in_array($o->estado, [OSr::APROBADA, OSr::EN_VALIDACION], true);
     $editaRep = $esIngeniero && $enReparacion;
+    // Ya no se está reparando: lo hecho queda plegado.
+    $repHecha = ! $enReparacion && $o->estado !== OSr::APROBADA;
     $ultimaVal = $o->validaciones->first();
     $evRep = $o->evidencias->where('etapa', 'reparacion');
 @endphp
@@ -47,6 +49,7 @@
         </div>
     @endif
 
+    @if ($repHecha)<details class="st-plegado"><summary>Ver trabajos y evidencia</summary>@endif
     @if ($o->trabajos->isNotEmpty())
         <table class="st-tabla" style="margin-bottom:12px;">
             <thead><tr><th>Tipo</th><th>Descripción</th><th style="text-align:right;">Cant.</th><th>Quién</th><th></th></tr></thead>
@@ -107,9 +110,10 @@
         @php $grupo = $evRep->where('momento', $k); @endphp
         @if ($grupo->isNotEmpty())
             <span class="st-etq" style="display:block; margin-top:12px;">{{ $t }}</span>
-            @include('structure.servicio_tecnico._galeria', ['lista' => $grupo, 'editable' => $esIngeniero || $user->can('st.asignar')])
+            @include('structure.servicio_tecnico._galeria', ['lista' => $grupo, 'editable' => $editaRep || $user->can('st.asignar')])
         @endif
     @endforeach
+    @if ($repHecha)</details>@endif
 
     @if ($esIngeniero && $o->estado === OSr::EN_REPARACION)
         <div class="st-acciones" style="margin:16px 0 0;">

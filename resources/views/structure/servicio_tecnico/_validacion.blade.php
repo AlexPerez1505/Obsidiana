@@ -69,6 +69,7 @@
     @endif
 
     {{-- Historial --}}
+    @if (! $enValidacion)<details class="st-plegado"><summary>Ver pruebas de salida</summary>@endif
     @foreach ($o->validaciones as $v)
         <div class="ps" style="margin-top:12px;">
             <div class="ps-cab">
@@ -89,6 +90,7 @@
             @if ($v->observaciones)<p class="st-texto" style="margin-top:8px;">{{ $v->observaciones }}</p>@endif
         </div>
     @endforeach
+    @if (! $enValidacion)</details>@endif
 </x-ui.card>
 
 <style>

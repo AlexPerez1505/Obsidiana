@@ -88,7 +88,7 @@ class ProcesoController extends Controller
      */
     public function show(PiezaProceso $paso): PiezaProcesoResource
     {
-        abort_unless(ColasDeProcesos::leToca(request()->user(), $paso), 403, 'Este proceso no está asignado a ti.');
+        abort_unless(ColasDeProcesos::puedeVer(request()->user(), $paso), 403, 'Este proceso no está asignado a ti.');
         $paso->load(['pieza.producto', 'pieza.procesos', 'pieza.entrada', 'responsable', 'cerradoPor']);
 
         return (new PiezaProcesoResource($paso))->additional([

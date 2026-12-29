@@ -132,12 +132,14 @@ class ProcesoController extends Controller
     /** La pantalla de trabajo de una pieza en un proceso. */
     public function show(Request $request, PiezaProceso $paso): View
     {
-        abort_unless(ColasDeProcesos::leToca(auth()->user(), $paso), 403, 'Este proceso no está asignado a ti.');
+        abort_unless(ColasDeProcesos::puedeVer(auth()->user(), $paso), 403, 'Este proceso no está asignado a ti.');
         $paso->load(['pieza.producto', 'pieza.procesos', 'pieza.entrada', 'responsable', 'cerradoPor', 'avances.autor', 'refacciones.autor']);
 
         return view('structure.gestion_Inventario.procesos.show', [
             'paso' => $paso,
             'pieza' => $paso->pieza,
+            // Con «ver todos» se puede abrir lo de otra persona, pero solo para consultar.
+            'leToca' => ColasDeProcesos::leToca(auth()->user(), $paso),
             'checklist' => ChecklistProceso::para($paso),
             'siguientes' => $paso->pieza->procesos
                 ->where('estado', 'pendiente')

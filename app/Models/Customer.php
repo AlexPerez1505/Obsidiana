@@ -11,6 +11,9 @@ use Illuminate\Validation\Rule;
 
 class Customer extends Model
 {
+    /** Quien no lo tiene, solo ve los clientes que él mismo registró. El administrador siempre lo tiene. */
+    public const PERMISO_VER_TODOS = 'clientes.ver_todos';
+
     /**
      * Solo los clientes que este usuario puede ver.
      *
@@ -21,7 +24,7 @@ class Customer extends Model
      */
     public function scopeVisiblesPara(Builder $query, User $user): Builder
     {
-        if ($user->isAdmin()) {
+        if ($user->can(self::PERMISO_VER_TODOS)) {
             return $query;
         }
 
@@ -31,14 +34,14 @@ class Customer extends Model
     /** ¿Este cliente en particular le aparece a este usuario? */
     public function visiblePara(User $user): bool
     {
-        return $user->isAdmin() || (int) $this->asesor_id === (int) $user->id;
+        return $user->can(self::PERMISO_VER_TODOS) || (int) $this->asesor_id === (int) $user->id;
     }
 
     public static function reglaVisiblePara(User $user): Exists
     {
         $rule = Rule::exists('clientes', 'id');
 
-        if (! $user->isAdmin()) {
+        if (! $user->can(self::PERMISO_VER_TODOS)) {
             $rule->where('asesor_id', $user->id);
         }
 

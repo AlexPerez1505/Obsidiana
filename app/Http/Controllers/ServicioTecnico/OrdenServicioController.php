@@ -486,7 +486,7 @@ class OrdenServicioController extends Controller
         $this->visible($request, $orden);
         $d = $request->validate(['motivo' => ['required', 'string', 'min:5', 'max:1000']], ['motivo.required' => 'Escribe por qué se cancela.']);
 
-        $this->ordenes->cancelar($orden, $d['motivo'], $request->user());
+        $this->ordenes->cancelar($orden, $d['motivo'], $request->user(), $request->boolean('regresar_refacciones'));
 
         return back()->with('status', 'Se canceló la orden. El proceso terminó: solo falta devolver el equipo.');
     }

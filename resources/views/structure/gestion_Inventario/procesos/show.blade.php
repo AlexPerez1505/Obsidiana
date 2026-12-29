@@ -6,7 +6,8 @@
     $enCurso = $paso->estado === 'en_curso';
     // Se puede ir guardando avance mientras el paso no se cierre; si nadie
     // la había tomado, quien guarda el primer avance la toma.
-    $abierto = in_array($paso->estado, ['pendiente', 'en_curso'], true);
+    // De otra persona solo se consulta: sin botones ni campos que editar.
+    $abierto = $leToca && in_array($paso->estado, ['pendiente', 'en_curso'], true);
     // Lo contestado en avances anteriores se queda marcado.
     $borrador = $paso->checklist_salida ?? [];
     // Lo de hoy que se fue guardando solo (nota y fotos) y aún no va a la bitácora.
@@ -241,8 +242,12 @@
             <p class="pv-porque"><b>Llegó aquí por:</b> {{ $paso->motivo }}</p>
         @endif
 
+        @unless ($leToca)
+            <p class="pv-porque"><b>Solo consulta.</b> Este proceso {{ $paso->responsable ? 'es de '.$paso->responsable->name : 'todavía no está asignado' }}: puedes ver cómo va, pero no modificarlo.</p>
+        @endunless
+
         {{-- Todavía no la toma nadie --}}
-        @unless ($enCurso)
+        @unless ($enCurso || ! $leToca)
             <div class="pv-tomar">
                 <p>
                     <b>Nadie la está trabajando.</b>
@@ -261,15 +266,15 @@
         <div class="pv-trabajo">
             {{-- ===================== La verificación ===================== --}}
             <form method="POST" action="{{ route('inventory.procesos.terminar', $paso) }}"
-                  enctype="multipart/form-data" id="form-cierre" class="pv-form" data-live="off" @disabled(! $enCurso)>
+                  enctype="multipart/form-data" id="form-cierre" class="pv-form" data-live="off" @if (! $leToca) style="display:block; grid-column:1 / -1;" @endif @disabled(! $enCurso)>
                 @csrf
 
                 <x-ui.card>
                     <div class="pv-sec-cab">
                         <x-ui.section-title style="margin:0;">Verificación de salida</x-ui.section-title>
                         <p class="cs-avance">
-                            <b data-cs-si>0</b> de {{ $totalPuntos }} verificados
-                            · <b data-cs-no>0</b> siguen mal
+                            <b data-cs-si>{{ collect($borrador)->where('r', 'si')->count() }}</b> de {{ $totalPuntos }} verificados
+                            · <b data-cs-no>{{ collect($borrador)->where('r', 'no')->count() }}</b> siguen mal
                         </p>
                     </div>
                     <p class="campo-nota pv-sec-nota">
@@ -307,6 +312,7 @@
 
                 {{-- Lo de hoy y los botones van juntos en la segunda columna:
                      se sube la foto y el botón de guardar queda justo abajo. --}}
+                @if ($leToca)
                 <div class="pv-der">
                     {{-- ===================== Avance de hoy =====================
                          Un proceso se trabaja por partes: cada día se guarda lo
@@ -387,6 +393,7 @@
                         </div>
                     </x-ui.card>
                 </div>
+                @endif
             </form>
 
             {{-- ===================== Refacciones =====================
@@ -395,7 +402,9 @@
             @if ($abierto || $paso->refacciones->isNotEmpty())
                 <x-ui.card id="refacciones" style="margin-top:18px;">
                     <x-ui.section-title style="margin:0 0 4px;">Refacciones</x-ui.section-title>
-                    <p class="campo-nota pv-sec-nota">Toma lo que necesites del inventario o pide lo que falte; no hace falta esperar autorización.</p>
+                    @if ($abierto)
+                        <p class="campo-nota pv-sec-nota">Toma lo que necesites del inventario o pide lo que falte; no hace falta esperar autorización.</p>
+                    @endif
 
                     @if ($paso->refacciones->isNotEmpty())
                         <div class="pv-refs">
@@ -413,7 +422,7 @@
                                         </span>
                                     </div>
                                     <div class="pv-ref-acc">
-                                        @if ($ref->origen === 'comprar' && ! $ref->llego_en)
+                                        @if ($leToca && $ref->origen === 'comprar' && ! $ref->llego_en)
                                             <form method="POST" action="{{ route('gestion.servicios.refacciones.llego', ['tipo' => 'proceso', 'id' => $ref->id]) }}">@csrf
                                                 <button type="submit" class="btn btn--ghost pv-ref-btn">Ya llegó</button></form>
                                         @endif
@@ -539,7 +548,7 @@
                 </p>
             </x-ui.card>
 
-            @if ($enCurso)
+            @if ($enCurso && $leToca)
                 <x-ui.card>
                     <x-ui.section-title style="margin:0 0 6px;">¿No hacía falta?</x-ui.section-title>
                     <p class="campo-nota" style="margin:0 0 10px;">
@@ -564,6 +573,7 @@
 
     @include('partials.galeria')
 
+    @if ($leToca)
     @include('structure.gestion_Inventario._subir_fotos')
 
     @push('scripts')
@@ -829,4 +839,5 @@
         });
         </script>
     @endpush
+    @endif
 @endsection

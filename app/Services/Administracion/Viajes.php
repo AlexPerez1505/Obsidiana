@@ -23,12 +23,12 @@ class Viajes
         Trip::STATUS_COMPLETED => 'Finalizado',
     ];
 
-    /** El administrador ve todos; los demás, solo los suyos. */
+    /** El administrador y quien tiene `viaticos.ver_todos` ven todos; los demás, solo los suyos. */
     public function visiblesPara(User $user): Builder
     {
         $query = Trip::query()->latest('started_at')->latest('id');
 
-        if (! Administrador::pleno($user)) {
+        if (! Administrador::pleno($user) && ! $user->can('viaticos.ver_todos')) {
             $query->where('user_id', $user->id);
         }
 
@@ -37,7 +37,7 @@ class Viajes
 
     public function puedeVer(Trip $trip, ?User $user): bool
     {
-        return $user && (Administrador::pleno($user) || (int) $trip->user_id === (int) $user->id);
+        return $user && (Administrador::pleno($user) || $user->can('viaticos.ver_todos') || (int) $trip->user_id === (int) $user->id);
     }
 
     public function iniciar(array $data, User $quien): Trip

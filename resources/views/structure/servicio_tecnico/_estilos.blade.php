@@ -111,4 +111,6 @@
     [data-dv][hidden] { display:none !important; }
     .st-sec-cab { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
     .st-sec-cab h3 { margin:0; font-size:15px; }
+    .st-plegado > summary { cursor:pointer; font-size:13px; font-weight:600; color:var(--primary); width:max-content; max-width:100%; }
+    .st-plegado[open] > summary { margin-bottom:12px; }
 </style>

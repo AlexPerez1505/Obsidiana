@@ -39,7 +39,13 @@
     @endif
 
     @foreach ($lista as $p)
-        @php $dec = $p->decisiones->first(); @endphp
+        @php
+            $dec = $p->decisiones->first();
+            $cambiable = $p->estado === PS::APROBADO && ! $p->esAmpliacion() && $o->cancelable() && $user->can('st.registrar_decision');
+            $puedeCambiar = $cambiable && $puedePresupuestar && in_array($o->estado, OSp::REPRESUPUESTABLES, true);
+            // Ya respondido o sustituido: los conceptos quedan plegados.
+            $plegarConceptos = ! in_array($p->estado, [PS::BORRADOR, PS::ENVIADO, PS::VENCIDO], true);
+        @endphp
         <div class="ps" id="presupuesto-{{ $p->id }}">
             <div class="ps-cab">
                 <div>
@@ -59,21 +65,28 @@
                               data-confirm="{{ $p->folio }} regresa a borrador para que corrijas todo (conceptos, precios, envío, IVA, vigencia y condiciones). Mientras tanto el cliente no podrá responderlo; al guardarlo y enviarlo le llega de nuevo."
                               data-confirm-title="Editar presupuesto" data-confirm-ok="Editar">
                             @csrf
-                            <button type="submit" class="btn btn--ghost" style="font-size:12.5px;">Editar</button>
+                            <button type="submit" class="btn btn--ghost" style="font-size:12.5px;">Editar presupuesto</button>
                         </form>
                     @endif
                     @if ($p->respondible() && $user->can('st.registrar_decision'))
                         <button type="button" class="btn btn--ghost" style="font-size:12.5px;" data-abrir="dlgDecision{{ $p->id }}">Registrar decisión</button>
+                    @endif
+                    @if ($puedeCambiar)
+                        <button type="button" class="btn btn--ghost" style="font-size:12.5px;" data-abrir="dlgCambiar{{ $p->id }}" data-accion="editar">Editar presupuesto</button>
+                    @endif
+                    @if ($cambiable)
+                        <button type="button" class="btn btn--ghost" style="font-size:12.5px;" data-abrir="dlgCambiar{{ $p->id }}" data-accion="cancelar">Ya no quiere la reparación</button>
                     @endif
                 </div>
             </div>
 
             @if ($dec)
                 <div class="st-siguiente" style="border-left-color:{{ $dec->decision === 'aprobado' ? 'var(--green)' : 'var(--danger)' }}; margin-top:10px;">
-                    <b>{{ $dec->decision === 'aprobado' ? 'Aprobado' : 'Rechazado' }} por {{ $dec->nombre }} · {{ $dec->created_at?->format('d/m/Y H:i') }}</b>
+                    <b>{{ $dec->decisionLabel() }} por {{ $dec->nombre }} · {{ $dec->created_at?->format('d/m/Y H:i') }}</b>
                     {{ $dec->canalLabel() }}{{ $dec->capturista ? ' · registrado por '.$dec->capturista->name : '' }}
                     @if ($dec->motivo)<br>Motivo: {{ $dec->motivo }}@endif
                     @if ($dec->evidencia_path)<br><a href="{{ route('st.decisiones.evidencia', [$o, $dec]) }}" target="_blank" rel="noopener">Ver evidencia</a>@endif
+                    @foreach ($p->decisiones->skip(1) as $antes)<br><span class="st-sub">Antes: {{ mb_strtolower($antes->decisionLabel()) }} por {{ $antes->nombre }} · {{ $antes->created_at?->format('d/m/Y H:i') }}@if ($antes->evidencia_path) · <a href="{{ route('st.decisiones.evidencia', [$o, $antes]) }}" target="_blank" rel="noopener">evidencia</a>@endif</span>@endforeach
                 </div>
             @endif
 
@@ -135,6 +148,7 @@
                 <form method="POST" action="{{ route('st.presupuestos.descartar', [$o, $p]) }}" id="psDescartar{{ $p->id }}" hidden
                       data-confirm="Se descarta el borrador {{ $p->folio }}. No lo ha visto el cliente." data-confirm-title="Descartar borrador" data-confirm-ok="Descartar" data-confirm-danger>@csrf</form>
             @else
+                @if ($plegarConceptos)<details class="st-plegado" style="margin-top:10px;"><summary>Ver conceptos</summary>@endif
                 <table class="st-tabla" style="margin-top:10px;">
                     <thead><tr><th>Concepto</th><th>Descripción</th><th style="text-align:right;">Cant.</th><th style="text-align:right;">Precio</th>
                         @if ($verCostos)<th style="text-align:right;">Costo</th>@endif<th style="text-align:right;">Importe</th></tr></thead>
@@ -150,31 +164,64 @@
                             <td style="text-align:right;"><b>{{ $money($p->total) }}</b></td></tr>
                     </tbody>
                 </table>
+                @if ($plegarConceptos)</details>@endif
                 @if ($p->estado === PS::VENCIDO)
                     <p class="st-sub" style="margin:8px 0 0;">Venció sin respuesta. Haz una versión nueva para que el cliente pueda decidir.</p>
                 @endif
             @endif
         </div>
 
-        @if ($p->respondible() && $user->can('st.registrar_decision'))
-            <dialog class="st-dialog" id="dlgDecision{{ $p->id }}">
-                <form method="POST" action="{{ route('st.presupuestos.decision', [$o, $p]) }}" enctype="multipart/form-data">
+        @if ($cambiable)
+            <dialog class="st-dialog" id="dlgCambiar{{ $p->id }}">
+                <form method="POST" action="{{ route('st.presupuestos.cambiar_decision', [$o, $p]) }}" enctype="multipart/form-data">
                     @csrf
-                    <h3>Registrar decisión · {{ $p->folio }}</h3>
-                    <p class="st-sub" style="margin:0;">Úsalo cuando el cliente autorizó por otro canal. Queda en la bitácora con tu nombre y la evidencia.</p>
+                    <h3>El cliente cambió de opinión · {{ $p->folio }}</h3>
+                    <p class="st-sub" style="margin:0;">Ya lo había aprobado. La aprobación queda en el historial.</p>
                     <div class="et-opciones">
-                        <label class="et-opcion"><input type="radio" name="decision" value="aprobado" required><span><b>Aprobó</b><small>{{ $money($p->total) }}</small></span></label>
-                        <label class="et-opcion"><input type="radio" name="decision" value="rechazado"><span><b>Rechazó</b><small>{{ $p->esAmpliacion() ? 'Sigue solo lo ya autorizado' : 'Termina el proceso; solo se devuelve' }}</small></span></label>
+                        @if ($puedeCambiar)
+                            <label class="et-opcion"><input type="radio" name="accion" value="editar" required><span><b>Editar presupuesto</b><small>Quiere cambios: se corrige y lo vuelve a aprobar</small></span></label>
+                        @endif
+                        <label class="et-opcion"><input type="radio" name="accion" value="cancelar" required><span><b>Cancelar reparación</b><small>Ya no la quiere: termina y solo se devuelve</small></span></label>
                     </div>
-                    <input type="text" name="nombre" maxlength="160" required placeholder="Quién autorizó (nombre del cliente)" value="{{ $o->contacto?->nombre }}">
-                    <select name="canal" required>
+                    <div><label class="st-etq" for="psPidio{{ $p->id }}">Quién lo pidió</label><input type="text" id="psPidio{{ $p->id }}" name="nombre" maxlength="160" required placeholder="Nombre del doctor o de quien respondió" value="{{ $o->contacto?->nombre ?: ($o->customer ? $o->clienteTexto() : '') }}"></div>
+                    <select name="canal" required data-canal-evidencia="{{ implode(',', PD::CON_EVIDENCIA) }}">
                         @foreach (PD::CANALES as $k => $t)
                             @continue($k === 'portal')
                             <option value="{{ $k }}">{{ $t }}</option>
                         @endforeach
                     </select>
-                    <textarea data-no-mayus name="motivo" rows="2" maxlength="2000" placeholder="Motivo (obligatorio si rechazó)"></textarea>
-                    <div><span class="st-etq">Evidencia (captura, correo o nota de la llamada)</span><input type="file" name="evidencia" required accept="image/*,application/pdf,.eml,.msg,.txt"></div>
+                    <textarea data-no-mayus name="motivo" rows="2" minlength="5" maxlength="1000" required placeholder="Motivo (lo ve el cliente)"></textarea>
+                    <div data-evidencia hidden><span class="st-etq">Captura del mensaje o correo (opcional)</span><input type="file" name="evidencia" disabled accept="image/*,application/pdf,.eml,.msg,.txt"></div>
+                    @if ($o->refaccionesDeInventario()->isNotEmpty())
+                        <label class="rc-check"><input type="checkbox" name="regresar_refacciones" value="1" checked> Si se cancela, regresar al inventario: {{ $o->refaccionesDeInventario()->map(fn ($t) => (int) $t->cantidad.' × '.$t->descripcion)->implode(', ') }}. Desmárcalo si se quedó instalado.</label>
+                    @endif
+                    <div class="st-dialog-acc">
+                        <button type="button" class="btn btn--ghost" data-cerrar>Volver</button>
+                        <button type="submit" class="btn">Guardar</button>
+                    </div>
+                </form>
+            </dialog>
+        @endif
+
+        @if ($p->respondible() && $user->can('st.registrar_decision'))
+            <dialog class="st-dialog" id="dlgDecision{{ $p->id }}">
+                <form method="POST" action="{{ route('st.presupuestos.decision', [$o, $p]) }}" enctype="multipart/form-data">
+                    @csrf
+                    <h3>Registrar decisión · {{ $p->folio }}</h3>
+                    <p class="st-sub" style="margin:0;">Úsalo cuando el cliente autorizó por otro canal. Queda en la bitácora con tu nombre.</p>
+                    <div class="et-opciones">
+                        <label class="et-opcion"><input type="radio" name="decision" value="aprobado" required><span><b>Aprobó</b><small>{{ $money($p->total) }}</small></span></label>
+                        <label class="et-opcion"><input type="radio" name="decision" value="rechazado"><span><b>Rechazó</b><small>{{ $p->esAmpliacion() ? 'Sigue solo lo ya autorizado' : 'Termina el proceso; solo se devuelve' }}</small></span></label>
+                    </div>
+                    <div><label class="st-etq" for="psQuien{{ $p->id }}">Quién respondió</label><input type="text" id="psQuien{{ $p->id }}" name="nombre" maxlength="160" required placeholder="Nombre del doctor o de quien respondió" value="{{ $o->contacto?->nombre ?: ($o->customer ? $o->clienteTexto() : '') }}"></div>
+                    <select name="canal" required data-canal-evidencia="{{ implode(',', PD::CON_EVIDENCIA) }}">
+                        @foreach (PD::CANALES as $k => $t)
+                            @continue($k === 'portal')
+                            <option value="{{ $k }}">{{ $t }}</option>
+                        @endforeach
+                    </select>
+                    <textarea data-no-mayus name="motivo" rows="2" maxlength="2000" placeholder="Comentario (obligatorio si rechazó)"></textarea>
+                    <div data-evidencia hidden><span class="st-etq">Captura del mensaje o correo (opcional)</span><input type="file" name="evidencia" disabled accept="image/*,application/pdf,.eml,.msg,.txt"></div>
                     <div class="st-dialog-acc">
                         <button type="button" class="btn btn--ghost" data-cerrar>Cancelar</button>
                         <button type="submit" class="btn">Registrar</button>
@@ -276,3 +323,18 @@
 </script>
 @endpush
 @endif
+
+<script>
+    // De una llamada o en persona no hay archivo que subir: solo se ofrece (opcional) por WhatsApp o correo.
+    if (!window.psCanalListo) {
+        window.psCanalListo = true;
+        document.addEventListener('change', function (e) {
+            var canal = e.target.closest && e.target.closest('[data-canal-evidencia]');
+            if (!canal) return;
+            var caja = canal.form.querySelector('[data-evidencia]');
+            var pide = canal.dataset.canalEvidencia.split(',').indexOf(canal.value) !== -1;
+            caja.hidden = !pide;
+            caja.querySelector('input').disabled = !pide;
+        });
+    }
+</script>

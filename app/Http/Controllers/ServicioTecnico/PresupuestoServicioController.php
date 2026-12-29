@@ -110,18 +110,42 @@ class PresupuestoServicioController extends Controller
             'nombre' => ['required', 'string', 'max:160'],
             'canal' => ['required', Rule::in(array_keys(array_diff_key(PresupuestoDecision::CANALES, ['portal' => 1])))],
             'motivo' => ['nullable', 'string', 'max:2000', 'required_if:decision,rechazado'],
-            'evidencia' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,heic,pdf,eml,msg,txt', 'max:15360'],
+            'evidencia' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,heic,pdf,eml,msg,txt', 'max:15360'],
         ], [
             'nombre.required' => 'Escribe quién autorizó del lado del cliente.',
             'motivo.required_if' => 'Escribe el motivo del rechazo.',
-            'evidencia.required' => 'Adjunta la evidencia (captura, correo o nota de la llamada).',
         ]);
 
         $this->presupuestos->decidir($presupuesto, $d['decision'], $d, $request->user(), $request->file('evidencia'), $request->ip(), $request->userAgent());
 
         return back()->with('status', $orden->fresh()->sin_reparar
             ? 'Se registró que el cliente no aprobó. El proceso terminó: solo falta devolver el equipo.'
-            : 'Se registró la decisión del cliente con su evidencia.');
+            : 'Se registró la decisión del cliente.');
+    }
+
+    /** Había aprobado y cambió de opinión: editar el presupuesto o cancelar la reparación. */
+    public function cambiarDecision(Request $request, OrdenServicio $orden, PresupuestoServicio $presupuesto): RedirectResponse
+    {
+        $this->dePresupuesto($request, $orden, $presupuesto);
+        $d = $request->validate([
+            'accion' => ['required', Rule::in(['editar', 'cancelar'])],
+            'nombre' => ['required', 'string', 'max:160'],
+            'canal' => ['required', Rule::in(array_keys(array_diff_key(PresupuestoDecision::CANALES, ['portal' => 1])))],
+            'motivo' => ['required', 'string', 'min:5', 'max:1000'],
+            'evidencia' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,heic,pdf,eml,msg,txt', 'max:15360'],
+            'regresar_refacciones' => ['nullable', 'boolean'],
+        ], [
+            'accion.required' => 'Elige qué quiere el cliente.',
+            'nombre.required' => 'Escribe quién lo pidió del lado del cliente.',
+            'motivo.required' => 'Escribe el motivo.',
+        ]);
+        abort_if($d['accion'] === 'editar' && ! $request->user()->can('st.presupuestar'), 403);
+
+        $p = $this->presupuestos->cambiarDecision($presupuesto, $d['accion'], $d, $request->user(), $request->file('evidencia'));
+
+        return $d['accion'] === 'editar'
+            ? redirect()->to(route('st.show', $orden).'#presupuesto-'.$p->id)->with('status', 'Se abrió '.$p->folio.' con los mismos conceptos: corrígelo y envíalo para que el cliente lo apruebe.')
+            : back()->with('status', 'Se registró que el cliente ya no quiso la reparación. El proceso terminó: solo falta devolver el equipo.');
     }
 
     public function pdf(Request $request, OrdenServicio $orden, PresupuestoServicio $presupuesto)

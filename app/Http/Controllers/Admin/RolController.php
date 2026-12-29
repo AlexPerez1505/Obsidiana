@@ -87,7 +87,7 @@ class RolController extends Controller
         abort_unless($role->users()->where('users.id', $user->id)->exists(), 404, 'Esa cuenta no tiene este rol.');
         abort_if($user->isAdmin(), 403, 'El administrador siempre tiene todo; no hay nada que ajustar.');
 
-        $delRol = $role->permissions->pluck('name');
+        $delRol = $this->roles->delRol($user);
         $otorgados = $user->permissions()->wherePivot('concedido', true)->pluck('name');
         $quitados = $user->permissions()->wherePivot('concedido', false)->pluck('name');
         $activos = $delRol->merge($otorgados)->diff($quitados)->unique()->values()->all();
@@ -115,29 +115,8 @@ class RolController extends Controller
             'permisos.*' => ['string'],
         ]);
 
-        $catalogo = collect(CatalogoPermisos::grupos())->flatMap(fn ($g) => array_keys($g['permisos']))->all();
-        $deseados = array_intersect($data['permisos'] ?? [], $catalogo);
-
-        $delRol = $role->permissions->pluck('name')->all();
-        $ids = \Illuminate\Support\Facades\DB::table('permissions')->whereIn('name', $catalogo)->pluck('id', 'name');
-
-        \Illuminate\Support\Facades\DB::transaction(function () use ($user, $ids, $delRol, $deseados) {
-            $ahora = now();
-            foreach ($ids as $nombre => $id) {
-                $activo = in_array($nombre, $deseados, true);
-                $heredado = in_array($nombre, $delRol, true);
-
-                if ($activo === $heredado) {
-                    \Illuminate\Support\Facades\DB::table('permission_user')
-                        ->where('user_id', $user->id)->where('permission_id', $id)->delete();
-                    continue;
-                }
-                \Illuminate\Support\Facades\DB::table('permission_user')->updateOrInsert(
-                    ['user_id' => $user->id, 'permission_id' => $id],
-                    ['concedido' => $activo, 'updated_at' => $ahora, 'created_at' => $ahora]
-                );
-            }
-        });
+        // Se compara contra todos sus roles activos, no solo contra este.
+        $this->roles->ajustarUsuario($user, $data['permisos'] ?? []);
 
         return redirect()->route('configuracion.roles.usuario.edit', [$role, $user])
             ->with('status', 'Permisos individuales de '.$user->name.' actualizados.');

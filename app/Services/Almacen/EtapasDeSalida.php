@@ -531,16 +531,14 @@ class EtapasDeSalida
     }
 
     /**
-     * Avisa del avance al asesor de la venta, a los administradores y, si
+     * Avisa del avance al asesor de la venta y a quien asignó la etapa y, si
      * terminó una etapa, a quien tiene la siguiente ("ya te toca").
      */
     private function avisarAvance(OrdenSalidaEtapa $etapa, string $accion, User $quien): void
     {
         $orden = $etapa->orden;
-        $destinatarios = User::query()->where('status', User::STATUS_APPROVED)->get()
-            ->filter(fn (User $u) => $u->isAdmin())
-            ->push($orden->venta?->seller)
-            ->filter()
+        $destinatarios = collect([$orden->venta?->seller, $etapa->asignadaPor])
+            ->filter(fn (?User $u) => $u?->isApproved())
             ->unique('id')
             ->reject(fn (User $u) => $u->id === $quien->id);
 

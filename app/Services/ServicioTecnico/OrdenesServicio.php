@@ -15,6 +15,8 @@ use App\Models\User;
 use App\Notifications\OrdenServicioAsignada;
 use App\Notifications\OrdenServicioAviso;
 use App\Notifications\OrdenServicioCliente;
+use App\Services\Almacen\TomaDeRefacciones;
+use App\Support\Destinatarios;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -443,7 +445,7 @@ class OrdenesServicio
         });
 
         $this->avisarCliente($orden, 'diagnostico');
-        $this->avisarEquipo($orden, 'st.asignar', 'Diagnóstico publicado · '.$orden->folio,
+        $this->avisarEncargado($orden, 'st.presupuestar', 'Diagnóstico publicado · '.$orden->folio,
             $quien->name.' publicó el diagnóstico de '.$orden->equipoTexto().'. Sigue el presupuesto.', $quien);
 
         return $orden->fresh();
@@ -501,9 +503,9 @@ class OrdenesServicio
     /* ------------------------------- Cancelar ------------------------------- */
 
     /** Cancela la orden: el proceso termina ahí y el equipo queda solo por devolver. */
-    public function cancelar(OrdenServicio $orden, string $motivo, User $quien): OrdenServicio
+    public function cancelar(OrdenServicio $orden, string $motivo, User $quien, bool $regresarRefacciones = false): OrdenServicio
     {
-        DB::transaction(function () use ($orden, $motivo, $quien) {
+        DB::transaction(function () use ($orden, $motivo, $quien, $regresarRefacciones) {
             // Presupuestos antes que la orden: el mismo orden de candados que al decidir.
             $orden->presupuestos()->lockForUpdate()->get();
             $de = OrdenServicio::query()->lockForUpdate()->findOrFail($orden->id);
@@ -511,21 +513,15 @@ class OrdenesServicio
 
             $orden->refresh();
             $orden->update(['motivo_cancelacion' => $motivo]);
-            // Lo que el cliente tenía por responder ya no se puede aprobar.
-            $orden->presupuestos()->whereIn('estado', [PresupuestoServicio::ENVIADO, PresupuestoServicio::VENCIDO])
-                ->update(['estado' => PresupuestoServicio::CANCELADO]);
             $this->evento($orden, $quien, 'cancelada', $de->estado, OrdenServicio::LISTA_DEVOLUCION, 'Se canceló la orden. Motivo: '.$motivo, true);
-            $this->terminarSinReparar($orden, $motivo);
+            $this->terminarSinReparar($orden, $motivo, $quien, $regresarRefacciones);
         });
 
         $orden->refresh();
         $titulo = 'Orden cancelada · '.$orden->folio;
         $texto = $orden->equipoTexto().': el proceso terminó, solo falta devolver el equipo. Motivo: '.Str::limit($motivo, 160);
         $this->avisarCliente($orden, 'lista');
-        $this->avisarEquipo($orden, 'st.asignar', $titulo, $texto, $quien);
-        if ($orden->ingeniero && $orden->ingeniero->id !== $quien->id && ! $orden->ingeniero->can('st.asignar')) {
-            $this->notificar($orden->ingeniero, new OrdenServicioAviso($orden, $titulo, $texto));
-        }
+        $this->avisarEncargado($orden, 'st.asignar', $titulo, $texto, $quien, ingeniero: true);
 
         return $orden;
     }
@@ -534,10 +530,25 @@ class OrdenesServicio
      * Termina el proceso sin reparar (se canceló o el cliente no aprobó):
      * lista para devolución. Si no se acordó cargo de diagnóstico queda sin
      * cargos de una vez; si se acordó, se decide cobrarlo o no al devolver.
+     * Las refacciones que salieron del inventario regresan al stock solo si
+     * quien la termina lo confirma (pueden haberse quedado instaladas).
      * Se llama dentro de la transacción de quien la termina.
      */
-    public function terminarSinReparar(OrdenServicio $orden, string $motivo): void
+    public function terminarSinReparar(OrdenServicio $orden, string $motivo, ?User $quien = null, bool $regresarRefacciones = false): void
     {
+        // Lo que el cliente tenía por responder ya no se puede aprobar.
+        $orden->presupuestos()->whereIn('estado', [PresupuestoServicio::ENVIADO, PresupuestoServicio::VENCIDO])
+            ->update(['estado' => PresupuestoServicio::CANCELADO]);
+
+        if ($regresarRefacciones) {
+            foreach ($orden->load('trabajos')->refaccionesDeInventario() as $t) {
+                app(TomaDeRefacciones::class)->devolver($t->origen, $t->refaccion_id, $t->cantidad);
+                $t->delete();
+                $this->evento($orden, $quien, 'refaccion_regresada', null, null, 'Regresó al inventario: '.(int) $t->cantidad.' × '.$t->descripcion);
+            }
+            $orden->unsetRelation('trabajos');
+        }
+
         $conCargo = $orden->acepta_cargo_diagnostico && (float) $orden->cargo_diagnostico > 0;
 
         $orden->update([
@@ -545,6 +556,8 @@ class OrdenesServicio
             'sin_reparar' => true,
             'motivo_sin_reparar' => $motivo,
             'lista_devolucion_en' => now(),
+            'espera_motivo' => null,
+            'espera_fecha_estimada' => null,
             'siguiente_paso' => null,
             'actualizada_cliente_en' => now(),
         ] + ($conCargo ? [] : ['sin_cargos' => true, 'motivo_sin_cargos' => 'Se devuelve sin reparar y no se acordó cargo de diagnóstico.']));
@@ -607,11 +620,36 @@ class OrdenesServicio
         }
     }
 
-    /** Aviso en la campana a quien tenga el permiso (menos a quien hizo la acción). */
+    /**
+     * Aviso a todo el grupo que tiene el permiso marcado (menos a quien hizo
+     * la acción). Solo para lo que todavía no tiene dueño: equipo por
+     * asignar o validación pendiente.
+     */
     public function avisarEquipo(OrdenServicio $orden, string $permiso, string $titulo, string $texto, ?User $menos = null): void
     {
-        User::query()->where('status', User::STATUS_APPROVED)->get()
-            ->filter(fn (User $u) => $u->id !== $menos?->id && $u->can($permiso))
+        Destinatarios::conPermiso($permiso)
+            ->reject(fn (User $u) => $u->id === $menos?->id)
+            ->each(fn (User $u) => $this->notificar($u, new OrdenServicioAviso($orden, $titulo, $texto)));
+    }
+
+    /**
+     * Aviso solo a quien lleva la orden: por omisión, quien la asignó. Si ya
+     * no está activo o ya no tiene el permiso, al grupo que sí lo tiene.
+     * Con $ingeniero también al ingeniero asignado, sin repetirle el aviso.
+     */
+    public function avisarEncargado(OrdenServicio $orden, string $permiso, string $titulo, string $texto, ?User $menos = null, bool $ingeniero = false, ?int $encargadoId = null): void
+    {
+        $encargado = User::find($encargadoId ?? $orden->asignaciones()->value('asignada_por'));
+        $destino = $encargado?->isApproved() && $encargado->can($permiso)
+            ? collect([$encargado])
+            : Destinatarios::conPermiso($permiso);
+
+        if ($ingeniero && $orden->ingeniero) {
+            $destino = $destino->concat([$orden->ingeniero]);
+        }
+
+        $destino->unique('id')
+            ->reject(fn (User $u) => $u->id === $menos?->id)
             ->each(fn (User $u) => $this->notificar($u, new OrdenServicioAviso($orden, $titulo, $texto)));
     }
 

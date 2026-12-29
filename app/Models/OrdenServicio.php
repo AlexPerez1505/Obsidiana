@@ -51,10 +51,14 @@ class OrdenServicio extends Model
         self::CANCELADA => ['Cancelada', 'Orden cancelada', 'plain', ''],
     ];
 
-    /** Estados desde los que se puede cancelar (antes de empezar a reparar). */
+    /** Estados desde los que se puede cancelar: hasta antes de quedar reparada y validada. */
     public const CANCELABLES = [
         self::RECIBIDA, self::ASIGNADA, self::EN_DIAGNOSTICO, self::DIAGNOSTICO_PUBLICADO, self::ESPERANDO_DECISION, self::APROBADA, self::RECHAZADA,
+        self::EN_REPARACION, self::ESPERA_REFACCION, self::AMPLIACION_PENDIENTE, self::EN_VALIDACION,
     ];
+
+    /** Aprobada y sin terminar: si el cliente pide cambios, el presupuesto se puede volver a editar. */
+    public const REPRESUPUESTABLES = [self::APROBADA, self::EN_REPARACION, self::ESPERA_REFACCION, self::AMPLIACION_PENDIENTE];
 
     /**
      * Transiciones permitidas: estado actual → estados a los que puede pasar.
@@ -67,11 +71,11 @@ class OrdenServicio extends Model
         self::EN_DIAGNOSTICO => [self::ASIGNADA, self::DIAGNOSTICO_PUBLICADO, self::LISTA_DEVOLUCION],
         self::DIAGNOSTICO_PUBLICADO => [self::ASIGNADA, self::ESPERANDO_DECISION, self::LISTA_DEVOLUCION],
         self::ESPERANDO_DECISION => [self::APROBADA, self::ESPERANDO_DECISION, self::LISTA_DEVOLUCION],
-        self::APROBADA => [self::EN_REPARACION, self::LISTA_DEVOLUCION],
+        self::APROBADA => [self::EN_REPARACION, self::DIAGNOSTICO_PUBLICADO, self::LISTA_DEVOLUCION],
         self::RECHAZADA => [self::LISTA_DEVOLUCION],
-        self::EN_REPARACION => [self::ESPERA_REFACCION, self::AMPLIACION_PENDIENTE, self::EN_VALIDACION],
-        self::ESPERA_REFACCION => [self::EN_REPARACION],
-        self::AMPLIACION_PENDIENTE => [self::EN_REPARACION],
+        self::EN_REPARACION => [self::ESPERA_REFACCION, self::AMPLIACION_PENDIENTE, self::EN_VALIDACION, self::DIAGNOSTICO_PUBLICADO, self::LISTA_DEVOLUCION],
+        self::ESPERA_REFACCION => [self::EN_REPARACION, self::DIAGNOSTICO_PUBLICADO, self::LISTA_DEVOLUCION],
+        self::AMPLIACION_PENDIENTE => [self::EN_REPARACION, self::DIAGNOSTICO_PUBLICADO, self::LISTA_DEVOLUCION],
         self::EN_VALIDACION => [self::EN_REPARACION, self::LISTA_DEVOLUCION],
         self::LISTA_DEVOLUCION => [self::ENTREGADA],
         self::ENTREGADA => [],
@@ -344,6 +348,12 @@ class OrdenServicio extends Model
     public function puedePasarA(string $estado): bool
     {
         return in_array($estado, self::TRANSICIONES[$this->estado] ?? [], true);
+    }
+
+    /** Refacciones que salieron del inventario para esta orden (al cancelar se pueden regresar). */
+    public function refaccionesDeInventario()
+    {
+        return $this->trabajos->where('tipo', 'refaccion')->where('origen', 'inventario')->whereNotNull('refaccion_id');
     }
 
     public function cancelable(): bool

@@ -69,7 +69,7 @@
 
     <div class="rot">Respuesta</div>
     @if ($dec)
-        <p style="margin:0;">{{ $dec->decision === 'aprobado' ? 'Aprobado' : 'Rechazado' }} por {{ $dec->nombre }} el {{ $dec->created_at?->format('d/m/Y H:i') }} ({{ $dec->canalLabel() }}).
+        <p style="margin:0;">{{ $dec->decisionLabel() }} por {{ $dec->nombre }} el {{ $dec->created_at?->format('d/m/Y H:i') }} ({{ $dec->canalLabel() }}).
             @if ($dec->motivo) Motivo: {{ $dec->motivo }} @endif</p>
     @else
         <p style="margin:0;">Apruébalo o recházalo desde tu liga de seguimiento:<br><span style="color:#007aff;">{{ $o->urlCliente() }}</span></p>

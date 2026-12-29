@@ -148,6 +148,7 @@ class RolesYPermisos
     {
         $deseados = self::filtrar($deseados);
         $delRol = $this->delRol($user);
+        $this->asegurarEnBase($deseados);
         $ids = Permission::whereIn('name', CatalogoPermisos::llaves())->pluck('id', 'name');
 
         $extras = $deseados->diff($delRol)->values();
@@ -185,9 +186,25 @@ class RolesYPermisos
             ->values();
     }
 
-    /** Ids en la tabla de permisos (la llena `permisos:sincronizar`). */
+    /**
+     * Ids en la tabla de permisos. La llena `permisos:sincronizar`, pero si
+     * se subió código nuevo sin correrlo, lo marcado se perdía sin avisar:
+     * por eso aquí se da de alta lo que falte.
+     */
     private function idsDe(Collection $llaves): Collection
     {
+        $this->asegurarEnBase($llaves);
+
         return Permission::whereIn('name', $llaves)->pluck('id');
+    }
+
+    /** Da de alta las llaves del catálogo que todavía no están en la base. */
+    private function asegurarEnBase(Collection $llaves): void
+    {
+        $faltan = $llaves->diff(Permission::whereIn('name', $llaves)->pluck('name'));
+
+        foreach ($faltan as $llave) {
+            Permission::firstOrCreate(['name' => $llave], ['label' => CatalogoPermisos::etiqueta($llave)]);
+        }
     }
 }

@@ -210,18 +210,75 @@ class ServicioTecnicoEtapa2Test extends TestCase
         $this->get(route('st.index', ['estado' => 'sin_reparar']))->assertOk()->assertSee($o->folio);
     }
 
-    public function test_cancelar_ya_aprobada_no_deja_repararla_y_en_reparacion_ya_no_se_cancela(): void
+    private function enReparacion(): array
     {
         $o = $this->ordenPublicada();
-        $this->aprobarEnPortal($o, $this->enviarPresupuesto($o));
-        $this->actingAs($this->coordinador)->post(route('st.cancelar', $o), ['motivo' => 'Se arrepintió'])->assertSessionHasNoErrors();
-        $this->actingAs($this->ingeniero)->post(route('st.reparacion.iniciar', $o))->assertSessionHasErrors('orden');
+        $p = $this->enviarPresupuesto($o);
+        $this->aprobarEnPortal($o, $p);
+        $this->actingAs($this->ingeniero)->post(route('st.reparacion.iniciar', $o))->assertSessionHasNoErrors();
+        $ref = \App\Models\Refaccion::create(['name' => 'FUSIBLE '.Str::random(5), 'subtype' => 'GENERAL', 'stock' => 5, 'price' => 10]);
+        $this->post(route('st.trabajos.store', $o), ['tipo' => 'refaccion', 'origen' => 'inventario', 'refaccion_id' => $ref->id, 'cantidad' => 2])->assertSessionHasNoErrors();
+        $this->post(route('st.trabajos.store', $o), ['tipo' => 'refaccion', 'origen' => 'comprar', 'descripcion' => 'TARJETA '.$o->folio, 'cantidad' => 1])->assertSessionHasNoErrors();
+        $this->assertSame(3, (int) $ref->fresh()->stock);
 
-        $o2 = $this->ordenPublicada();
-        $this->aprobarEnPortal($o2, $this->enviarPresupuesto($o2));
-        $this->actingAs($this->ingeniero)->post(route('st.reparacion.iniciar', $o2))->assertSessionHasNoErrors();
-        $this->actingAs($this->coordinador)->post(route('st.cancelar', $o2), ['motivo' => 'Se arrepintió'])->assertSessionHasErrors('orden');
-        $this->assertSame(OrdenServicio::EN_REPARACION, $o2->fresh()->estado);
+        return [$o->fresh(), $p->fresh(), $ref];
+    }
+
+    public function test_cancelar_en_reparacion_regresa_refacciones_y_quita_lo_por_comprar(): void
+    {
+        [$o, , $ref] = $this->enReparacion();
+        $comprar = fn () => app(\App\Services\Almacen\TomaDeRefacciones::class)->porComprar()->pluck('descripcion');
+        $this->assertTrue($comprar()->contains('TARJETA '.$o->folio));
+
+        $this->actingAs($this->coordinador)->get(route('st.show', $o))->assertOk()->assertSee('Regresar al inventario')->assertSee('Editar presupuesto')->assertSee('Ya no quiere la reparación');
+        $this->post(route('st.cancelar', $o), ['motivo' => 'Se arrepintió', 'regresar_refacciones' => 1])->assertSessionHasNoErrors();
+        $this->assertSame(5, (int) $ref->fresh()->stock);
+        $this->assertFalse($comprar()->contains('TARJETA '.$o->folio));
+        $this->assertSame('Cancelada · por devolver', $o->fresh()->estadoLabel());
+
+        // Sin confirmar, lo instalado no se regresa.
+        [$o2, , $ref2] = $this->enReparacion();
+        $this->actingAs($this->coordinador)->post(route('st.cancelar', $o2), ['motivo' => 'Se arrepintió'])->assertSessionHasNoErrors();
+        $this->assertSame(3, (int) $ref2->fresh()->stock);
+    }
+
+    public function test_el_cliente_aprobo_y_luego_ya_no_quiso(): void
+    {
+        [$o, $p, $ref] = $this->enReparacion();
+        $datos = ['accion' => 'cancelar', 'nombre' => 'Dra. Ruiz', 'canal' => 'telefono', 'motivo' => 'Compró otro equipo', 'regresar_refacciones' => 1];
+        $this->actingAs($this->ingeniero)->post(route('st.presupuestos.cambiar_decision', [$o, $p]), $datos)->assertForbidden();
+        $this->actingAs($this->coordinador)->post(route('st.presupuestos.cambiar_decision', [$o, $p]), $datos)->assertSessionHasNoErrors();
+
+        $o->refresh();
+        $this->assertSame(OrdenServicio::LISTA_DEVOLUCION, $o->estado);
+        $this->assertSame('No aprobada · por devolver', $o->estadoLabel());
+        $this->assertSame(PresupuestoServicio::RECHAZADO, $p->fresh()->estado);
+        $this->assertSame(['rechazado', 'aprobado'], $p->decisiones()->pluck('decision')->all(), 'La aprobación original no se borra');
+        $this->assertSame(5, (int) $ref->fresh()->stock);
+        $this->post(route('st.presupuestos.cambiar_decision', [$o, $p]), $datos)->assertSessionHasErrors('orden');
+        $this->get(route('st.show', $o))->assertOk()->assertSee('Antes: aprobado')->assertDontSee('Editar presupuesto')->assertDontSee('Ya no quiere la reparación');
+        $this->portal($o)->assertOk()->assertSee('Compró otro equipo');
+    }
+
+    public function test_el_cliente_aprobo_y_luego_pidio_cambios(): void
+    {
+        [$o, $p, $ref] = $this->enReparacion();
+        $this->actingAs($this->coordinador)->post(route('st.presupuestos.cambiar_decision', [$o, $p]),
+            ['accion' => 'editar', 'nombre' => 'Dra. Ruiz', 'canal' => 'presencial', 'motivo' => 'Quiere otra refacción'])->assertSessionHasNoErrors();
+
+        $this->assertSame(PresupuestoServicio::SUSTITUIDO, $p->fresh()->estado);
+        $this->assertSame(OrdenServicio::DIAGNOSTICO_PUBLICADO, $o->fresh()->estado);
+        $this->assertSame(0.0, $o->fresh()->totalAutorizado());
+        $this->assertSame(3, (int) $ref->fresh()->stock, 'Editar no mueve refacciones');
+        $this->get(route('st.show', $o))->assertOk()->assertSee('Cambios pedidos');
+
+        $p2 = $this->enviarPresupuesto($o, ['conceptos' => [['categoria' => 'mano_obra', 'descripcion' => 'Mano de obra', 'cantidad' => 1, 'precio_unitario' => 5000]]]);
+        $this->assertSame($o->folio.'-P2', $p2->folio);
+        $this->portal($o)->assertOk()->assertSee('$5,800.00');
+        $this->aprobarEnPortal($o, $p2)->assertSessionHasNoErrors();
+        $this->assertEqualsWithDelta(5800.0, $o->fresh()->totalAutorizado(), 0.001);
+        $this->actingAs($this->ingeniero)->post(route('st.reparacion.iniciar', $o))->assertSessionHasNoErrors();
+        $this->assertSame(OrdenServicio::EN_REPARACION, $o->fresh()->estado);
     }
 
     public function test_presupuesto_vencido_no_se_responde_y_la_version_nueva_lo_sustituye(): void
@@ -315,16 +372,13 @@ class ServicioTecnicoEtapa2Test extends TestCase
         $this->get(route('publico.servicio.reporte', $o->public_token))->assertOk();
     }
 
-    public function test_decision_por_otro_canal_exige_permiso_y_evidencia_y_queda_en_auditoria(): void
+    public function test_decision_por_otro_canal_exige_permiso_guarda_evidencia_y_queda_en_auditoria(): void
     {
         $o = $this->ordenPublicada();
         $p = $this->enviarPresupuesto($o);
 
         $this->actingAs($this->ingeniero)->post(route('st.presupuestos.decision', [$o, $p]), ['decision' => 'aprobado'])->assertForbidden();
-        $this->actingAs($this->coordinador)->post(route('st.presupuestos.decision', [$o, $p]), ['decision' => 'aprobado', 'nombre' => 'Dra. Ruiz', 'canal' => 'telefono'])
-            ->assertSessionHasErrors('evidencia');
-
-        $this->post(route('st.presupuestos.decision', [$o, $p]), ['decision' => 'aprobado', 'nombre' => 'Dra. Ruiz', 'canal' => 'whatsapp',
+        $this->actingAs($this->coordinador)->post(route('st.presupuestos.decision', [$o, $p]), ['decision' => 'aprobado', 'nombre' => 'Dra. Ruiz', 'canal' => 'whatsapp',
             'evidencia' => UploadedFile::fake()->image('captura.png')])->assertRedirect();
 
         $d = $p->decisiones()->firstOrFail();
@@ -333,6 +387,43 @@ class ServicioTecnicoEtapa2Test extends TestCase
         Storage::disk('local')->assertExists($d->evidencia_path);
         $this->assertTrue($o->eventos()->where('tipo', 'presupuesto_aprobado')->where('descripcion', 'like', '%registrado por '.$this->coordinador->name.'%')->exists());
         $this->get(route('st.decisiones.evidencia', [$o, $d]))->assertOk();
+    }
+
+    public function test_ningun_canal_obliga_a_subir_archivo(): void
+    {
+        foreach (['telefono', 'presencial', 'whatsapp', 'correo'] as $canal) {
+            $o = $this->ordenPublicada();
+            $p = $this->enviarPresupuesto($o);
+            $this->actingAs($this->coordinador)->get(route('st.show', $o))->assertOk()->assertSee('Quién respondió')->assertDontSee('Tomar foto');
+            $this->post(route('st.presupuestos.decision', [$o, $p]), ['decision' => 'aprobado', 'nombre' => 'Dra. Ruiz', 'canal' => $canal])->assertSessionHasNoErrors();
+            $this->assertSame(OrdenServicio::APROBADA, $o->fresh()->estado);
+            $this->assertNull($p->decisiones()->firstOrFail()->evidencia_path);
+        }
+    }
+
+    public function test_en_espera_de_decision_el_ingeniero_no_ve_subir_fotos_salvo_al_editar(): void
+    {
+        $o = $this->ordenPublicada();
+        $this->enviarPresupuesto($o);
+        $this->actingAs($this->ingeniero)->get(route('st.show', $o))->assertOk()->assertDontSee('Tomar foto');
+        $this->get(route('st.show', [$o, 'editar' => 'diagnostico']))->assertOk()->assertSee('Tomar foto');
+    }
+
+    public function test_las_etapas_hechas_quedan_plegadas_y_el_presupuesto_se_puede_editar(): void
+    {
+        $o = $this->ordenPublicada();
+        $p = $this->enviarPresupuesto($o);
+        $this->actingAs($this->coordinador)->get(route('st.show', $o))->assertOk()
+            ->assertSee('Ver datos de la recepción')->assertSee('Ver diagnóstico')->assertDontSee('Ver conceptos')->assertSee('Editar presupuesto');
+
+        $this->aprobarEnPortal($o, $p);
+        $this->actingAs($this->coordinador)->get(route('st.show', $o))->assertOk()
+            ->assertSee('Ver conceptos')->assertSee('Editar presupuesto')->assertDontSee('Ver trabajos y evidencia');
+
+        $o = $this->repararYMandarAValidar($o->fresh());
+        $this->get(route('st.show', $o))->assertOk()->assertSee('Ver trabajos y evidencia')->assertDontSee('Tomar foto');
+        // Al editar, el diagnóstico se abre completo.
+        $this->get(route('st.show', [$o, 'editar' => 'diagnostico']))->assertOk()->assertDontSee('Ver diagnóstico')->assertSee('Tomar foto');
     }
 
     public function test_espera_de_refaccion_avisa_al_cliente_y_se_reanuda(): void

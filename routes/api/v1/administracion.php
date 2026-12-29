@@ -107,7 +107,7 @@ Route::prefix('reportes')->name('reportes.')->controller(ReporteController::clas
 
 /*
 |--------------------------------------------------------------------------
-| Vehículos, viáticos y viajes (solo administradores)
+| Vehículos (solo administradores), viáticos y viajes (permisos viaticos.*)
 |--------------------------------------------------------------------------
 */
 Route::middleware('admin')->group(function () {
@@ -119,23 +119,23 @@ Route::middleware('admin')->group(function () {
 
     Route::prefix('viaticos')->name('viaticos.')->whereNumber(['viatic', 'expense'])->controller(ViaticoController::class)->group(function () {
         Route::get('/', 'index')->withoutMiddleware('admin')->middleware('can:viaticos.ver')->name('index');
-        Route::post('/', 'store')->name('store');
+        Route::post('/', 'store')->withoutMiddleware('admin')->middleware('can:viaticos.crear')->name('store');
         Route::get('/{viatic}', 'show')->withoutMiddleware('admin')->middleware('can:viaticos.ver')->name('show');
-        Route::patch('/{viatic}', 'update')->name('update');
+        Route::patch('/{viatic}', 'update')->withoutMiddleware('admin')->middleware('can:viaticos.editar')->name('update');
         Route::delete('/{viatic}', 'destroy')->withoutMiddleware('admin')->middleware(['can:viaticos.ver', 'can:viaticos.eliminar'])->name('destroy');
-        Route::post('/{viatic}/gastos', 'agregarGasto')->name('gastos.store');
-        Route::patch('/{viatic}/gastos/{expense}', 'actualizarGasto')->name('gastos.update');
+        Route::post('/{viatic}/gastos', 'agregarGasto')->withoutMiddleware('admin')->middleware('can:viaticos.editar')->name('gastos.store');
+        Route::patch('/{viatic}/gastos/{expense}', 'actualizarGasto')->withoutMiddleware('admin')->middleware('can:viaticos.editar')->name('gastos.update');
         Route::delete('/{viatic}/gastos/{expense}', 'eliminarGasto')->withoutMiddleware('admin')->middleware(['can:viaticos.ver', 'can:viaticos.eliminar'])->name('gastos.destroy');
     });
 
     Route::prefix('viajes')->name('viajes.')->whereNumber(['trip', 'expense'])->controller(ViajeController::class)->group(function () {
-        Route::get('/', 'index')->name('index');
-        Route::post('/', 'store')->name('store');
+        Route::get('/', 'index')->withoutMiddleware('admin')->middleware('can:viaticos.ver')->name('index');
+        Route::post('/', 'store')->withoutMiddleware('admin')->middleware('can:viaticos.crear')->name('store');
         Route::get('/{trip}', 'show')->withoutMiddleware('admin')->middleware('can:viaticos.ver')->name('show');
-        Route::post('/{trip}/gastos', 'agregarGasto')->name('gastos.store');
-        Route::patch('/{trip}/gastos/{expense}', 'actualizarGasto')->name('gastos.update');
+        Route::post('/{trip}/gastos', 'agregarGasto')->withoutMiddleware('admin')->middleware('can:viaticos.editar')->name('gastos.store');
+        Route::patch('/{trip}/gastos/{expense}', 'actualizarGasto')->withoutMiddleware('admin')->middleware('can:viaticos.editar')->name('gastos.update');
         Route::delete('/{trip}/gastos/{expense}', 'eliminarGasto')->withoutMiddleware('admin')->middleware(['can:viaticos.ver', 'can:viaticos.eliminar'])->name('gastos.destroy');
-        Route::post('/{trip}/finalizar', 'finalizar')->name('finalizar');
+        Route::post('/{trip}/finalizar', 'finalizar')->withoutMiddleware('admin')->middleware('can:viaticos.editar')->name('finalizar');
     });
 });
 

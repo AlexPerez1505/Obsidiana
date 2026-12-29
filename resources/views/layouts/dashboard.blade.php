@@ -132,10 +132,12 @@
                         <span class="nav-label">Facturación</span>
                     </a>
                     @endcan
-                    <a class="nav-item nav-sub" href="#" data-tip="Promociones">
+                    @can('promociones.ver')
+                    <a class="nav-item nav-sub" href="{{ route('promociones.campanas.index') }}" data-tip="Promociones">
                         <svg class="nav-bullet" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg>
                         <span class="nav-label">Promociones</span>
                     </a>
+                    @endcan
                 </div>
             </div>
             <div class="nav-group {{ (request()->routeIs('inventory.*') && ! request()->routeIs('inventory.congresos.*')) || request()->routeIs('configuracion.catalogos.*') ? 'open' : '' }}">
@@ -430,10 +432,12 @@
                         <span class="nav-label">Viáticos</span>
                     </a>
                     @endcan
+                    @can('paqueteria.ver')
                     <a class="nav-item nav-sub {{ request()->routeIs('admin.paqueteria.*') ? 'active' : '' }}" href="{{ route('admin.paqueteria.index') }}" data-tip="Paquetería">
                         <svg class="nav-bullet" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg>
                         <span class="nav-label">Paquetería</span>
                     </a>
+                    @endcan
                     @can('entregas_guias.ver')
                     <a class="nav-item nav-sub {{ request()->routeIs('admin.guia_entregas.*') ? 'active' : '' }}" href="{{ route('admin.guia_entregas.index') }}" data-tip="Entregas de guías">
                         <svg class="nav-bullet" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg>
@@ -463,10 +467,12 @@
                     <svg class="nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><polyline points="6 9 12 15 18 9"/></svg>
                 </a>
                 <div class="submenu">
+                    @can('marketing.ver')
                     <a class="nav-item nav-sub {{ request()->routeIs('marketing.inicio') ? 'active' : '' }}" href="{{ route('marketing.inicio') }}" data-tip="Inicio">
                         <svg class="nav-bullet" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg>
                         <span class="nav-label">Inicio</span>
                     </a>
+                    @endcan
                     @if (auth()->user()->can('marketing.ver') || \App\Models\MkEspacio::visiblesPara(auth()->user())->exists())
                     <a class="nav-item nav-sub {{ request()->routeIs('marketing.espacios.*') ? 'active' : '' }}" href="{{ route('marketing.espacios.index') }}" data-tip="Espacios de trabajo">
                         <svg class="nav-bullet" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg>
@@ -485,12 +491,12 @@
                         <span class="nav-label">Calendario</span>
                     </a>
                     @endcan
-                    @can('marketing.aprobar')
+                    @if (auth()->user()->can('marketing.ver') && auth()->user()->can('marketing.aprobar'))
                     <a class="nav-item nav-sub {{ request()->routeIs('marketing.aprobacion_flyers.index') ? 'active' : '' }}" href="{{ route('marketing.aprobacion_flyers.index') }}" data-tip="Aprobación de flyers">
                         <svg class="nav-bullet" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg>
                         <span class="nav-label">Aprobación de flyers</span>
                     </a>
-                    @endcan
+                    @endif
                     @can('marketing.ver')
                     <a class="nav-item nav-sub {{ request()->routeIs('marketing.biblioteca_catalogo.index') ? 'active' : '' }}" href="{{ route('marketing.biblioteca_catalogo.index') }}" data-tip="Biblioteca & catálogo">
                         <svg class="nav-bullet" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg>

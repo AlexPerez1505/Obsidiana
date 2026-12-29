@@ -394,9 +394,9 @@ class AtencionDeReclamaciones
         ));
     }
 
-    /** Usuarios activos con un permiso (los administradores siempre entran). */
+    /** A quién se le avisa: quien tiene el permiso marcado (sin nadie, los administradores). */
     public function quienesPueden(string $permiso)
     {
-        return User::where('status', User::STATUS_APPROVED)->get()->filter(fn (User $u) => $u->can($permiso))->values();
+        return \App\Support\Destinatarios::conPermiso($permiso);
     }
 }

@@ -228,7 +228,7 @@
 
                         <div class="pr-pie">
                             <a href="{{ route('inventory.procesos.show', $paso) }}" class="pr-accion {{ $enCurso ? 'en-curso' : '' }}">
-                                {{ $enCurso ? 'Continuar' : 'Trabajar esta pieza' }}
+                                {{ ! \App\Services\Almacen\ColasDeProcesos::leToca(auth()->user(), $paso) ? 'Ver proceso' : ($enCurso ? 'Continuar' : 'Trabajar esta pieza') }}
                             </a>
                             @if ($esAdmin)
                                 <button type="button" class="pr-asignar" title="Asignar a alguien"

@@ -84,13 +84,13 @@ class ColasDeProcesos
      * se empezó sale siempre, para que quien lo dejó a medias (guardó
      * avance) lo encuentre al volver.
      *
-     * Con $para, alguien que no es admin solo ve lo que tiene asignado: lo
-     * sin asignar lo reparte un administrador.
+     * Con $para, solo se ve lo que tiene asignado, salvo el administrador y
+     * quien tenga `procesos.ver_todos`: esos ven la cola completa.
      */
     public function pasosEnCola(?User $para = null): Builder
     {
         return PiezaProceso::query()
-            ->when($para && ! $para->isAdmin(), fn ($q) => $q->where('responsable_id', $para->id))
+            ->when($para && ! $para->can('procesos.ver_todos'), fn ($q) => $q->where('responsable_id', $para->id))
             ->whereIn('estado', ['pendiente', 'en_curso'])
             ->where(fn ($w) => $w->where('estado', 'en_curso')
                 ->orWhereHas('pieza', fn ($q) => $q->whereColumn('producto_seriales.estado', 'pieza_procesos.proceso')))
@@ -103,6 +103,12 @@ class ColasDeProcesos
     public static function leToca(?User $user, PiezaProceso $paso): bool
     {
         return $user && ($user->isAdmin() || (int) $paso->responsable_id === (int) $user->id);
+    }
+
+    /** ¿Puede abrirlo para consultarlo? Lo suyo, o todo con `procesos.ver_todos`. */
+    public static function puedeVer(?User $user, PiezaProceso $paso): bool
+    {
+        return self::leToca($user, $paso) || (bool) $user?->can('procesos.ver_todos');
     }
 
     /** Lo que ya salió de sus procesos y espera a que alguien lo note. */

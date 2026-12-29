@@ -238,7 +238,7 @@ class Reparaciones
             }
         } else {
             $this->ordenes->avisarCliente($orden, 'lista');
-            $this->ordenes->avisarEquipo($orden, 'st.asignar', 'Lista para devolución · '.$orden->folio,
+            $this->ordenes->avisarEncargado($orden, 'st.asignar', 'Lista para devolución · '.$orden->folio,
                 $orden->equipoTexto().' pasó la validación técnica. Coordina la devolución.', $quien);
         }
 

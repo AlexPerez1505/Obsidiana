@@ -17,7 +17,8 @@
             <span class="erp-count">{{ $total }} {{ $total === 1 ? 'servicio' : 'servicios' }}</span>
         </div>
         <div style="display:flex; gap:10px;">
-            @if ($puedeEnviar)
+            {{-- Las rutas de alta y recepción externas ya no existen: sin esto la pantalla daba error 500. --}}
+            @if ($puedeEnviar && Route::has('gestion.servicios.externo.crear'))
                 <a href="{{ route('gestion.servicios.externo.crear') }}" class="erp-btn">+ Enviar equipo</a>
             @endif
             <a href="{{ route('gestion.servicios.historial') }}" class="erp-btn ghost">Volver al historial</a>
@@ -74,7 +75,7 @@
                             <td><span class="erp-badge {{ $badge }}"><span class="dot"></span>{{ ucfirst(str_replace('_', ' ', $service->status ?? '—')) }}</span></td>
                             <td style="color:var(--muted);">{{ $service->created_at?->format('d/m/Y') ?? '—' }}</td>
                             <td style="text-align:right; white-space:nowrap;">
-                                @if (auth()->user()->isAdmin() || auth()->id() === $service->external_recipient_user_id)
+                                @if (Route::has('gestion.servicios.externo.recepcion') && (auth()->user()->isAdmin() || auth()->id() === $service->external_recipient_user_id))
                                     <a href="{{ route('gestion.servicios.externo.recepcion', $service) }}" class="tbl-link" title="Registrar recepción" style="display:inline-flex; align-items:center; gap:4px; color:{{ $service->external_received_at ? 'var(--green)' : 'var(--accent)' }};">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="15" height="15"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
                                         {{ $service->external_received_at ? 'Recepción' : 'Registrar recepción' }}

@@ -95,6 +95,8 @@ class TomaDeRefacciones
     {
         $st = OrdenServicioTrabajo::query()
             ->where('origen', 'comprar')->whereNull('llego_en')
+            // Si la orden se canceló, ya no hay que comprarla.
+            ->whereHas('orden', fn ($q) => $q->where(fn ($w) => $w->where('sin_reparar', false)->orWhereNull('sin_reparar')))
             ->with(['autor', 'orden'])->latest()->get()
             ->map(fn ($t) => [
                 'tipo' => 'st', 'id' => $t->id, 'descripcion' => $t->descripcion, 'cantidad' => (int) $t->cantidad,

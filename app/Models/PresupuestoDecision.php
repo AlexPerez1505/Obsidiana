@@ -10,6 +10,9 @@ class PresupuestoDecision extends Model
 {
     public const UPDATED_AT = null;
 
+    /** Había aprobado y pidió cambios: la aprobación quedó sin efecto. */
+    public const CAMBIOS = 'cambios';
+
     public const CANALES = [
         'portal' => 'Desde su liga de seguimiento',
         'telefono' => 'Por teléfono',
@@ -32,6 +35,14 @@ class PresupuestoDecision extends Model
     public function capturista(): BelongsTo
     {
         return $this->belongsTo(User::class, 'capturado_por');
+    }
+
+    /** Canales donde sí hay algo que adjuntar (captura o correo); es opcional. De una llamada o en persona no se ofrece. */
+    public const CON_EVIDENCIA = ['whatsapp', 'correo'];
+
+    public function decisionLabel(): string
+    {
+        return ['aprobado' => 'Aprobado', 'rechazado' => 'Rechazado', self::CAMBIOS => 'Cambios pedidos'][$this->decision] ?? $this->decision;
     }
 
     public function canalLabel(): string

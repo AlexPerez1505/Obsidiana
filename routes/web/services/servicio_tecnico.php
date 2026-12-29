@@ -47,6 +47,7 @@ Route::middleware(['auth', 'verified', 'approved'])->prefix('servicio-tecnico')-
         Route::post('/presupuestos/{presupuesto}/editar', [PresupuestoServicioController::class, 'reabrir'])->middleware('can:st.presupuestar')->whereNumber('presupuesto')->name('presupuestos.reabrir');
         Route::post('/presupuestos/{presupuesto}/descartar', [PresupuestoServicioController::class, 'descartar'])->middleware('can:st.presupuestar')->whereNumber('presupuesto')->name('presupuestos.descartar');
         Route::post('/presupuestos/{presupuesto}/decision', [PresupuestoServicioController::class, 'decision'])->middleware('can:st.registrar_decision')->whereNumber('presupuesto')->name('presupuestos.decision');
+        Route::post('/presupuestos/{presupuesto}/cambiar-decision', [PresupuestoServicioController::class, 'cambiarDecision'])->middleware('can:st.registrar_decision')->whereNumber('presupuesto')->name('presupuestos.cambiar_decision');
         Route::get('/presupuestos/{presupuesto}/pdf', [PresupuestoServicioController::class, 'pdf'])->middleware('can:st.ver')->whereNumber('presupuesto')->name('presupuestos.pdf');
         Route::get('/decisiones/{decision}/evidencia', [PresupuestoServicioController::class, 'evidencia'])->middleware('can:st.ver')->whereNumber('decision')->name('decisiones.evidencia');
 

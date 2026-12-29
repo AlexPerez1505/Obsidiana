@@ -13,6 +13,9 @@
         $filasPruebas = old('pruebas', $pruebas->map(fn ($p) => $p->only(['prueba', 'resultado', 'observacion']))->all()) ?: [['prueba' => '', 'resultado' => 'ok', 'observacion' => '']];
         $filasRef = old('refacciones', $o->refacciones_necesarias ?? []) ?: [['nombre' => '', 'cantidad' => 1, 'refaccion_id' => null]];
         $pasos = $o->pasos();
+        // Etapa ya hecha: queda plegada (se consulta con «Ver…») para que solo se vea lo que sigue.
+        $diagHecho = ($o->diagnostico_publicado_en || $o->sin_reparar) && ! $editarDiag;
+        $recepcionHecha = $o->diagnostico_publicado_en || $o->sin_reparar;
         $garantia = $o->equipo?->garantia;
     @endphp
 
@@ -98,6 +101,7 @@
                         @endif
                     @endcan
                 </div>
+                @if ($recepcionHecha)<details class="st-plegado"><summary>Ver datos de la recepción</summary>@endif
                 <div class="st-datos">
                     <div class="st-dato"><div class="k">Atendió</div><div class="v"><x-ui.usuario :u="$o->receptor" vacio="—" /></div></div>
                     <div class="st-dato"><div class="k">Fecha</div><div class="v">{{ $o->recibida_en?->format('d/m/Y H:i') }}</div></div>
@@ -122,6 +126,7 @@
                 <div style="margin-top:14px;">
                     @include('structure.servicio_tecnico._galeria', ['lista' => $o->evidencias->where('etapa', 'recepcion'), 'editable' => $user->can('st.asignar')])
                 </div>
+                @if ($recepcionHecha)</details>@endif
             </x-ui.card>
 
             {{-- Diagnóstico --}}
@@ -140,6 +145,7 @@
                     @endif
                 </div>
 
+                @if ($diagHecho)<details class="st-plegado"><summary>Ver diagnóstico</summary>@endif
                 @if ($editarDiag)
                     <form method="POST" action="{{ route('st.diagnostico.guardar', $o) }}" id="dgForm">
                         @csrf @method('PUT')
@@ -240,12 +246,14 @@
                     </p>
                 @endif
 
-                @if ($esIngeniero && ! $o->cancelada() && ! $o->sin_reparar)
+                {{-- Ya publicado no se pide nada más aquí: para agregar fotos está «Editar diagnóstico». --}}
+                @if ($editarDiag)
                     @include('structure.servicio_tecnico._subir_evidencia', ['etapa' => 'diagnostico', 'publica' => false])
                 @endif
                 <div style="margin-top:14px;">
-                    @include('structure.servicio_tecnico._galeria', ['lista' => $o->evidencias->where('etapa', 'diagnostico'), 'editable' => $esIngeniero || $user->can('st.asignar')])
+                    @include('structure.servicio_tecnico._galeria', ['lista' => $o->evidencias->where('etapa', 'diagnostico'), 'editable' => $editarDiag || $user->can('st.asignar')])
                 </div>
+                @if ($diagHecho)</details>@endif
             </x-ui.card>
 
             @include('structure.servicio_tecnico._presupuestos')
@@ -317,6 +325,9 @@
                 @csrf
                 <h3>Cancelar {{ $o->folio }}</h3>
                 <textarea data-no-mayus name="motivo" rows="3" minlength="5" maxlength="1000" required placeholder="¿Por qué se cancela? El cliente verá este motivo."></textarea>
+                @if ($o->refaccionesDeInventario()->isNotEmpty())
+                    <label class="rc-check"><input type="checkbox" name="regresar_refacciones" value="1" checked> Regresar al inventario lo que se tomó: {{ $o->refaccionesDeInventario()->map(fn ($t) => (int) $t->cantidad.' × '.$t->descripcion)->implode(', ') }}. Desmárcalo si se quedó instalado.</label>
+                @endif
                 <p class="st-sub" style="margin:0;">El proceso termina aquí: el equipo queda solo por devolver, sin reparar. No se puede deshacer.</p>
                 <div class="st-dialog-acc">
                     <button type="button" class="btn btn--ghost" data-cerrar>Volver</button>
@@ -330,7 +341,13 @@
     <script>
     (function () {
         document.querySelectorAll('[data-abrir]').forEach(function (b) {
-            b.addEventListener('click', function () { document.getElementById(b.dataset.abrir).showModal(); });
+            b.addEventListener('click', function () {
+                var dlg = document.getElementById(b.dataset.abrir);
+                // El botón ya dice qué se quiere hacer: se deja marcada esa opción.
+                var op = b.dataset.accion && dlg.querySelector('[name=accion][value="' + b.dataset.accion + '"]');
+                if (op) op.checked = true;
+                dlg.showModal();
+            });
         });
         document.querySelectorAll('dialog [data-cerrar]').forEach(function (b) {
             b.addEventListener('click', function () { b.closest('dialog').close(); });

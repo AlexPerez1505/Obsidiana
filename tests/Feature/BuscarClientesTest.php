@@ -66,6 +66,29 @@ class BuscarClientesTest extends TestCase
         $this->assertCount(3, Customer::visiblesPara($admin)->get());
     }
 
+    public function test_un_rol_con_ver_todos_ve_y_cotiza_clientes_de_otros_asesores(): void
+    {
+        $rol = \App\Models\Role::create(['name' => 'asesora_prueba', 'label' => 'Asesora', 'is_active' => true]);
+        foreach (['clientes.ver', 'cotizaciones.ver', 'cotizaciones.crear'] as $p) {
+            $rol->permissions()->attach(\App\Models\Permission::firstOrCreate(['name' => $p], ['label' => $p])->id);
+        }
+        $asesora = User::factory()->create(['status' => User::STATUS_APPROVED, 'approved_at' => now()]);
+        $asesora->roles()->attach($rol->id);
+        $otro = User::factory()->create(['status' => User::STATUS_APPROVED, 'approved_at' => now()]);
+        $ajeno = Customer::create(['nombre' => 'Cliente Ajeno', 'apellido' => 'Dos', 'asesor_id' => $otro->id]);
+
+        // Solo con «Ver clientes» entra, pero ve únicamente los suyos.
+        $this->actingAs($asesora)->get(route('commercial.clientes.index'))->assertOk()->assertDontSee('Cliente Ajeno');
+        $this->get(route('commercial.cotizaciones.clientes.buscar'))->assertOk()->assertJsonCount(0);
+
+        // Con «Ver los clientes de todos los asesores» en su rol, los ve y los puede elegir al cotizar.
+        $rol->permissions()->attach(\App\Models\Permission::firstOrCreate(['name' => 'clientes.ver_todos'], ['label' => 'Ver todos'])->id);
+        $asesora = User::findOrFail($asesora->id);
+        $this->actingAs($asesora)->get(route('commercial.clientes.index'))->assertOk()->assertSee('Cliente Ajeno');
+        $this->get(route('commercial.clientes.show', $ajeno))->assertOk();
+        $this->get(route('commercial.cotizaciones.clientes.buscar'))->assertOk()->assertJsonCount(1);
+    }
+
     public function test_un_usuario_no_puede_abrir_el_cliente_de_otro_por_url(): void
     {
         $propietario = User::factory()->create(['status' => User::STATUS_APPROVED, 'approved_at' => now()]);

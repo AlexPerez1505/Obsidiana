@@ -180,6 +180,9 @@ class CatalogoPermisos
                 'descripcion' => 'Ingeniería, hojalatería y limpieza.',
                 'permisos' => [
                     'procesos.ver' => 'Ver las colas de trabajo',
+                    // Sin este permiso solo ve los procesos que tiene asignados.
+                    // Es solo para ver: trabajarlos sigue siendo de su responsable.
+                    'procesos.ver_todos' => 'Ver todos los procesos, aunque no los tenga asignados (solo consulta)',
                     'procesos.trabajar' => 'Tomar piezas y cerrar procesos',
                     'procesos.descartar' => 'Descartar un proceso que no hacía falta',
                 ],

@@ -79,6 +79,32 @@ class ProcesosAsignarTest extends TestCase
         $this->assertNull($paso->refresh()->responsable_id);
     }
 
+    public function test_ver_todos_deja_consultar_lo_de_otros_pero_no_trabajarlo(): void
+    {
+        $paso = $this->paso();
+        $duenio = $this->usuarioApi(['procesos.ver', 'procesos.trabajar'], false, ['name' => 'TECNICO DUENIO']);
+        $paso->update(['responsable_id' => $duenio->id, 'estado' => 'en_curso']);
+
+        // Sin el permiso: ni lo ve ni lo abre.
+        $this->actingAs($this->usuarioApi(['procesos.ver', 'procesos.trabajar']))
+            ->get(route('inventory.procesos.index'))->assertOk()->assertDontSee('SN-AS1');
+        $this->get(route('inventory.procesos.show', $paso))->assertForbidden();
+
+        // Con «ver todos»: lo ve y lo abre, solo para consultar.
+        $this->flushSession();
+        $this->actingAs($this->usuarioApi(['procesos.ver', 'procesos.trabajar', 'procesos.descartar', 'procesos.ver_todos']))
+            ->get(route('inventory.procesos.index'))->assertOk()->assertSee('SN-AS1')->assertSee('Ver proceso')->assertDontSee('data-asignar="', false);
+        $this->get(route('inventory.procesos.show', $paso))->assertOk()->assertSee('Solo consulta')
+            ->assertDontSee('data-guardar-avance', false)->assertDontSee('Descartar este proceso');
+        $this->post(route('inventory.procesos.avance', $paso), ['nota' => 'x'])->assertForbidden();
+        $this->post(route('inventory.procesos.omitir', $paso), ['motivo' => 'No hacía falta hacerlo'])->assertForbidden();
+
+        // Su responsable sigue trabajando igual.
+        $this->flushSession();
+        $this->actingAs($duenio)->get(route('inventory.procesos.show', $paso))->assertOk()
+            ->assertSee('data-guardar-avance', false)->assertDontSee('Solo consulta');
+    }
+
     public function test_no_se_asigna_a_una_cuenta_baneada(): void
     {
         $paso = $this->paso();

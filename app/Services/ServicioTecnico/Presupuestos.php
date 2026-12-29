@@ -8,7 +8,6 @@ use App\Models\PresupuestoDecision;
 use App\Models\PresupuestoServicio;
 use App\Models\Refaccion;
 use App\Models\User;
-use App\Notifications\OrdenServicioAviso;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -231,8 +230,9 @@ class Presupuestos
             $p->update(['estado' => PresupuestoServicio::VENCIDO]);
             $this->ordenes->evento($orden, null, 'presupuesto_vencido', null, null,
                 'El '.($p->esAmpliacion() ? 'trabajo adicional' : 'presupuesto').' '.$p->folio.' venció sin respuesta. Te enviaremos uno actualizado.', true);
-            $this->ordenes->avisarEquipo($orden, 'st.presupuestar', 'Presupuesto vencido · '.$p->folio,
-                'Venció sin respuesta del cliente. Haz una versión nueva para que pueda decidir.');
+            // A quien lo envió: es su presupuesto.
+            $this->ordenes->avisarEncargado($orden, 'st.presupuestar', 'Presupuesto vencido · '.$p->folio,
+                'Venció sin respuesta del cliente. Haz una versión nueva para que pueda decidir.', encargadoId: $p->enviado_por);
         }
     }
 
@@ -240,16 +240,13 @@ class Presupuestos
 
     /**
      * Registra la respuesta. Desde el portal la da el cliente; desde el
-     * sistema, un usuario con permiso y evidencia de cómo lo autorizó.
+     * sistema, un usuario con permiso; la evidencia de cómo lo autorizó es opcional.
      */
     public function decidir(PresupuestoServicio $p, string $decision, array $d, ?User $capturista, ?UploadedFile $evidencia = null, ?string $ip = null, ?string $agente = null): PresupuestoServicio
     {
         $this->ordenes->exigir(in_array($decision, [PresupuestoServicio::APROBADO, PresupuestoServicio::RECHAZADO], true), 'Decisión no válida.');
         if ($decision === PresupuestoServicio::RECHAZADO) {
             $this->ordenes->exigir(filled($d['motivo'] ?? null), 'Cuéntanos por qué lo rechazas.', 'motivo');
-        }
-        if ($capturista) {
-            $this->ordenes->exigir((bool) $evidencia, 'Adjunta la evidencia de la autorización (captura, correo o nota de la llamada).', 'evidencia');
         }
 
         $orden = $p->orden;
@@ -320,11 +317,86 @@ class Presupuestos
         if ($orden->sin_reparar) {
             $this->ordenes->avisarCliente($orden, 'lista');
         }
-        $this->ordenes->avisarEquipo($orden, 'st.asignar', $titulo, $texto, $capturista);
-        if ($orden->ingeniero && $orden->ingeniero->id !== $capturista?->id) {
-            $this->ordenes->notificar($orden->ingeniero, new OrdenServicioAviso($orden, $titulo, $texto));
-        }
+        $this->ordenes->avisarEncargado($orden, 'st.asignar', $titulo, $texto, $capturista, ingeniero: true);
 
         return $p;
+    }
+
+    /**
+     * El cliente ya había aprobado y cambió de opinión. «editar»: la
+     * aprobación queda sin efecto y se abre una versión nueva para
+     * corregirla y reenviarla. «cancelar»: ya no quiere la reparación, el
+     * proceso termina y solo se devuelve el equipo. La aprobación original
+     * no se borra: queda en el historial junto con el cambio.
+     */
+    public function cambiarDecision(PresupuestoServicio $p, string $accion, array $d, User $quien, ?UploadedFile $evidencia = null): PresupuestoServicio
+    {
+        $this->ordenes->exigir(in_array($accion, ['editar', 'cancelar'], true), 'Elige qué quiere el cliente.', 'accion');
+        $orden = $p->orden;
+        $guardada = null;
+
+        try {
+            $nuevo = DB::transaction(function () use ($p, $accion, $d, $quien, $evidencia, $orden, &$guardada) {
+                $fresco = PresupuestoServicio::query()->lockForUpdate()->findOrFail($p->id);
+                OrdenServicio::query()->lockForUpdate()->findOrFail($orden->id);
+                $orden->refresh();
+                $this->ordenes->exigir(! $fresco->esAmpliacion() && $fresco->estado === PresupuestoServicio::APROBADO, 'Solo se cambia la decisión de un presupuesto aprobado.');
+                $this->ordenes->exigir($accion === 'editar' ? in_array($orden->estado, OrdenServicio::REPRESUPUESTABLES, true) : $orden->cancelable(),
+                    $accion === 'editar' ? 'La reparación ya se terminó: el presupuesto ya no se puede editar.' : 'Esta orden ya no se puede cancelar.');
+
+                if ($evidencia) {
+                    $ext = strtolower($evidencia->getClientOriginalExtension() ?: 'bin');
+                    $guardada = $evidencia->storeAs('servicio-tecnico/'.$orden->id, 'decision-'.Str::uuid().'.'.$ext, OrdenesServicio::DISCO);
+                }
+
+                $fresco->decisiones()->create([
+                    'decision' => $accion === 'editar' ? PresupuestoDecision::CAMBIOS : PresupuestoServicio::RECHAZADO,
+                    'motivo' => $d['motivo'],
+                    'canal' => $d['canal'],
+                    'nombre' => mb_substr(trim($d['nombre']), 0, 160),
+                    'capturado_por' => $quien->id,
+                    'evidencia_path' => $guardada,
+                    'total' => $fresco->total,
+                ]);
+
+                $de = $orden->estado;
+                $como = $d['nombre'].' ('.(PresupuestoDecision::CANALES[$d['canal']] ?? '').', registrado por '.$quien->name.'). Motivo: '.$d['motivo'];
+
+                if ($accion === 'cancelar') {
+                    $fresco->update(['estado' => PresupuestoServicio::RECHAZADO, 'decidido_en' => now()]);
+                    $this->ordenes->evento($orden, $quien, 'decision_cambiada', $de, OrdenServicio::LISTA_DEVOLUCION,
+                        'Presupuesto '.$fresco->folio.' estaba aprobado y ya no se quiso la reparación: '.$como, true, ['presupuesto_id' => $fresco->id]);
+                    $this->ordenes->terminarSinReparar($orden, $d['motivo'], $quien, (bool) ($d['regresar_refacciones'] ?? false));
+
+                    return $fresco;
+                }
+
+                $fresco->update(['estado' => PresupuestoServicio::SUSTITUIDO]);
+                // Un trabajo adicional sin responder se vuelve a pedir después, si hace falta.
+                $orden->presupuestos()->where('tipo', 'ampliacion')->whereIn('estado', [PresupuestoServicio::ENVIADO, PresupuestoServicio::VENCIDO])
+                    ->update(['estado' => PresupuestoServicio::CANCELADO]);
+                $orden->update(['estado' => OrdenServicio::DIAGNOSTICO_PUBLICADO, 'siguiente_paso' => 'Te enviaremos el presupuesto con los cambios que pediste.',
+                    'espera_motivo' => null, 'espera_fecha_estimada' => null, 'actualizada_cliente_en' => now()]);
+                $this->ordenes->evento($orden, $quien, 'decision_cambiada', $de, OrdenServicio::DIAGNOSTICO_PUBLICADO,
+                    'La aprobación de '.$fresco->folio.' quedó sin efecto porque se pidieron cambios: '.$como, true, ['presupuesto_id' => $fresco->id]);
+
+                return $this->nuevo($orden, 'base', $quien);
+            });
+        } catch (\Throwable $e) {
+            if ($guardada) {
+                \Illuminate\Support\Facades\Storage::disk(OrdenesServicio::DISCO)->delete($guardada);
+            }
+            throw $e;
+        }
+
+        $orden->refresh();
+        $titulo = ($accion === 'cancelar' ? 'El cliente ya no quiso la reparación · ' : 'Detén la reparación: cambia el presupuesto · ').$orden->folio;
+        $texto = $accion === 'cancelar' ? 'El proceso terminó: solo falta devolver el equipo.' : 'El cliente pidió cambios. Espera a que apruebe la versión nueva.';
+        if ($accion === 'cancelar') {
+            $this->ordenes->avisarCliente($orden, 'lista');
+        }
+        $this->ordenes->avisarEncargado($orden, 'st.asignar', $titulo, $texto, $quien, ingeniero: true);
+
+        return $nuevo;
     }
 }
