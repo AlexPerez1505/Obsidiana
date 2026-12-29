@@ -4,7 +4,9 @@
     - Columna fija a la derecha (340 px); en el celular es un cajón desde abajo.
     - Tarjetas apiladas: cada una es sticky con un "top" escalonado, así al
       bajar se quedan pegadas y la siguiente se encima como un mazo. La que
-      queda tapada se encoge y se apaga poco a poco según el scroll.
+      queda tapada se encoge y se apaga poco a poco según el scroll; ya
+      tapada del todo solo asoma su orilla, sin sombra (sumadas, las sombras
+      de decenas de tarjetas se veían como una mancha negra).
     - En vivo: consulta cada 20 s; las nuevas entran arriba deslizándose y
       sale un aviso de 5 s abajo a la derecha.
     - Leer NO borra: la notificación queda como leída. Solo se borra cuando
@@ -96,7 +98,9 @@
                transform-origin:50% 0; will-change:transform; transition:box-shadow .2s; }
     /* Al quedar tapada se apaga el contenido, no el fondo: así no se transparenta el mazo. */
     .np-card > * { opacity:var(--np-dim, 1); }
-    .np-card.np-encima { box-shadow:0 -12px 28px -6px rgba(15,23,42,.28), 0 0 0 1px rgba(15,23,42,.05); }
+    .np-card.np-encima { box-shadow:0 -4px 14px -4px rgba(15,23,42,.12), 0 8px 24px rgba(15,23,42,.12), 0 0 0 1px rgba(15,23,42,.06); }
+    .np-card.np-tapada { box-shadow:inset 0 0 0 1px rgba(15,23,42,.1); transition:none; pointer-events:none; }
+    .np-card.np-tapada::before { opacity:0; }
     .np-relleno { height:40vh; }
 
     .np-dest { background:#FFE600; color:#1a1a1a; padding:0; overflow:hidden; }
@@ -194,7 +198,7 @@
     const badge = campana.querySelector('[data-np-badge]');
     const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
     const CADA = 20000;
-    const ESCALON = 8, TOPE = 0, MAX_ESCALONES = 8; // TOPE se suma al relleno del contenedor: 0 = cada tarjeta se queda donde nace.
+    const ESCALON = 8, TOPE = 0, MAX_ESCALONES = 3, ORILLA = 26; // TOPE se suma al relleno del contenedor: 0 = cada tarjeta se queda donde nace.
 
     const ICONOS = {
         cotizaciones: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>',
@@ -333,7 +337,7 @@
         pendiente = true;
         requestAnimationFrame(function () {
             pendiente = false;
-            const cartas = Array.from(scroll.querySelectorAll('.np-card'));
+            const cartas = Array.from(scroll.querySelectorAll('.np-card:not([hidden])'));
             const tops = cartas.map(c => c.getBoundingClientRect());
             cartas.forEach(function (c, i) {
                 const sig = tops[i + 1];
@@ -347,6 +351,18 @@
                 c.style.setProperty('--np-dim', t ? (1 - 0.4 * t).toFixed(3) : '1');
                 const encima = i > 0 && tops[i - 1] && (tops[i - 1].bottom - yo.top) > 4;
                 c.classList.toggle('np-encima', encima);
+
+                // Lo que queda detrás de la siguiente se recorta: así una tarjeta
+                // alta no asoma por debajo y las sombras no se acumulan.
+                const tapada = !!sig && sig.top - yo.top <= ESCALON + 2;
+                c.classList.toggle('np-tapada', tapada);
+                if (tapada) {
+                    c.style.clipPath = 'inset(0 0 calc(100% - ' + (ORILLA + ESCALON) + 'px) 0)';
+                } else if (t) {
+                    c.style.clipPath = 'inset(-40px -40px ' + Math.max(0, yo.bottom - sig.top - ORILLA).toFixed(1) + 'px -40px)';
+                } else {
+                    c.style.clipPath = '';
+                }
             });
         });
     }
